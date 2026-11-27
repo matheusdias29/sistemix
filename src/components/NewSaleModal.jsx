@@ -1,22 +1,16 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
-import { getAllProducts, updateProduct, listenProducts, syncUnifiedStockAcrossStores, adjustProductStockTransactionally, getProductById } from '../services/products'
-import { applyProductsPatchesToDiskCache, storageGet, storageSet, getStockTextColorClass } from '../lib/datacache'
+import { updateProduct, listenProducts, syncUnifiedStockAcrossStores, adjustProductStockTransactionally, getProductById } from '../services/products'
 import { listenCurrentCash, openCashRegister } from '../services/cash'
 import { listenCategories } from '../services/categories'
-import { listenClients, getAllClients } from '../services/clients'
 import { addOrder, updateOrder } from '../services/orders'
 import { recordStockMovement } from '../services/stockMovements'
 import { listenFees, listenStore } from '../services/stores'
+import { applyProductsPatchesToDiskCache, getStockTextColorClass } from '../lib/datacache'
 import SelectClientModal from './SelectClientModal'
 import NewClientModal from './NewClientModal'
 import SelectVariationModal from './SelectVariationModal'
 import EditCartItemModal from './EditCartItemModal'
 import { PaymentMethodsModal, PaymentAmountModal, AboveAmountConfirmModal, PaymentRemainingModal, AfterAboveAdjustedModal } from './PaymentModals'
-
-const CLIENTS_CACHE_SCHEMA_VERSION = 3
-const CLIENTS_CACHE_TTL_MS = 60 * 60 * 1000
-const clientsCacheKey = (storeId, userId) =>
-  `sistemix:clients:u${String(userId || 'anon')}:s${String(storeId || 'default')}`
 
 const optimizeClient = (c) => ({
   id: c.id,
@@ -93,18 +87,10 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
 
   // Data
   const [products, setProducts] = useState([])
-  const [cachedProducts, setCachedProducts] = useState(null)
-  const [isCaching, setIsCaching] = useState(false)
   const [page, setPage] = useState(1)
   const PAGE_SIZE = 30
   const [categories, setCategories] = useState([])
   const [clients, setClients] = useState([])
-  const [cachedClients, setCachedClients] = useState(null)
-  const [cacheSyncing, setCacheSyncing] = useState(false)
-  const [cacheLoadedFromDisk, setCacheLoadedFromDisk] = useState(null)
-  const [cacheLastUpdate, setCacheLastUpdate] = useState(null)
-  const cachingClientsRef = useRef(false)
-  const clientCacheNonceRef = useRef(0)
   const [store, setStore] = useState(null)
 
   // UI State
@@ -211,11 +197,10 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   // 1. Listeners (Basic data)
   useEffect(() => {
     if (!open || !storeId) return
-    
+
     const unsubP = listenProducts(setProducts, storeId)
     const unsubC = listenCategories(setCategories, storeId)
-    const unsubCl = listenClients(setClients, storeId)
-    
+
     const unsubFees = listenFees(storeId, (rows) => {
       setAvailableFees(rows.filter(r => r.active))
     })
@@ -223,125 +208,15 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
       setCurrentCash(cash)
       setLoadingCash(false)
     })
-    
-    return () => { unsubP(); unsubC(); unsubCl(); unsubFees(); unsubCash() }
+
+    return () => { unsubP(); unsubC(); unsubFees(); unsubCash() }
   }, [open, storeId])
-
-  // 2. Product Cache (Background)
-  useEffect(() => {
-    if (!open || !storeId) return
-    if (cachedProducts || isCaching) return
-
-    setIsCaching(true)
-    getAllProducts(storeId).then(all => {
-      const optimized = all.map(p => ({
-        id: p.id,
-        name: p.name,
-        code: p.code,
-        reference: p.reference,
-        stock: p.stock,
-        salePrice: p.salePrice,
-        promoPrice: p.promoPrice,
-        categoryId: p.categoryId,
-        variations: p.variations,
-        variationsData: p.variationsData,
-        stockInitial: p.stockInitial,
-        active: p.active,
-        image: p.image
-      }))
-      setCachedProducts(optimized)
-    }).catch(err => {
-      console.error('Error loading product cache:', err)
-    }).finally(() => {
-      setIsCaching(false)
-    })
-  }, [open, storeId, cachedProducts, isCaching])
-
-  // 3. Client Cache: lê do disco instantaneamente; atualiza em background se TTL expirado.
-  //    Usa a MESMA chave da ClientsPage (`sistemix:clients:...`) → nunca baixa duplicata!
-  const refreshClientsFromServer = async (silent = true) => {
-    if (!open || !storeId) return
-    if (cachingClientsRef.current) return
-    cachingClientsRef.current = true
-    if (!silent) setCacheSyncing(true)
-    try {
-      const all = await getAllClients(storeId)
-      const optimized = Array.isArray(all) ? all.map(optimizeClient) : []
-      const savedAt = Date.now()
-      const entry = {
-        schemaVersion: CLIENTS_CACHE_SCHEMA_VERSION,
-        savedAt,
-        totalCount: optimized.length,
-        data: optimized
-      }
-      const key = clientsCacheKey(storeId, uid)
-      storageSet(key, entry).catch(() => {})
-      setCachedClients(optimized)
-      setCacheLastUpdate(new Date(savedAt))
-    } catch (err) {
-      console.error('Error refreshing client cache:', err)
-    } finally {
-      cachingClientsRef.current = false
-      setCacheSyncing(false)
-    }
-  }
-
-  useEffect(() => {
-    if (!open || !storeId) return
-    clientCacheNonceRef.current += 1
-    const myNonce = clientCacheNonceRef.current
-    const key = clientsCacheKey(storeId, uid)
-    let cancelled = false
-
-    const boot = async () => {
-      try {
-        const hit = await storageGet(key)
-        if (cancelled || myNonce !== clientCacheNonceRef.current) return
-
-        const now = Date.now()
-        let cacheValid = false
-        if (
-          hit &&
-          hit.schemaVersion === CLIENTS_CACHE_SCHEMA_VERSION &&
-          Array.isArray(hit.data) &&
-          typeof hit.savedAt === 'number' &&
-          (now - hit.savedAt) < CLIENTS_CACHE_TTL_MS
-        ) {
-          cacheValid = true
-        }
-
-        if (hit && Array.isArray(hit.data)) {
-          setCachedClients(hit.data)
-          setCacheLastUpdate(typeof hit.savedAt === 'number' ? new Date(hit.savedAt) : null)
-        }
-        setCacheLoadedFromDisk(true)
-
-        if (!cacheValid) {
-          refreshClientsFromServer(true).catch(() => {})
-        }
-      } catch (e) {
-        console.error('Client cache boot failed:', e)
-        setCacheLoadedFromDisk(true)
-        refreshClientsFromServer(true).catch(() => {})
-      }
-    }
-    boot()
-    return () => { cancelled = true }
-  }, [open, storeId, uid])
 
   // Reset when opening
   useEffect(() => {
     if (storeId) {
       const unsub = listenStore(storeId, (data) => setStore(data))
-      // Reset cache when store changes
-    setCachedProducts(null)
-    setIsCaching(false)
-    cachingClientsRef.current = false
-    setCachedClients(null)
-    setCacheSyncing(false)
-    setCacheLoadedFromDisk(null)
-    setCacheLastUpdate(null)
-    return () => unsub()
+      return () => unsub && unsub()
     }
   }, [storeId])
 
@@ -475,25 +350,24 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
 
   // Filtering
   const filteredProducts = useMemo(() => {
-    // Use cachedProducts if available (full list), otherwise fallback to products (initial 50)
-    let list = cachedProducts || products
-    
+    let list = products
+
     // Filtrar apenas produtos ativos
     list = list.filter(p => p.active !== false)
-    
+
     if (selectedCategory !== 'todos') {
       list = list.filter(p => p.categoryId === selectedCategory)
     }
     const q = search.toLowerCase()
     if (q) {
-      list = list.filter(p => 
+      list = list.filter(p =>
         (p.name || '').toLowerCase().includes(q) ||
         (p.code || '').toLowerCase().includes(q) ||
         (p.reference || '').toLowerCase().includes(q)
       )
     }
     return list
-  }, [products, cachedProducts, selectedCategory, search])
+  }, [products, selectedCategory, search])
 
   // Pagination
   const paginatedProducts = useMemo(() => {
@@ -792,8 +666,8 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
           const productId = String(item.product.originalId || item.product.productId || item.product.id || '')
           const variationName = item.product.variationRawName || item.product.variation || item.product.variacao || null
           const realProduct =
-            (productId && (cachedProducts || products))
-              ? (cachedProducts || products).find(p => String(p.originalId || p.productId || p.id || '') === productId) || null
+            (productId && products)
+              ? products.find(p => String(p.originalId || p.productId || p.id || '') === productId) || null
               : null
           const vCost =
             (realProduct && variationName && Array.isArray(realProduct.variationsData))
@@ -1020,7 +894,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
           }
         }
 
-        const sourceList = cachedProducts || products
+        const sourceList = products
         const patchesForCache = []
 
         // Resolve produto + variação a partir de um item (origem sale.products ou cart)
@@ -1780,21 +1654,18 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
       )}
 
       {/* Client Modal */}
-      <SelectClientModal 
-        open={clientSelectOpen} 
-        onClose={() => setClientSelectOpen(false)} 
-        clients={cachedClients || clients}
-        syncing={cacheSyncing}
-        cacheLoadedFromDisk={cacheLoadedFromDisk}
-        cacheLastUpdate={cacheLastUpdate}
+      <SelectClientModal
+        open={clientSelectOpen}
+        onClose={() => setClientSelectOpen(false)}
+        storeId={storeId}
         onChoose={(c) => {
           setSelectedClient(c)
           setClientSelectOpen(false)
         }}
-        onNew={(isOwner || perms.clients?.create) ? () => {
+        onNew={() => {
           setClientSelectOpen(false)
           setNewClientOpen(true)
-        } : undefined}
+        }}
       />
       
       <NewClientModal
@@ -1805,20 +1676,6 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
         onSuccess={async (newC) => {
           const opt = optimizeClient(newC)
           setClients(prev => prev.find(c => c.id === opt.id) ? prev : [opt, ...prev])
-          setCachedClients(prev => {
-            if (!prev) return [opt]
-            if (prev.find(c => c.id === opt.id)) return prev
-            return [opt, ...prev]
-          })
-          try {
-            const key = clientsCacheKey(storeId, user?.uid)
-            const hit = await storageGet(key)
-            const now = Date.now()
-            if (hit && hit.schemaVersion === CLIENTS_CACHE_SCHEMA_VERSION && Array.isArray(hit.clients)) {
-              const list = hit.clients.filter(c => c.id !== opt.id)
-              storageSet(key, { schemaVersion: CLIENTS_CACHE_SCHEMA_VERSION, savedAt: now, clients: [opt, ...list] }).catch(() => {})
-            }
-          } catch {}
           setSelectedClient(opt)
           setNewClientOpen(false)
         }}

@@ -6,7 +6,6 @@ import { applyProductsPatchesToDiskCache, storageGet, storageSet } from '../lib/
 import NewProductModal from './NewProductModal'
 import { listenCategories } from '../services/categories'
 import { listenSuppliers } from '../services/suppliers'
-import { listenClients, getAllClients } from '../services/clients'
 import NewClientModal from './NewClientModal'
 import SelectClientModal from './SelectClientModal'
 import SelectVariationModal from './SelectVariationModal'
@@ -123,7 +122,7 @@ const DEFAULT_STATUSES = [
   'Serviço Aprovado Em Procedimento Com Tecnico',
   'Os Faturada Cliente lojista',
   'Serviço Realizado Pronto Na Gaveta',
-  'Serviço Não Aprovado P/cliente Devoluçao Na Gaveta',
+  'Serviço Não Aprovado P/cliente Devolução Na Gaveta',
   'Garantia De Peça E Serviço Cliente lojista',
   'Devolução Cliente Lojista Já Na Gaveta',
   'Peça Para Troca E Devolução Ao Fornecedor',
@@ -726,7 +725,6 @@ const canEditService = isOwner || perms.services?.edit
     const unsubSv = listenServices(items => setServicesAll(items), storeId)
     const unsubC = listenCategories(items => setCategories(items), storeId)
     const unsubS = listenSuppliers(items => setSuppliers(items), storeId)
-    const unsubClients = listenClients(items => setClientsAll(items), storeId)
     let unsubMembers
     if (ownerId) {
       unsubMembers = listenSubUsers(ownerId, (list) => setSubUsers(list.filter(u => (u.active ?? true))))
@@ -734,88 +732,8 @@ const canEditService = isOwner || perms.services?.edit
     const unsubFees = listenFees(storeId, (rows) => {
       setAvailableFees(rows.filter(r => r.active))
     })
-    return () => { unsubP && unsubP(); unsubSv && unsubSv(); unsubC && unsubC(); unsubS && unsubS(); unsubClients && unsubClients(); unsubMembers && unsubMembers(); unsubFees && unsubFees() }
+    return () => { unsubP && unsubP(); unsubSv && unsubSv(); unsubC && unsubC(); unsubS && unsubS(); unsubMembers && unsubMembers(); unsubFees && unsubFees() }
   }, [storeId, ownerId])
-
-  useEffect(() => {
-    cachingClientsRef.current = false
-    setCachedClients(null)
-    setCacheSyncing(false)
-    setCacheLoadedFromDisk(null)
-    setCacheLastUpdate(null)
-  }, [storeId])
-
-  // 3. Client Cache: lê do disco INSTANTANEAMENTE (cache compartilhado com ClientsPage).
-  //    Usa a MESMA chave `sistemix:clients:...` — nunca baixa duplicata de 22 mil clientes!
-  const refreshClientsFromServer = async (silent = true) => {
-    if (!storeId) return
-    if (cachingClientsRef.current) return
-    cachingClientsRef.current = true
-    if (!silent) setCacheSyncing(true)
-    try {
-      const all = await getAllClients(storeId)
-      const optimized = Array.isArray(all) ? all.map(optimizeClient) : []
-      const savedAt = Date.now()
-      const entry = {
-        schemaVersion: CLIENTS_CACHE_SCHEMA_VERSION,
-        savedAt,
-        totalCount: optimized.length,
-        data: optimized
-      }
-      const key = clientsCacheKey(storeId, uid)
-      storageSet(key, entry).catch(() => {})
-      setCachedClients(optimized)
-      setCacheLastUpdate(new Date(savedAt))
-    } catch (err) {
-      console.error('Error refreshing client cache:', err)
-    } finally {
-      cachingClientsRef.current = false
-      setCacheSyncing(false)
-    }
-  }
-
-  useEffect(() => {
-    if (!storeId) return
-    clientCacheNonceRef.current += 1
-    const myNonce = clientCacheNonceRef.current
-    const key = clientsCacheKey(storeId, uid)
-    let cancelled = false
-
-    const boot = async () => {
-      try {
-        const hit = await storageGet(key)
-        if (cancelled || myNonce !== clientCacheNonceRef.current) return
-
-        const now = Date.now()
-        let cacheValid = false
-        if (
-          hit &&
-          hit.schemaVersion === CLIENTS_CACHE_SCHEMA_VERSION &&
-          Array.isArray(hit.data) &&
-          typeof hit.savedAt === 'number' &&
-          (now - hit.savedAt) < CLIENTS_CACHE_TTL_MS
-        ) {
-          cacheValid = true
-        }
-
-        if (hit && Array.isArray(hit.data)) {
-          setCachedClients(hit.data)
-          setCacheLastUpdate(typeof hit.savedAt === 'number' ? new Date(hit.savedAt) : null)
-        }
-        setCacheLoadedFromDisk(true)
-
-        if (!cacheValid) {
-          refreshClientsFromServer(true).catch(() => {})
-        }
-      } catch (e) {
-        console.error('Client cache boot failed:', e)
-        setCacheLoadedFromDisk(true)
-        refreshClientsFromServer(true).catch(() => {})
-      }
-    }
-    boot()
-    return () => { cancelled = true }
-  }, [storeId, uid])
 
   // Product Cache (Background)
   useEffect(() => {
@@ -911,6 +829,7 @@ const canEditService = isOwner || perms.services?.edit
   const [remainingSnapshot, setRemainingSnapshot] = useState(0)
   const [currentCash, setCurrentCash] = useState(null)
   const [cashTargetOrder, setCashTargetOrder] = useState(null)
+  const printAfterSaveRef = useRef(false)
 
   const totalPaidAgg = useMemo(() => {
     return osPayments.reduce((s, p) => {
@@ -919,10 +838,14 @@ const canEditService = isOwner || perms.services?.edit
       return s + (parseFloat(p.amount)||0)
     }, 0)
   }, [osPayments])
+  const formTotalOS = useMemo(() => {
+    return Math.max(0, (parseFloat(totalProductsAgg)||0) + (parseFloat(totalServicesAgg)||0) + (parseFloat(totalFeesAgg)||0) + (parseFloat(addition||0)) - (parseFloat(discount||0)))
+  }, [totalProductsAgg, totalServicesAgg, totalFeesAgg, addition, discount])
+
   const remainingToPay = useMemo(() => {
-    const r = ((parseFloat(totalProductsAgg)||0) + (parseFloat(totalServicesAgg)||0)) - (parseFloat(totalPaidAgg)||0)
+    const r = formTotalOS - (parseFloat(totalPaidAgg)||0)
     return r > 0 ? r : 0
-  }, [totalProductsAgg, totalServicesAgg, totalPaidAgg])
+  }, [formTotalOS, totalPaidAgg])
   const osLaunchRemaining = useMemo(() => {
     if (!cashTargetOrder) return remainingToPay
     const total = Number(
@@ -1066,7 +989,7 @@ const canEditService = isOwner || perms.services?.edit
     return () => unsub && unsub()
   }, [storeId])
 
-  const handleSave = async () => {
+  const handleSave = async (customStatus = null, paymentsOverride = null) => {
     if (saving) return
     if (editingOrderId) {
       if (isOrderLocked) {
@@ -1089,10 +1012,16 @@ const canEditService = isOwner || perms.services?.edit
       const commSettings = store?.commissionsSettings || {}
       const osTechnicianPercent = Number(commSettings.osTechnicianPercent || 0)
       const osAttendantPercent = Number(commSettings.osAttendantPercent || 0)
-      
-      const totalOS = totalProductsAgg + totalServicesAgg + totalFeesAgg + parseFloat(addition || 0) - parseFloat(discount || 0)
+
+      const totalOS = formTotalOS
       const technicianValue = osTechnicianPercent > 0 ? (totalOS * (osTechnicianPercent / 100)) : 0
       const attendantValue = osAttendantPercent > 0 ? (totalOS * (osAttendantPercent / 100)) : 0
+
+      const statusToUse = customStatus || status || 'Iniciado'
+      const paymentsToUse = paymentsOverride || osPayments
+      const isStatusBilled = String(statusToUse).toLowerCase().includes('faturad') || String(statusToUse).toLowerCase().includes('finaliz')
+      const cashLaunchedToUse = isStatusBilled && Boolean(currentCash?.id)
+      const cashLaunchCashIdToUse = cashLaunchedToUse ? currentCash.id : null
 
       const basePayload = {
         type: 'service_order',
@@ -1127,8 +1056,10 @@ const canEditService = isOwner || perms.services?.edit
         addition: parseFloat(addition || 0),
         total: totalOS,
         valor: totalOS,
-        payments: osPayments,
+        payments: paymentsToUse,
         paymentInfo,
+        cashLaunched: cashLaunchedToUse,
+        cashLaunchCashId: cashLaunchCashIdToUse,
         password: unlockType === 'pattern' 
           ? { type: 'pattern', pattern: unlockPattern }
           : unlockType === 'pin'
@@ -1267,6 +1198,16 @@ const canEditService = isOwner || perms.services?.edit
           }
         }
         await updateOrder(editingOrderId, basePayload)
+        const shouldPrint = printAfterSaveRef.current
+        printAfterSaveRef.current = false
+        const savedOrder = { id: editingOrderId, number: editingOrderNumber, ...basePayload }
+        resetForm()
+        setView('list')
+        if (shouldPrint) {
+          setPrintTargetOrder(savedOrder)
+          setPrintModalOpen(true)
+        }
+        return
       } else {
         const { id: newOsId, number: newOsNumber } = await addOrder({ ...basePayload }, storeId)
         const formattedNumber = (() => {
@@ -1346,15 +1287,37 @@ const canEditService = isOwner || perms.services?.edit
             })
           }
         }
+        const shouldPrint = printAfterSaveRef.current
+        printAfterSaveRef.current = false
+        const savedOrder = { id: newOsId, number: newOsNumber, ...basePayload }
+        resetForm()
+        setView('list')
+        if (shouldPrint) {
+          setPrintTargetOrder(savedOrder)
+          setPrintModalOpen(true)
+        }
       }
-      resetForm()
-      setView('list')
     } catch (e) {
       console.error('Erro ao salvar OS', e)
       alert('Erro ao salvar OS. Verifique o console.')
     } finally {
       setSaving(false)
     }
+  }
+
+  const handleSaveAttempt = (shouldPrint = false) => {
+    printAfterSaveRef.current = shouldPrint
+    const promptPayment = !editingOrderId && activeStore?.serviceOrderSettings?.promptPaymentOnCreate
+    if (promptPayment && formTotalOS > 0) {
+      if (!currentCash) {
+        showAlert('Nenhum caixa aberto no momento. Abra o caixa para faturar a O.S. com pagamento, ou salve sem pagamento.')
+        return
+      }
+      setCashTargetOrder(null)
+      setPayMethodsOpen(true)
+      return
+    }
+    handleSave()
   }
 
   const openAddProduct = () => {
@@ -1410,7 +1373,7 @@ const canEditService = isOwner || perms.services?.edit
   }
 
   // ========================================================================
-  // 💳 Ícones de Forma de Pagamento (idêntico à página de Vendas)
+  // ðŸ’³ Ãcones de Forma de Pagamento (idêntico Ã  página de Vendas)
   // ========================================================================
   const paymentIcon = (label) => {
     const m = String(label || '').toLowerCase()
@@ -1418,7 +1381,7 @@ const canEditService = isOwner || perms.services?.edit
       return <img src={pixIcon} alt="PIX" className="w-4 h-4 inline-block" />
     }
     if (m.includes('dinheiro')) {
-      return <span className="inline-block">💵</span>
+      return <span className="inline-block">ðŸ’µ</span>
     }
     if (m.includes('débito') || m.includes('debito') || m.includes('crédito') || m.includes('credito')) {
       return (
@@ -1427,9 +1390,9 @@ const canEditService = isOwner || perms.services?.edit
         </svg>
       )
     }
-    if (m.includes('boleto')) return <span className="inline-block">🧾</span>
-    if (m.includes('transfer')) return <span className="inline-block">🔁</span>
-    if (m.includes('voucher')) return <span className="inline-block">🎟️</span>
+    if (m.includes('boleto')) return <span className="inline-block">ðŸ§¾</span>
+    if (m.includes('transfer')) return <span className="inline-block">ðŸ”</span>
+    if (m.includes('voucher')) return <span className="inline-block">ðŸŽŸï¸</span>
     return (
       <svg className="w-4 h-4 text-gray-700 inline-block" viewBox="0 0 24 24" fill="currentColor">
         <path d="M20,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4M20,8H4V6H20V8Z"/>
@@ -1490,7 +1453,7 @@ const canEditService = isOwner || perms.services?.edit
                   className="px-3 py-2 rounded text-sm border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
                   title="Selecionar período"
                 >
-                  📅 {dateRange.label}
+                  ðŸ“… {dateRange.label}
                 </button>
                 <div className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2">
                   <span>Formato:</span>
@@ -1575,7 +1538,7 @@ const canEditService = isOwner || perms.services?.edit
                 >
                   Imprimir
                 </button>
-                <button onClick={() => setReportOpen(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">✕</button>
+                <button onClick={() => setReportOpen(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">âœ•</button>
               </div>
             </div>
             <div className="p-4 max-h-[70vh] overflow-y-auto bg-gray-50">
@@ -1605,9 +1568,9 @@ const canEditService = isOwner || perms.services?.edit
                             <tr key={o.id}>
                               <td style={{ padding: '6px 8px' }}>{idLabel}</td>
                               <td style={{ padding: '6px 8px' }}>{dateStr}</td>
-                              <td style={{ padding: '6px 8px' }}>{o.technician || '—'}</td>
-                              <td style={{ padding: '6px 8px' }}>{o.attendant || o.attendantName || '—'}</td>
-                              <td style={{ padding: '6px 8px' }}>{o.client || '—'}</td>
+                              <td style={{ padding: '6px 8px' }}>{o.technician || 'â€”'}</td>
+                              <td style={{ padding: '6px 8px' }}>{o.attendant || o.attendantName || 'â€”'}</td>
+                              <td style={{ padding: '6px 8px' }}>{o.client || 'â€”'}</td>
                               <td style={{ padding: '6px 8px', textAlign: 'right' }}>{Number(o.total || o.valor || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td>
                             </tr>
                           )
@@ -1649,16 +1612,16 @@ const canEditService = isOwner || perms.services?.edit
                           : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
                       const payments = Array.isArray(o.payments) ? o.payments : []
                       const showPayment = statusKey !== 'cancel' && payments.length > 0
-                      const paymentText = showPayment ? payments.filter(p => (p?.method||'').trim()).map(p => `${p.method}${p?.amount?` (${Number(p.amount||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})})`:''}`).join(' • ') : ''
+                      const paymentText = showPayment ? payments.filter(p => (p?.method||'').trim()).map(p => `${p.method}${p?.amount?` (${Number(p.amount||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})})`:''}`).join(' â€¢ ') : ''
                       return (
                         <div key={o.id} className="sale-card border border-gray-200 rounded-lg p-3 mb-3 bg-white">
                           <div className="sale-head flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="sale-title text-sm font-extrabold text-gray-900 truncate">O.S. {idLabel}</div>
                               <div className="sale-meta text-xs text-gray-500 mt-0.5">
-                                {dateStr} • <strong>{o.technician || '—'}</strong>
-                                {o.attendant ? ` • ${o.attendant}` : ''}
-                                {o.client ? ` • ${o.client}` : ''}
+                                {dateStr} â€¢ <strong>{o.technician || 'â€”'}</strong>
+                                {o.attendant ? ` â€¢ ${o.attendant}` : ''}
+                                {o.client ? ` â€¢ ${o.client}` : ''}
                               </div>
                               {showPayment && (
                                 <div className="sale-meta text-xs text-gray-500 mt-1">
@@ -1682,7 +1645,7 @@ const canEditService = isOwner || perms.services?.edit
                                 <div key={i} className="item-row flex items-start justify-between gap-3 py-1.5 border-b last:border-b-0 border-gray-100">
                                   <div className="item-left min-w-0 text-sm text-gray-900">
                                     <span className="item-qty font-extrabold">{qty}x</span>{' '}
-                                    <span className="item-name break-words">{p.name || '—'}</span>
+                                    <span className="item-name break-words">{p.name || 'â€”'}</span>
                                   </div>
                                   <div className="item-right text-sm font-extrabold text-gray-900 whitespace-nowrap">
                                     {lineTotal.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
@@ -1735,8 +1698,8 @@ const canEditService = isOwner || perms.services?.edit
               const oldStatus = String(statusTargetOrder.status || '').toLowerCase()
               
               if (newStatus.includes('cancelad') && !oldStatus.includes('cancelad')) {
-                // 🛡️ IDEMPOTÊNCIA: Se estoque já foi devolvido anteriormente (por cancelamento de Venda/PV associada ou cancelamento duplicado),
-                // NÃO devolver NOVAMENTE para não gerar entradas falsas e inflar o estoque.
+                // ðŸ›¡ï¸ IDEMPOTÃŠNCIA: Se estoque já foi devolvido anteriormente (por cancelamento de Venda/PV associada ou cancelamento duplicado),
+                // NÃƒO devolver NOVAMENTE para não gerar entradas falsas e inflar o estoque.
                 const alreadyReturned =
                   statusTargetOrder.stockReturned === true ||
                   statusTargetOrder.stockReversed === true
@@ -1827,11 +1790,11 @@ const canEditService = isOwner || perms.services?.edit
                   })
                 }
 
-                // 🛡️ PROPAGAÇÃO INVERSA O.S. → P.V.:
+                // ðŸ›¡ï¸ PROPAGAÃ‡ÃƒO INVERSA O.S. â†’ P.V.:
                 // Ao cancelar uma O.S., propagar stockReturned=true para TODAS as
                 // Vendas (PV) vinculadas (campos de ligação: originalOrderId,
                 // serviceOrderId ou orderId apontando para a O.S.).
-                // Evita cenário: cancelou O.S. devolve 1 → depois cancelou P.V.
+                // Evita cenário: cancelou O.S. devolve 1 -> depois cancelou P.V.
                 // devolve 1 OUTRA VEZ (duplicado).
                 try {
                   const osId = String(statusTargetOrder.id).trim()
@@ -1852,14 +1815,14 @@ const canEditService = isOwner || perms.services?.edit
                           updatedAt: new Date(),
                           updatedBy: user?.name || attendant || 'Sistema'
                         })
-                        console.warn(`[idempotencia-OS→PV] O.S. ${statusTargetOrder.number || osId} cancelada → propagado stockReturned=true para P.V. ${pv.number || pv.id}`)
+                        console.warn(`[idempotencia-OSâ†’PV] O.S. ${statusTargetOrder.number || osId} cancelada â†’ propagado stockReturned=true para P.V. ${pv.number || pv.id}`)
                       }
                     } catch (pvErr) {
-                      console.warn(`[idempotencia-OS→PV] Falha ao atualizar P.V. ${pv.id} (nao-fatal):`, pvErr)
+                      console.warn(`[idempotencia-OSâ†’PV] Falha ao atualizar P.V. ${pv.id} (nao-fatal):`, pvErr)
                     }
                   }
                 } catch (propagErr) {
-                  console.warn('[idempotencia-OS→PV] Falha geral na propagação OS→PV (nao-fatal):', propagErr)
+                  console.warn('[idempotencia-OSâ†’PV] Falha geral na propagação OSâ†’PV (nao-fatal):', propagErr)
                 }
               } else if (oldStatus.includes('cancelad') && !newStatus.includes('cancelad')) {
                 // Lógica inversa: Cancelado -> status ativo (baixa no estoque novamente)
@@ -1932,7 +1895,7 @@ const canEditService = isOwner || perms.services?.edit
                   await updateOrder(statusTargetOrder.id, { stockReturned: false, stockReversed: false })
                 } catch (e) { console.warn('updateOrder stockReturned=false falhou (nao-fatal):', e) }
 
-                // 🛡️ PROPAGAÇÃO INVERSA (reabertura): resetar flags nas PVs vinculadas
+                // ðŸ›¡ï¸ PROPAGAÃ‡ÃƒO INVERSA (reabertura): resetar flags nas PVs vinculadas
                 // também (senão elas pensam que estoque já voltou mesmo após reabertura).
                 try {
                   const osId = String(statusTargetOrder.id).trim()
@@ -1952,14 +1915,14 @@ const canEditService = isOwner || perms.services?.edit
                           updatedAt: new Date(),
                           updatedBy: user?.name || attendant || 'Sistema'
                         })
-                        console.warn(`[idempotencia-OS→PV-reabrir] O.S. ${statusTargetOrder.number || osId} REABERTA → reset flags em P.V. ${pv.number || pv.id}`)
+                        console.warn(`[idempotencia-OSâ†’PV-reabrir] O.S. ${statusTargetOrder.number || osId} REABERTA â†’ reset flags em P.V. ${pv.number || pv.id}`)
                       }
                     } catch (pvErr) {
-                      console.warn(`[idempotencia-OS→PV-reabrir] Falha PV ${pv.id} (nao-fatal):`, pvErr)
+                      console.warn(`[idempotencia-OSâ†’PV-reabrir] Falha PV ${pv.id} (nao-fatal):`, pvErr)
                     }
                   }
                 } catch (propagErr) {
-                  console.warn('[idempotencia-OS→PV-reabrir] Falha geral (nao-fatal):', propagErr)
+                  console.warn('[idempotencia-OSâ†’PV-reabrir] Falha geral (nao-fatal):', propagErr)
                 }
               }
 
@@ -2009,7 +1972,18 @@ const canEditService = isOwner || perms.services?.edit
             setPayError('')
             setPayAmountOpen(true)
           }}
-          onConfirm={()=>setPayMethodsOpen(false)}
+          onConfirm={() => {
+            setPayMethodsOpen(false)
+            if (osLaunchRemaining <= 0.01) {
+              if (cashTargetOrder && currentCash) {
+                setFinalStatusTarget({ orderId: cashTargetOrder.id, cashId: currentCash.id, payments: osPayments })
+                setChooseFinalStatusOpen(true)
+              } else if (!cashTargetOrder) {
+                setFinalStatusTarget({ isNewOrder: true, cashId: currentCash?.id || null, payments: osPayments })
+                setChooseFinalStatusOpen(true)
+              }
+            }
+          }}
         />
       )}
       {payAmountOpen && (
@@ -2033,10 +2007,10 @@ const canEditService = isOwner || perms.services?.edit
               const newPayment = { method: selectedPayMethod.label, methodCode: selectedPayMethod.code, amount: applied, change, date: new Date() }
               const newPaymentsList = [...osPayments, newPayment]
               setOsPayments(newPaymentsList)
-              
+
               // Persist payments immediately
               if (cashTargetOrder) {
-                 updateOrder(cashTargetOrder.id, { 
+                 updateOrder(cashTargetOrder.id, {
                     payments: newPaymentsList,
                     updatedAt: new Date(),
                     updatedBy: user?.name || attendant || 'Sistema'
@@ -2045,32 +2019,35 @@ const canEditService = isOwner || perms.services?.edit
 
               setPayAmountOpen(false) // Close amount modal
 
-              if(newRemaining > 0){ 
-                setRemainingInfoOpen(true) 
-              } else { 
+              if(newRemaining > 0){
+                setRemainingInfoOpen(true)
+              } else {
                 setPayMethodsOpen(false)
                 if (cashTargetOrder && currentCash) {
                   // Antes de atualizar, abre modal para escolher o status final
                   setFinalStatusTarget({ orderId: cashTargetOrder.id, cashId: currentCash.id, payments: newPaymentsList })
                   setChooseFinalStatusOpen(true)
+                } else if (!cashTargetOrder) {
+                  setFinalStatusTarget({ isNewOrder: true, cashId: currentCash?.id || null, payments: newPaymentsList })
+                  setChooseFinalStatusOpen(true)
                 }
-                setCashTargetOrder(null) 
+                setCashTargetOrder(null)
               }
             } else if (selectedPayMethod.code === 'valor_negativo' || selectedPayMethod.code === 'vale') {
               const applied = amt
               const newRemaining = Math.max(remaining - applied, 0)
-              const newPayment = { 
-                method: selectedPayMethod.label, 
-                methodCode: selectedPayMethod.code, 
-                amount: -applied, 
+              const newPayment = {
+                method: selectedPayMethod.label,
+                methodCode: selectedPayMethod.code,
+                amount: -applied,
                 subtractFromCash: selectedPayMethod.subtractFromCash !== false,
-                date: new Date() 
+                date: new Date()
               }
               const newPaymentsList = [...osPayments, newPayment]
               setOsPayments(newPaymentsList)
 
               if (cashTargetOrder) {
-                 updateOrder(cashTargetOrder.id, { 
+                 updateOrder(cashTargetOrder.id, {
                    payments: newPaymentsList,
                    updatedAt: new Date(),
                    updatedBy: user?.name || attendant || 'Sistema'
@@ -2079,14 +2056,18 @@ const canEditService = isOwner || perms.services?.edit
 
               setPayAmountOpen(false)
               setRemainingSnapshot(newRemaining)
-              if(newRemaining > 0){ 
-                setRemainingInfoOpen(true) 
-              } else { 
+              if(newRemaining > 0){
+                setRemainingInfoOpen(true)
+              } else {
+                setPayMethodsOpen(false)
                 if (cashTargetOrder && currentCash) {
                   setFinalStatusTarget({ orderId: cashTargetOrder.id, cashId: currentCash.id, payments: newPaymentsList })
                   setChooseFinalStatusOpen(true)
+                } else if (!cashTargetOrder) {
+                  setFinalStatusTarget({ isNewOrder: true, cashId: currentCash?.id || null, payments: newPaymentsList })
+                  setChooseFinalStatusOpen(true)
                 }
-                setCashTargetOrder(null) 
+                setCashTargetOrder(null)
               }
             } else {
               if(amt > remaining){
@@ -2101,7 +2082,7 @@ const canEditService = isOwner || perms.services?.edit
 
               // Persist payments immediately
               if (cashTargetOrder) {
-                 updateOrder(cashTargetOrder.id, { 
+                 updateOrder(cashTargetOrder.id, {
                    payments: newPaymentsList,
                    updatedAt: new Date(),
                    updatedBy: user?.name || attendant || 'Sistema'
@@ -2110,15 +2091,19 @@ const canEditService = isOwner || perms.services?.edit
 
               setPayAmountOpen(false)
               setRemainingSnapshot(newRemaining)
-              if(newRemaining > 0){ 
-                setRemainingInfoOpen(true) 
-              } else { 
+              if(newRemaining > 0){
+                setRemainingInfoOpen(true)
+              } else {
+                setPayMethodsOpen(false)
                 if (cashTargetOrder && currentCash) {
                   // Antes de atualizar, abre modal para escolher o status final
                   setFinalStatusTarget({ orderId: cashTargetOrder.id, cashId: currentCash.id, payments: newPaymentsList })
                   setChooseFinalStatusOpen(true)
+                } else if (!cashTargetOrder) {
+                  setFinalStatusTarget({ isNewOrder: true, cashId: currentCash?.id || null, payments: newPaymentsList })
+                  setChooseFinalStatusOpen(true)
                 }
-                setCashTargetOrder(null) 
+                setCashTargetOrder(null)
               }
             }
           }}
@@ -2141,17 +2126,29 @@ const canEditService = isOwner || perms.services?.edit
 
             // Persist payments immediately
             if (cashTargetOrder) {
-                updateOrder(cashTargetOrder.id, { 
+                updateOrder(cashTargetOrder.id, {
                   payments: newPaymentsList,
                   updatedAt: new Date(),
                   updatedBy: user?.name || attendant || 'Sistema'
                 }).catch(()=>{})
             }
-            
+
             setPayAboveConfirmOpen(false)
             setAfterAboveAdjustedOpen(true)
             setRemainingSnapshot(newRemaining)
-            if(newRemaining > 0){ setRemainingInfoOpen(true) }
+            if(newRemaining > 0){
+              setRemainingInfoOpen(true)
+            } else {
+              setPayMethodsOpen(false)
+              if (cashTargetOrder && currentCash) {
+                setFinalStatusTarget({ orderId: cashTargetOrder.id, cashId: currentCash.id, payments: newPaymentsList })
+                setChooseFinalStatusOpen(true)
+              } else if (!cashTargetOrder) {
+                setFinalStatusTarget({ isNewOrder: true, cashId: currentCash?.id || null, payments: newPaymentsList })
+                setChooseFinalStatusOpen(true)
+              }
+              setCashTargetOrder(null)
+            }
           }}
         />
       )}
@@ -2211,15 +2208,15 @@ const canEditService = isOwner || perms.services?.edit
                     className="h-9 w-9 border rounded flex items-center justify-center md:h-auto md:w-auto md:px-3 md:py-2 text-sm"
                     aria-label="Período"
                     title="Período">
-                    <span className="md:hidden">📅</span>
-                    <span className="hidden md:inline">📅 {dateRange.label}</span>
+                    <span className="md:hidden">ðŸ“…</span>
+                    <span className="hidden md:inline">ðŸ“… {dateRange.label}</span>
                   </button>
                   <button type="button" onClick={()=>setFiltersOpen(v=>!v)}
                     className="h-9 w-9 border rounded flex items-center justify-center md:h-auto md:w-auto md:px-3 md:py-2 text-sm"
                     aria-label="Filtros"
                     title="Filtros">
-                    <span className="md:hidden">⚙️</span>
-                    <span className="hidden md:inline">⚙️ Filtros</span>
+                    <span className="md:hidden">âš™ï¸</span>
+                    <span className="hidden md:inline">âš™ï¸ Filtros</span>
                   </button>
                 </div>
                 )}
@@ -2293,7 +2290,7 @@ const canEditService = isOwner || perms.services?.edit
           {listTab==='os' ? (
               !canView ? (
                 <div className="mt-8 text-center text-gray-500 dark:text-gray-400">
-                  <div className="text-4xl mb-2">🔒</div>
+                  <div className="text-4xl mb-2">ðŸ”’</div>
                   <div>Você não tem permissão para visualizar ordens de serviço.</div>
                 </div>
               ) : (
@@ -2320,7 +2317,7 @@ const canEditService = isOwner || perms.services?.edit
                     <div className="text-right">{Number(sv.price||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</div>
                     <div><span className={`inline-block px-2 py-1 rounded border ${sv.active ? 'bg-green-50 text-green-700 border-green-100 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800' : 'bg-gray-50 text-gray-700 border-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'}`}>{sv.active ? 'Ativo' : 'Inativo'}</span></div>
                     {canEditService && (
-                    <button type="button" onClick={()=>{ setServiceEditTarget(sv); setServiceModalOpen(true) }} className="text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400">›</button>
+                    <button type="button" onClick={()=>{ setServiceEditTarget(sv); setServiceModalOpen(true) }} className="text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400">â€º</button>
                     )}
                   </div>
                 ))}
@@ -2361,7 +2358,7 @@ const canEditService = isOwner || perms.services?.edit
           <SelectClientModal
             open={filterClientSelectOpen}
             onClose={()=>{ setFilterClientSelectOpen(false); setFiltersOpen(true) }}
-            clients={(cachedClients && cachedClients.length) ? cachedClients : clientsAll}
+            storeId={storeId}
             onChoose={(c)=>{ setFilterClient(c.name||''); setFilterClientSelectOpen(false); setFiltersOpen(true) }}
           />
         )}
@@ -2482,7 +2479,7 @@ const canEditService = isOwner || perms.services?.edit
               const s = String(o.status||'').trim()
               const color = statusColorMap[s]
               if (color) {
-                // Apenas o texto colorido (sem fundo/sombra) — usa a cor exata
+                // Apenas o texto colorido (sem fundo/sombra) â€” usa a cor exata
                 // configurada, igual ao comportamento das Vendas.
                 return <span className="text-xs font-medium" style={{ color }}>{s || '-'}</span>
               }
@@ -2745,7 +2742,7 @@ const canEditService = isOwner || perms.services?.edit
         <div className="mt-2">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
-              <button onClick={()=>setView('list')} className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">← Voltar</button>
+              <button onClick={()=>setView('list')} className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">â† Voltar</button>
             </div>
             <div className="flex items-center gap-2">
               {canChangeStatus && (
@@ -2941,9 +2938,9 @@ const canEditService = isOwner || perms.services?.edit
                         return (
                           <div key={q.id} className="flex items-center gap-1">
                             {isChecked ? (
-                              <span className="text-green-500 font-bold">✓</span>
+                              <span className="text-green-500 font-bold">âœ“</span>
                             ) : (
-                              <span className="text-gray-400 font-bold">✕</span>
+                              <span className="text-gray-400 font-bold">âœ•</span>
                             )}
                             <span className={isChecked ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}>{q.text}</span>
                             {idx < (selectedChecklist.questions || []).length - 1 && (
@@ -3008,7 +3005,7 @@ const canEditService = isOwner || perms.services?.edit
                         </div>
                         <div className="text-right">{(sv.price * (sv.quantity||1)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</div>
                         {canEditSafe ? (
-                          <button type="button" onClick={()=>removeService(idx)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">✕</button>
+                          <button type="button" onClick={()=>removeService(idx)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">âœ•</button>
                         ) : <span aria-hidden />}
                       </div>
                     ))}
@@ -3029,14 +3026,14 @@ const canEditService = isOwner || perms.services?.edit
                       <div key={idx} className="grid grid-cols-[1fr_6rem_8rem_auto] items-center gap-3 py-2 border-b dark:border-gray-700 last:border-0 text-sm text-gray-900 dark:text-gray-100">
                         <div>
                           <div className="font-medium">{p.name}</div>
-                          {p.variationName && <div className="text-xs text-gray-600 dark:text-gray-400">• {p.variationName}</div>}
+                          {p.variationName && <div className="text-xs text-gray-600 dark:text-gray-400">â€¢ {p.variationName}</div>}
                         </div>
                         <div className="text-right">{p.quantity}</div>
                         <div className="text-right">{(p.price * p.quantity).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</div>
                         {canEditSafe && (
                           <div className="flex items-center justify-end gap-3">
                             <button type="button" onClick={()=>openEditProduct(idx)} className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">Editar</button>
-                            <button type="button" onClick={()=>removeProduct(idx)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">✕</button>
+                            <button type="button" onClick={()=>removeProduct(idx)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">âœ•</button>
                           </div>
                         )}
                       </div>
@@ -3085,7 +3082,7 @@ const canEditService = isOwner || perms.services?.edit
                       onClick={()=>setFeesModalOpen(true)}
                       className="flex items-center gap-2 text-sm text-green-600 hover:text-green-800 font-medium"
                     >
-                      <span>🏷️</span>Adicionar Taxa
+                      <span>ðŸ·ï¸</span>Adicionar Taxa
                     </button>
                   </div>
                 )}
@@ -3129,7 +3126,7 @@ const canEditService = isOwner || perms.services?.edit
                            <div className="flex items-center gap-3">
                              <span>{val.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</span>
                              {!isOrderLocked && (
-                               <button type="button" onClick={()=>setAppliedFees(prev => prev.filter((_,i)=>i!==idx))} className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">✕</button>
+                               <button type="button" onClick={()=>setAppliedFees(prev => prev.filter((_,i)=>i!==idx))} className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">âœ•</button>
                              )}
                            </div>
                          </div>
@@ -3142,7 +3139,7 @@ const canEditService = isOwner || perms.services?.edit
               <div className="rounded-lg bg-white dark:bg-gray-800 p-6 shadow dark:shadow-none border dark:border-gray-700">
                 <div className="font-semibold text-lg text-gray-900 dark:text-white">Pagamento</div>
                 <div className="mt-4">
-                  <label className="text-sm text-gray-600 dark:text-gray-400 block mb-1">Metódo de pagamento pré estabelecido com cliente</label>
+                  <label className="text-sm text-gray-600 dark:text-gray-400 block mb-1">Método de pagamento pré estabelecido com cliente</label>
                   <textarea
                     value={paymentInfo}
                     onChange={e => setPaymentInfo(e.target.value)}
@@ -3155,14 +3152,14 @@ const canEditService = isOwner || perms.services?.edit
               </div>
 
               <div className="rounded-lg bg-white dark:bg-gray-800 p-6 shadow dark:shadow-none border dark:border-gray-700">
-                <div className="font-semibold text-lg text-gray-900 dark:text-white">Obs saida</div>
+                <div className="font-semibold text-lg text-gray-900 dark:text-white">Obs saída</div>
                 <textarea
                   rows={3}
                   disabled={!canEditSafe}
                   value={observations}
                   onChange={e => setObservations(e.target.value)}
                   className="mt-3 w-full border rounded px-3 py-2 text-sm bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
-                  placeholder="Obs saida"
+                  placeholder="Obs saída"
                 />
                 <div className="mt-6">
                   <div className="text-sm text-gray-600 dark:text-gray-400">Informações de garantia</div>
@@ -3171,14 +3168,14 @@ const canEditService = isOwner || perms.services?.edit
                 <div className="mt-6 flex items-center justify-end gap-3 flex-wrap">
                   {canEditSafe && (
                     <>
-                      <button type="button" className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">Salvar e Imprimir</button>
-                      <button disabled={saving} type="button" onClick={handleSave} className="px-3 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 disabled:opacity-60">Salvar</button>
+                      <button type="button" className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>handleSaveAttempt(true)}>Salvar e Imprimir</button>
+                      <button disabled={saving} type="button" onClick={()=>handleSaveAttempt(false)} className="px-3 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 disabled:opacity-60">Salvar</button>
                     </>
                   )}
                   {isOrderLocked && editingOrderId && (
                     <div className="flex-1 text-right">
                       <div className="inline-flex items-center gap-2 px-4 py-2 rounded bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm font-medium">
-                        <span>🔒</span>
+                        <span>ðŸ”’</span>
                         <span>O.S. faturada/finalizada. Para editar, antes cancele o faturamento / movimento de caixa.</span>
                       </div>
                     </div>
@@ -3288,7 +3285,7 @@ const canEditService = isOwner || perms.services?.edit
                   if (variation.active !== false && effectiveStock > 0) {
                     setSelectedProduct(p)
                     setSelectedVariation({ ...variation, stock: effectiveStock, stockInitial: effectiveStock })
-                    
+
                     // Atualiza o preço explicitamente para evitar delay/flicker
                     const price = variation.promoPrice ?? variation.salePrice ?? variation.price ?? 0
                     setPriceInput(String(price))
@@ -3355,10 +3352,7 @@ const canEditService = isOwner || perms.services?.edit
             <SelectClientModal
               open={clientSelectOpen}
               onClose={()=>setClientSelectOpen(false)}
-              clients={(cachedClients && cachedClients.length) ? cachedClients : clientsAll}
-              syncing={cacheSyncing}
-              cacheLoadedFromDisk={cacheLoadedFromDisk}
-              cacheLastUpdate={cacheLastUpdate}
+              storeId={storeId}
               onChoose={(c)=>{ setClient(c.name||''); setClientSelectOpen(false) }}
               onNew={(isOwner || perms.clients?.create) ? ()=>{ setClientSelectOpen(false); setNewClientOpen(true) } : undefined}
             />
@@ -3369,22 +3363,6 @@ const canEditService = isOwner || perms.services?.edit
             storeId={storeId}
             user={user}
             onSuccess={async (newC) => {
-              const opt = optimizeClient(newC)
-              setClientsAll(prev => prev.find(c => c.id === opt.id) ? prev : [opt, ...prev])
-              setCachedClients(prev => {
-                if (!prev) return [opt]
-                if (prev.find(c => c.id === opt.id)) return prev
-                return [opt, ...prev]
-              })
-              try {
-                const key = clientsCacheKey(storeId, user?.uid)
-                const hit = await storageGet(key)
-                const now = Date.now()
-                if (hit && hit.schemaVersion === CLIENTS_CACHE_SCHEMA_VERSION && Array.isArray(hit.clients)) {
-                  const list = hit.clients.filter(c => c.id !== opt.id)
-                  storageSet(key, { schemaVersion: CLIENTS_CACHE_SCHEMA_VERSION, savedAt: now, clients: [opt, ...list] }).catch(() => {})
-                }
-              } catch {}
               setClient(newC.name || '')
               setNewClientOpen(false)
             }}
@@ -3517,19 +3495,23 @@ const canEditService = isOwner || perms.services?.edit
           if (!finalStatusTarget) return
 
           try {
-            const { orderId, cashId, payments } = finalStatusTarget
-            const order = orders.find(o => o.id === orderId)
-            const orderNumber = order ? (order.osNumber || order.number || 'OS') : 'OS'
+            if (finalStatusTarget.isNewOrder) {
+              await handleSave(statusChosen, finalStatusTarget.payments)
+            } else if (finalStatusTarget.orderId) {
+              const { orderId, cashId, payments } = finalStatusTarget
+              const order = orders.find(o => o.id === orderId)
+              const orderNumber = order ? (order.osNumber || order.number || 'OS') : 'OS'
 
-            // Atualizar status da OS (os pagamentos já foram persistidos no documento da OS)
-            await updateOrder(orderId, { 
-              status: statusChosen,
-              cashLaunched: true,
-              cashLaunchCashId: cashId,
-              payments: Array.isArray(payments) ? payments : [],
-              updatedAt: new Date(),
-              updatedBy: user?.name || attendant || 'Sistema'
-            })
+              // Atualizar status da OS (os pagamentos já foram persistidos no documento da OS)
+              await updateOrder(orderId, {
+                status: statusChosen,
+                cashLaunched: true,
+                cashLaunchCashId: cashId,
+                payments: Array.isArray(payments) ? payments : [],
+                updatedAt: new Date(),
+                updatedBy: user?.name || attendant || 'Sistema'
+              })
+            }
           } catch (e) {
             console.error(e)
             alert('Erro ao finalizar faturamento da OS')
@@ -3544,7 +3526,7 @@ const canEditService = isOwner || perms.services?.edit
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-sm p-6 relative animate-in fade-in zoom-in duration-200 border dark:border-gray-700">
             <div className="flex flex-col items-center text-center">
               <div className="w-16 h-16 bg-red-50 dark:bg-red-900/20 rounded-full flex items-center justify-center mb-4">
-                <span className="text-3xl text-red-500 dark:text-red-400">⚠️</span>
+                <span className="text-3xl text-red-500 dark:text-red-400">âš ï¸</span>
               </div>
               <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-2">Atenção</h3>
               <p className="text-gray-600 dark:text-gray-300 mb-6">{alertMessage}</p>
@@ -3585,7 +3567,7 @@ const canEditService = isOwner || perms.services?.edit
                 )
               })}
               {availableFees.length === 0 && (
-                <div className="text-sm text-gray-500 dark:text-gray-400">Nenhuma taxa configurada (Configurações → Taxas adicionais).</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">Nenhuma taxa configurada (Configurações â†’ Taxas adicionais).</div>
               )}
             </div>
             <div className="p-4 border-t dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 flex items-center gap-3">
@@ -3593,7 +3575,7 @@ const canEditService = isOwner || perms.services?.edit
                 onClick={() => setFeesModalOpen(false)}
                 className="flex-1 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 rounded text-sm font-medium"
               >
-                ← Voltar
+                â† Voltar
               </button>
               <button
                 onClick={() => setFeesModalOpen(false)}
@@ -3626,7 +3608,7 @@ const canEditService = isOwner || perms.services?.edit
                 onClick={() => setPrintSettingsOpen(false)}
                 className="p-2 text-gray-500 hover:text-gray-700 rounded hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-700"
               >
-                ✕
+                âœ•
               </button>
             </div>
 
@@ -3828,28 +3810,28 @@ function FiltersModal({ open, onClose, clientName, technicianName, attendantName
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[640px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Filtrar</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Cliente</label>
             <button type="button" onClick={onChooseClient} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
               <span>{clientName ? clientName : 'Selecionar'}</span>
-              <span>›</span>
+              <span>â€º</span>
             </button>
           </div>
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Técnico</label>
             <button type="button" onClick={onChooseTechnician} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
               <span>{technicianName ? technicianName : 'Selecionar'}</span>
-              <span>›</span>
+              <span>â€º</span>
             </button>
           </div>
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Atendente</label>
             <button type="button" onClick={onChooseAttendant} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
               <span>{attendantName ? attendantName : 'Selecionar'}</span>
-              <span>›</span>
+              <span>â€º</span>
             </button>
           </div>
           <div>
@@ -3897,7 +3879,7 @@ function UpdateStatusModal({ open, onClose, statuses: propStatuses, initialDate,
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[640px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Atualizar Status</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
@@ -3945,7 +3927,7 @@ function UnlockTypeModal({ open, onClose, onChoose }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[420px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Adicionar Senha</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-4 grid grid-cols-1 gap-3">
           <button className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>onChoose && onChoose('pattern')}>Padrão</button>
@@ -3994,7 +3976,7 @@ function DrawPatternModal({ open, onClose, initial, onConfirm }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[520px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Desenhe o padrão de desbloqueio</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-6 flex items-center justify-center">
           <div
@@ -4066,7 +4048,7 @@ function TextUnlockModal({ open, onClose, type, initialValue, onConfirm }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[520px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{type==='pin' ? 'Digite o PIN' : 'Digite a senha'}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-6">
           <input
@@ -4152,7 +4134,7 @@ function NewServiceModal({ open, onClose, initial, onConfirm }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[520px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Serviço</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
@@ -4196,7 +4178,7 @@ function SelectServiceModal({ open, onClose, services, onChoose }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[680px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Selecionar Serviço</h3>
-          <button onClick={()=>onClose && onClose()} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={()=>onClose && onClose()} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-4">
           <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Pesquisar..." className="w-full border rounded px-3 py-2 text-sm bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400" />
@@ -4230,14 +4212,14 @@ function AddProductModal({ open, onClose, product, variation, onOpenSelect, onOp
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[640px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{isEditing ? 'Editar Produto' : 'Adicionar Produto'}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Produto</label>
             <button type="button" onClick={onOpenSelect} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600/50 transition-colors">
               <span className="truncate pr-2">{product ? product.name : 'Selecionar produto'}</span>
-              <span className="text-gray-400 dark:text-gray-300 shrink-0">›</span>
+              <span className="text-gray-400 dark:text-gray-300 shrink-0">â€º</span>
             </button>
           </div>
           {hasVariations && (
@@ -4249,7 +4231,7 @@ function AddProductModal({ open, onClose, product, variation, onOpenSelect, onOp
                 className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600/50 transition-colors"
               >
                 <span className="truncate pr-2">{variation ? (variation.name || variation.label) : 'Selecionar variação'}</span>
-                <span className="text-gray-400 dark:text-gray-300 shrink-0">›</span>
+                <span className="text-gray-400 dark:text-gray-300 shrink-0">â€º</span>
               </button>
             </div>
           )}

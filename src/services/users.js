@@ -96,7 +96,7 @@ export function listenSubUsers(ownerUserId, callback){
 // Escutar um único usuário (dono ou membro) para atualizações em tempo real
 export function listenUser(currentUser, callback) {
   if (!currentUser) return () => {}
-  
+
   let ref
   if (currentUser.memberId) {
      // É um membro (subusuário)
@@ -110,8 +110,18 @@ export function listenUser(currentUser, callback) {
      if (snap.exists()) {
         const data = snap.data()
         // Mescla dados atuais com atualizações do banco
-        // Preserva campos de sessão locais se necessário, mas prioriza o banco
-        const updated = { ...currentUser, ...data }
+        // IMPORTANTE: preserva storesAllAccess e storesAccess do usuário atual
+        // para não sobrescrever campos indefinidos de membros legados
+        // que não têm esses campos no Firestore (cadastros anteriores à feature)
+        const preservedStoresAllAccess = currentUser.storesAllAccess
+        const preservedStoresAccess = currentUser.storesAccess
+
+        const updated = {
+          ...currentUser,
+          ...data,
+          storesAllAccess: data.storesAllAccess !== undefined ? data.storesAllAccess : preservedStoresAllAccess,
+          storesAccess: data.storesAccess !== undefined ? data.storesAccess : preservedStoresAccess,
+        }
         callback(updated)
      }
   })

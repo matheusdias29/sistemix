@@ -19,7 +19,7 @@ export function isPageAllowedByRole(user, key){
     case 'produtos': return !!(perms.products?.view || perms.products?.create || perms.products?.edit || perms.products?.delete || perms.sales?.viewAll || perms.sales?.finalize || perms.sales?.invoice)
     case 'vendas': return !!(perms.sales?.viewAll || perms.sales?.finalize || perms.sales?.invoice || perms.sales?.edit)
     case 'caixa': return !!(perms.cash?.view || perms.cash?.open || perms.cash?.close)
-    case 'notas': return false
+    case 'notas': return !!(perms.fiscal?.view || perms.fiscal?.emit || perms.sales?.invoice || perms.sales?.finalize)
     case 'os': return !!(perms.serviceOrders?.view || perms.serviceOrders?.create || perms.serviceOrders?.edit || perms.serviceOrders?.delete || perms.serviceOrders?.changeStatus)
     case 'areaTecnico': return !!user.isTech
     case 'cpagar': return !!(perms.payables?.view || perms.payables?.create || perms.payables?.edit)
@@ -42,7 +42,7 @@ export function isPageAllowed(user, key, allowedPages){
 
 // Ordem de prioridade para definir a página inicial de um funcionário.
 const LANDING_PRIORITY = [
-  'inicio', 'vendas', 'caixa', 'clientes', 'produtos', 'os',
+  'inicio', 'vendas', 'caixa', 'clientes', 'produtos', 'notas', 'os',
   'creceber', 'cpagar', 'estatisticas', 'catalogo', 'areaTecnico',
   'marketplace', 'termos',
 ]

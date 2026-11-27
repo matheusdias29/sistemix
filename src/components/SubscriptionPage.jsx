@@ -4,73 +4,34 @@ import { listenInvoices, generateInvoicesBatch, requestInfinitePayCheckout } fro
 import { addInvoice } from '../services/invoices'
 import { updateUser } from '../services/users'
 import { createMercadoPagoPixForInvoice, syncMercadoPagoInvoicePayment } from '../services/mercadopago'
+import { listenPlans, DEFAULT_PLANS } from '../services/plans'
 
-const PLANS = [
-  {
-    id: 'start-2026',
-    name: 'PLANO - START 2026',
-    cycles: [
-      { id: 'monthly', label: 'Mensal', price: 99.90 },
-      { id: 'semiannual', label: 'Semestral', price: 499.90 },
-      { id: 'annual', label: 'Anual', price: 999.90 },
-    ],
-    graceDays: 3,
-    details: [
-      'Até 3 usuários',
-      'Cadastro de produtos, clientes e fornecedores',
-      'Controle de estoque',
-      'Controle de crediário',
-      'PDV completo (computador e celular)',
-      'Formas de pagamento',
-      'Recibos digitais',
-      'Catálogo online básico',
-    ]
-  },
-  {
-    id: 'premium-2026',
-    name: 'PLANO - PREMIUM 2026',
-    cycles: [
-      { id: 'monthly', label: 'Mensal', price: 149.90 },
-      { id: 'semiannual', label: 'Semestral', price: 699.90 },
-      { id: 'annual', label: 'Anual', price: 1499.90 },
-    ],
-    graceDays: 5,
-    details: [
-      'Tudo do plano Essencial',
-      'Até 5 usuários',
-      'Controle de contas a pagar',
-      'Cadastro de compras',
-      'Importação de compras por XML',
-      'Controle de taxas',
-      'Controle de comissão',
-      'Anexos em Ordens de Serviço',
-      'Link de acompanhamento de OS',
-      'Relatórios automáticos por e-mail',
-    ]
-  },
-  {
-    id: 'gold-2026',
-    name: 'PLANO - GOLD 2026',
-    cycles: [
-      { id: 'monthly', label: 'Mensal', price: 189.90 },
-      { id: 'semiannual', label: 'Semestral', price: 899.90 },
-      { id: 'annual', label: 'Anual', price: 1899.90 },
-    ],
-    graceDays: 7,
-    details: [
-      'Tudo do plano Profissional',
-      'Até 15 usuários',
-      'Controle de metas de vendas',
-      'Avaliação de atendimento no recibo',
-      'Relatório DRE',
-      'Assistente inteligente com IA',
-      'Suporte prioritário',
-    ]
-  }
-]
+// Planos vêm da coleção `plans` (gerenciada em /admin → Planos).
+// Enquanto a coleção estiver vazia ou inacessível, usamos os planos padrão.
+const toUiPlan = (p) => ({
+  ...p,
+  cycles: (p.cycles || []).filter(c => c.enabled !== false && Number(c.price) > 0),
+  details: p.features || [],
+})
+
+function usePlans() {
+  const [plans, setPlans] = useState(() => DEFAULT_PLANS.map(toUiPlan))
+  useEffect(() => {
+    const stop = listenPlans(
+      (list) => {
+        const visible = list.filter(p => p.active).map(toUiPlan).filter(p => p.cycles.length > 0)
+        setPlans(list.length ? visible : DEFAULT_PLANS.map(toUiPlan))
+      },
+      () => setPlans(DEFAULT_PLANS.map(toUiPlan))
+    )
+    return () => stop && stop()
+  }, [])
+  return plans
+}
 
 export default function SubscriptionPage({ user, onBack }) {
   const ownerId = user?.memberId ? user?.ownerId : user?.id
+  const PLANS = usePlans()
   const [sub, setSub] = useState(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -511,21 +472,29 @@ export default function SubscriptionPage({ user, onBack }) {
 
       {(!sub?.planId || choosePlanOpen) && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {PLANS.length === 0 && (
+            <div className="md:col-span-3 rounded-2xl border border-dashed border-gray-200 dark:border-gray-700 p-8 text-center text-sm text-gray-500 dark:text-gray-400">
+              Nenhum plano disponível no momento. Entre em contato com o suporte.
+            </div>
+          )}
           {PLANS.map(p => (
             <div
               key={p.id}
               className={`rounded-2xl border p-6 bg-white dark:bg-gray-800 shadow-sm hover:shadow-md transition-all ${
-                p.id === 'premium-2026' 
-                  ? 'border-blue-500 ring-1 ring-blue-500/20' 
+                p.highlight
+                  ? 'border-blue-500 ring-1 ring-blue-500/20'
                   : 'border-gray-100 dark:border-gray-700'
               }`}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <div className="text-lg font-bold text-gray-900 dark:text-white">{p.name}</div>
-                {p.id==='premium-2026' && (
-                  <span className="px-2 py-1 rounded text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">Recomendado</span>
+                {p.highlight && (
+                  <span className="shrink-0 px-2 py-1 rounded text-xs bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400">{p.badge || 'Recomendado'}</span>
                 )}
               </div>
+              {p.description && (
+                <div className="mt-1 text-sm text-gray-500 dark:text-gray-400">{p.description}</div>
+              )}
               <div className="mt-4 grid grid-cols-1 gap-3">
                 {p.cycles.map(cycle => (
                   <button
@@ -542,7 +511,7 @@ export default function SubscriptionPage({ user, onBack }) {
                     className="flex items-center justify-between px-4 py-3 rounded-lg border text-sm transition-colors bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   >
                     <span>{cycle.label}</span>
-                    <span className="font-semibold">R$ {cycle.price.toFixed(2)}</span>
+                    <span className="font-semibold">R$ {Number(cycle.price || 0).toFixed(2)}</span>
                   </button>
                 ))}
               </div>

@@ -2,12 +2,44 @@ import React, { useEffect, useMemo, useState, useRef } from 'react'
 import { listenCatalogProducts } from '../services/products'
 import { listenCategories } from '../services/categories'
 import { listenStore } from '../services/stores'
-import { Search, Menu, ShoppingBag, Phone, MapPin, Grid, List, ChevronRight, ShoppingCart, MessageCircle } from 'lucide-react'
+import {
+  Search, Menu, ShoppingBag, Phone, MapPin, Grid, List, ChevronRight, ShoppingCart, MessageCircle,
+  X, SlidersHorizontal, ArrowUpDown, Sparkles, Flame, Check, Filter, ChevronDown,
+  Layers, Eye, Tag, Smartphone, Shield, Headphones, Zap, Cable, BatteryCharging, Watch,
+  Volume2, Wrench, Laptop, Gamepad2, Car, Package, Star, TrendingDown, TrendingUp, ArrowDownAZ
+} from 'lucide-react'
 import logoWhite from '../assets/logofundobranco.png'
 import { getStockState, storageGet, storageSet } from '../lib/datacache'
 
 const CACHE_TTL_MS = 60 * 60 * 1000 // 1 hora de TTL
 const CACHE_KEY_PREFIX = 'sistemix:catalog:v1'
+
+export function getCategoryIcon(catName, size = 16, className = '') {
+  const name = String(catName || '').toLowerCase()
+  const props = { size, className }
+  if (name === 'todos') return <ShoppingBag {...props} />
+  if (name.includes('celular') || name.includes('smartphone') || name.includes('iphone')) return <Smartphone {...props} />
+  if (name.includes('capinha') || name.includes('capa') || name.includes('case') || name.includes('protetor') || name.includes('pel') ) return <Shield {...props} />
+  if (name.includes('fone') || name.includes('headphone') || name.includes('earphone') || name.includes('auricular')) return <Headphones {...props} />
+  if (name.includes('carregador') || name.includes('carregamento')) return <BatteryCharging {...props} />
+  if (name.includes('cabo') || name.includes('adaptador')) return <Cable {...props} />
+  if (name.includes('smartwatch') || name.includes('relogio') || name.includes('relógio') || name.includes('watch')) return <Watch {...props} />
+  if (name.includes('caixa') || name.includes('som') || name.includes('alto-falante') || name.includes('speaker')) return <Volume2 {...props} />
+  if (name.includes('reparo') || name.includes('servico') || name.includes('serviço') || name.includes('conserto') || name.includes('manutencao') || name.includes('manutenção')) return <Wrench {...props} />
+  if (name.includes('notebook') || name.includes('computador') || name.includes('pc') || name.includes('laptop')) return <Laptop {...props} />
+  if (name.includes('game') || name.includes('jogo') || name.includes('controle')) return <Gamepad2 {...props} />
+  if (name.includes('automotivo') || name.includes('carro') || name.includes('car')) return <Car {...props} />
+  if (name.includes('energia') || name.includes('energia') || name.includes('baterias')) return <Zap {...props} />
+  if (name.includes('acessorio') || name.includes('acessório')) return <Package {...props} />
+  return <Tag {...props} />
+}
+
+const sortOptions = [
+  { value: 'featured', label: 'Destaques primeiro', Icon: Star },
+  { value: 'price_asc', label: 'Menor Preço', Icon: TrendingDown },
+  { value: 'price_desc', label: 'Maior Preço', Icon: TrendingUp },
+  { value: 'name_asc', label: 'De A a Z', Icon: ArrowDownAZ },
+]
 
 export default function PublicCatalogPage({ storeId, store, loading }) {
   const [products, setProducts] = useState([])
@@ -27,6 +59,10 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
   const [isProductsLoading, setIsProductsLoading] = useState(true)
   const [areCategoriesLoading, setAreCategoriesLoading] = useState(true)
   const usedCachedSnapshotRef = useRef(false)
+  const [sortBy, setSortBy] = useState('featured')
+  const [sortMenuOpen, setSortMenuOpen] = useState(false)
+  const sortMenuRef = useRef(null)
+  const [categoryQuery, setCategoryQuery] = useState('')
 
   const outOfStockSetting = storeData?.catalogOutOfStock || 'show'
   const banners = Array.isArray(storeData?.catalogBanners) ? storeData.catalogBanners.filter(b => !!b?.url) : []
@@ -39,7 +75,18 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
   // Reset page when filtering
   useEffect(() => {
     setCurrentPage(1)
-  }, [query, selectedCategory])
+  }, [query, selectedCategory, sortBy])
+
+  // Fechar sort menu ao clicar fora
+  useEffect(() => {
+    const handler = (e) => {
+      if (sortMenuRef.current && !sortMenuRef.current.contains(e.target)) {
+        setSortMenuOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [])
 
   useEffect(() => {
     if (!storeId) return
@@ -47,10 +94,6 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
     const CACHE_KEY_PROD = `${CACHE_KEY_PREFIX}:u0:s${storeId}:products`
     const CACHE_KEY_CAT = `${CACHE_KEY_PREFIX}:u0:s${storeId}:categories`
 
-    // 🚀 PASSO 1 (INSTANTÂNEO): Carregar CACHE do LocalStorage primeiro.
-    // Isso evita a tela "0 produtos encontrados" que assusta os clientes.
-    // IMPORTANTE: rodar em microtask separada (setTimeout) para NÃO travar a
-    // subscrição do Firestore (async storageGet pode atrasar o on() inicial).
     const loadCacheTimer = setTimeout(() => {
       (async () => {
         try {
@@ -77,15 +120,11 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
           }
           usedCachedSnapshotRef.current = true
         } catch (e) {
-          // Não é fatal: continuar com carregamento Firestore normal
           console.warn('[catalog-cache] Erro cache read (non-fatal):', e?.message || e)
         }
       })()
     }, 0)
 
-    // PASSO 2 (REAL TIME): Buscar dados do Firestore.
-    // O onSnapshot do Firestore chama o callback PRIMEIRO com os dados,
-    // NÃO bloqueia, e então nas próximas vezes se houver mudanças.
     let prodFirstShot = false
     let catFirstShot = false
     let unsubProd
@@ -97,9 +136,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
         const arr = Array.isArray(items) ? items : []
         prodFirstShot = true
         setProducts(arr)
-        // 🛟 Forçar desligar o loading IMEDIATAMENTE no primeiro disparo.
         setIsProductsLoading(false)
-        // Persistir cache em background (NÃO esperar, não bloquear).
         setTimeout(() => {
           const payload = { savedAt: Date.now(), totalCount: arr.length, data: arr }
           storageSet(CACHE_KEY_PROD, payload).catch(() => {})
@@ -132,21 +169,17 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
       console.error('[catalog] listenStore falhou:', e)
     }
 
-    // 🚨 TIMEOUT DE SEGURANÇA MÁXIMO (4 segundos):
-    // Se o Firebase NÃO responder até 4s, desligar os skeleton de qualquer jeito.
-    // Isso impede o catálogo de ficar parado infinitamente em loading caso exista
-    // bloqueio de rede/extensão/erro security rules do Firestore.
     const forceTimers = []
     forceTimers.push(setTimeout(() => {
       if (!prodFirstShot) {
         setIsProductsLoading(false)
-        console.warn('[catalog] FORCE-OFF loading produtos (4s timeout) — Firestore nao respondeu')
+        console.warn('[catalog] FORCE-OFF loading produtos (4s timeout)')
       }
     }, 4000))
     forceTimers.push(setTimeout(() => {
       if (!catFirstShot) {
         setAreCategoriesLoading(false)
-        console.warn('[catalog] FORCE-OFF loading categorias (4s timeout) — Firestore nao respondeu')
+        console.warn('[catalog] FORCE-OFF loading categorias (4s timeout)')
       }
     }, 4000))
 
@@ -188,7 +221,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
       let name = 'Geral'
       if (cat) name = cat.name
       else if (p.category && typeof p.category === 'string') name = p.category
-      
+
       return { ...p, categoryName: name }
     })
   }, [products, categoriesData])
@@ -280,11 +313,29 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
     )
     const list = ['Todos', ...Array.from(cats).sort()]
     if (areCategoriesLoading && list.length <= 1) {
-      // Não mostra nada além de "Todos" enquanto categorias carregam, evita UI vazia
       return list
     }
     return list
   }, [productsWithCategory, areCategoriesLoading])
+
+  // Categorias filtradas pela busca (ignora acentos e maiúsculas). "Todos" fica sempre visível.
+  const visibleCategories = useMemo(() => {
+    const normalize = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
+    const q = normalize(categoryQuery)
+    if (!q) return categories
+    return categories.filter(cat => cat === 'Todos' || normalize(cat).includes(q))
+  }, [categories, categoryQuery])
+
+  // Contagem por categoria
+  const categoryCounts = useMemo(() => {
+    const counts = {}
+    const visible = productsWithCategory.filter(p => (p.active !== false) && p.showInCatalog === true)
+    counts['Todos'] = visible.length
+    visible.forEach(p => {
+      counts[p.categoryName] = (counts[p.categoryName] || 0) + 1
+    })
+    return counts
+  }, [productsWithCategory])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -309,15 +360,23 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
       })
     }
 
-    // Ordenar por destaque primeiro
-    list.sort((a, b) => {
-      if (!!a.featured && !b.featured) return -1
-      if (!a.featured && !!b.featured) return 1
-      return 0
-    })
+    // Ordenação
+    if (sortBy === 'featured') {
+      list.sort((a, b) => {
+        if (!!a.featured && !b.featured) return -1
+        if (!a.featured && !!b.featured) return 1
+        return 0
+      })
+    } else if (sortBy === 'price_asc') {
+      list.sort((a, b) => Number(a.priceMin ?? a.salePrice ?? 0) - Number(b.priceMin ?? b.salePrice ?? 0))
+    } else if (sortBy === 'price_desc') {
+      list.sort((a, b) => Number(b.priceMin ?? b.salePrice ?? 0) - Number(a.priceMin ?? a.salePrice ?? 0))
+    } else if (sortBy === 'name_asc') {
+      list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'))
+    }
 
     return list
-  }, [productsWithCategory, query, selectedCategory, outOfStockSetting])
+  }, [productsWithCategory, query, selectedCategory, outOfStockSetting, sortBy])
 
   const paginatedResults = useMemo(() => {
     const start = (currentPage - 1) * ITEMS_PER_PAGE
@@ -327,6 +386,8 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
   const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1
   const hasCacheOrProducts = paginatedResults.length > 0
   const showSkeleton = isAnythingLoading && !hasCacheOrProducts
+
+  const currentSortOption = sortOptions.find(o => o.value === sortBy) || sortOptions[0]
 
   if (loading) {
     return (
@@ -382,9 +443,9 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                 <Search size={20} />
               </button>
               {(storeData?.catalogWhatsapp || storeData?.phone) && (
-                <a 
-                  href={`https://wa.me/55${(storeData.catalogWhatsapp || storeData.phone).replace(/\D/g, '')}`} 
-                  target="_blank" 
+                <a
+                  href={`https://wa.me/55${(storeData.catalogWhatsapp || storeData.phone).replace(/\D/g, '')}`}
+                  target="_blank"
                   rel="noopener noreferrer"
                   className="hidden md:flex items-center gap-2 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-full text-sm font-medium transition-all shadow-sm hover:shadow"
                 >
@@ -395,7 +456,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
             </div>
           </div>
         </div>
-        
+
         {/* Mobile Search Bar (Expandable) */}
         {mobileMenuOpen && (
            <div className="md:hidden px-4 pb-4 animate-in slide-in-from-top-2">
@@ -411,7 +472,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
       </header>
 
       {banners.length > 0 && (
-        <div 
+        <div
           className="bg-white border-b border-gray-100"
           onMouseEnter={() => { hoverRef.current = true }}
           onMouseLeave={() => { hoverRef.current = false }}
@@ -468,70 +529,148 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
 
       {/* Category Carousel (Horizontal) */}
       <div className="bg-white border-b border-gray-100 sticky top-16 z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="relative flex items-center group/cat">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center gap-2 md:gap-3">
+          {/* Busca de categorias */}
+          <div className="relative w-full md:w-60 shrink-0">
+            <input
+              value={categoryQuery}
+              onChange={e => setCategoryQuery(e.target.value)}
+              placeholder="Buscar categoria..."
+              className="w-full bg-gray-100 border-none rounded-full py-2 pl-10 pr-9 text-sm focus:ring-2 focus:ring-green-500/20 focus:bg-white transition-all"
+            />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4 pointer-events-none" />
+            {categoryQuery && (
+              <button
+                type="button"
+                onClick={() => setCategoryQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-gray-400 hover:text-gray-600"
+                title="Limpar busca"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          <div className="relative flex items-center group/cat min-w-0 flex-1">
             {/* Left Arrow */}
-            <button 
+            <button
               onClick={() => scrollCategories('left')}
-              className="absolute left-0 z-10 p-1.5 rounded-full bg-white shadow-md border border-gray-100 text-gray-600 hover:text-green-600 transition-all opacity-0 group-hover/cat:opacity-100 -translate-x-1/2"
+              className="hidden md:flex absolute left-0 z-10 p-1.5 rounded-full bg-white shadow-md border border-gray-200 text-gray-600 hover:text-green-600 transition-all opacity-0 group-hover/cat:opacity-100 translate-x-3"
             >
-              <ChevronRight className="rotate-180" size={18} />
+              <ChevronRight className="rotate-180" size={16} />
             </button>
 
             {/* Scrollable Container */}
-            <div 
+            <div
               ref={categoryScrollRef}
-              className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth px-2"
+              className="flex gap-2 overflow-x-auto scrollbar-hide scroll-smooth px-1"
             >
-              {categories.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => setSelectedCategory(cat)}
-                  className={`whitespace-nowrap px-5 py-2 rounded-lg text-sm font-bold border transition-all shrink-0 ${
-                    selectedCategory === cat
-                      ? 'bg-green-600 border-green-600 text-white shadow-sm'
-                      : 'bg-white border-gray-200 text-gray-600 hover:border-green-500 hover:text-green-600'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+              {categoryQuery.trim() && visibleCategories.length <= 1 && (
+                <span className="whitespace-nowrap px-3 py-2 text-xs text-gray-500 italic">
+                  Nenhuma categoria encontrada
+                </span>
+              )}
+              {visibleCategories.map(cat => {
+                const isSelected = selectedCategory === cat
+                const count = categoryCounts[cat] || 0
+                const icon = getCategoryIcon(cat)
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => setSelectedCategory(cat)}
+                    className={`whitespace-nowrap flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shrink-0 select-none ${
+                      isSelected
+                        ? 'bg-gradient-to-r from-green-600 to-green-700 text-white shadow-md shadow-green-600/20 scale-[1.02]'
+                        : 'bg-gray-50 hover:bg-gray-100 border border-gray-200/80 text-gray-700 hover:text-green-600 hover:border-green-300'
+                    }`}
+                  >
+                    <span className="text-sm">{icon}</span>
+                    <span>{cat}</span>
+                    <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-bold ml-0.5 ${
+                      isSelected ? 'bg-white/20 text-white' : 'bg-gray-200 text-gray-700'
+                    }`}>
+                      {count}
+                    </span>
+                  </button>
+                )
+              })}
             </div>
 
             {/* Right Arrow */}
-            <button 
+            <button
               onClick={() => scrollCategories('right')}
-              className="absolute right-0 z-10 p-1.5 rounded-full bg-white shadow-md border border-gray-100 text-gray-600 hover:text-green-600 transition-all opacity-0 group-hover/cat:opacity-100 translate-x-1/2"
+              className="hidden md:flex absolute right-0 z-10 p-1.5 rounded-full bg-white shadow-md border border-gray-200 text-gray-600 hover:text-green-600 transition-all opacity-0 group-hover/cat:opacity-100 translate-x-3"
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={16} />
             </button>
           </div>
         </div>
       </div>
 
-      <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex gap-8">
-        {/* Main Content */}
-        <main className="flex-1 min-w-0">
-          <div className="flex justify-between items-end mb-6">
-             <div>
-               <h2 className="text-2xl font-bold text-gray-900">{selectedCategory}</h2>
-               <p className="text-sm text-gray-500 mt-1">
-                 {showSkeleton ? (
-                   <span className="inline-flex items-center gap-2">
-                     <span className="inline-block w-40 h-4 bg-gray-100 dark:bg-gray-200 rounded-full animate-pulse"></span>
-                   </span>
-                 ) : (
-                   <>
-                     {filtered.length} {filtered.length === 1 ? 'produto encontrado' : 'produtos encontrados'}
-                     {totalPages > 1 && ` - Exibindo página ${currentPage} de ${totalPages}`}
-                   </>
-                 )}
-               </p>
-             </div>
+      {/* Barra de Filtros Rápidos, Ordenação e Modo de Visualização */}
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-4 pb-2">
+        <div className="flex items-center justify-between gap-3">
+          {/* Título da categoria selecionada */}
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="p-1.5 bg-green-50 text-green-700 rounded-lg flex items-center justify-center border border-green-100">
+              {getCategoryIcon(selectedCategory, 20)}
+            </span>
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold text-gray-900 leading-none truncate">{selectedCategory}</h2>
+              <p className="text-xs text-gray-500 mt-0.5">
+                {showSkeleton ? (
+                  <span className="inline-block w-32 h-3 bg-gray-100 rounded-full animate-pulse"></span>
+                ) : (
+                  <>
+                    {filtered.length} {filtered.length === 1 ? 'produto' : 'produtos'}
+                    {totalPages > 1 && ` — pág. ${currentPage}/${totalPages}`}
+                  </>
+                )}
+              </p>
+            </div>
           </div>
 
+          {/* Ordenação dropdown customizado */}
+          <div className="relative flex-shrink-0" ref={sortMenuRef}>
+            <button
+              onClick={() => setSortMenuOpen(v => !v)}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-xs font-semibold text-gray-700 hover:border-green-400 hover:text-green-700 transition-all shadow-sm"
+            >
+              <currentSortOption.Icon size={14} />
+              <span className="hidden sm:inline">{currentSortOption.label}</span>
+              <ChevronDown size={12} className={`transition-transform ${sortMenuOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {sortMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50">
+                {sortOptions.map(opt => {
+                  const IconComp = opt.Icon
+                  const isActive = sortBy === opt.value
+                  return (
+                    <button
+                      key={opt.value}
+                      onClick={() => { setSortBy(opt.value); setSortMenuOpen(false) }}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 text-xs font-semibold text-left transition-colors ${
+                        isActive ? 'bg-green-50 text-green-700' : 'text-gray-700 hover:bg-gray-50'
+                      }`}
+                    >
+                      <IconComp size={14} />
+                      <span className="flex-1">{opt.label}</span>
+                      {isActive && <Check size={13} />}
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 pb-8">
+        {/* Main Content */}
+        <main className="flex-1 min-w-0">
+
           {/* Product Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6 mt-4">
             {showSkeleton && (
               [...Array(ITEMS_PER_PAGE)].map((_, i) => (
                 <div key={`sk-${i}`} className="group bg-white rounded-xl shadow-sm flex flex-col overflow-hidden relative border border-gray-100 animate-pulse">
@@ -557,30 +696,6 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
             {!showSkeleton && paginatedResults.map(p => {
               const variations = Array.isArray(p.variationsData) ? p.variationsData : []
 
-              // Pricing Logic
-              const findVarPriceBySlot = (slot) => {
-                const slotRegex = new RegExp(`^${slot}\\s*-`)
-                const synonyms = slot === 1 
-                  ? [
-                      '1- PREÇO DO PRODUTO',
-                      '1- VALOR DO PRODUTO',
-                      '1 - PREÇO P/ CLIENTE FINAL'
-                    ]
-                  : [
-                      '5 - PREÇO P/ LOJISTA INSTALAR NA LOJA',
-                      '5 - PREÇO MAO DE OBRA P/INSTALAR NA LOJA',
-                      '5-PREÇO P/INSTALAR NA LOJA',
-                      '5-VALOR P/INSTALAR NA LOJA'
-                    ]
-                const v = variations.find(v => {
-                  if (!v?.name) return false
-                  return slotRegex.test(v.name) || synonyms.includes(v.name)
-                })
-                if (!v) return null
-                const val = Number(v.salePrice ?? v.promoPrice ?? 0)
-                return isFinite(val) ? val : null
-              }
-              
               const selectedNames = Array.isArray(p.catalogVisibleVariationNames) ? p.catalogVisibleVariationNames : []
               const labelsMap = (p.catalogCatalogLabels && typeof p.catalogCatalogLabels === 'object') ? p.catalogCatalogLabels : {}
               const items = selectedNames.map(name => {
@@ -591,7 +706,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                 const label = (labelsMap[name] && String(labelsMap[name]).trim()) ? String(labelsMap[name]).trim() : name
                 return { label, price }
               }).filter(Boolean)
-              
+
               const defaultPrice = Number(p.priceMin ?? p.salePrice ?? 0)
               const hasCustomPricing = items.length > 0
               const stockZero = Number(p.stock || 0) === 0
@@ -623,14 +738,14 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                   {/* Image Area */}
                   <div className="aspect-square bg-gray-50 relative overflow-hidden">
                     {p.featured && (
-                      <div className="absolute top-2 right-2 bg-yellow-400 text-yellow-900 text-[10px] font-bold px-2 py-1 rounded shadow-sm z-10">
-                        DESTAQUE
+                      <div className="absolute top-2 right-2 z-10 flex items-center gap-1 bg-yellow-400 text-yellow-900 text-[10px] font-bold px-2 py-1 rounded shadow-sm">
+                        <Star size={9} className="fill-current" /> Destaque
                       </div>
                     )}
                     {p.imageUrl ? (
-                      <img 
-                        src={p.imageUrl} 
-                        alt={p.name} 
+                      <img
+                        src={p.imageUrl}
+                        alt={p.name}
                         loading="lazy"
                         className="absolute inset-0 w-full h-full object-cover"
                         onError={(e) => { e.currentTarget.style.display = 'none' }}
@@ -661,7 +776,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                     <h3 className="font-medium text-gray-900 text-[13px] sm:text-sm leading-snug line-clamp-2 mb-2 min-h-[2.25rem]" title={p.name}>
                       {p.name}
                     </h3>
-                    
+
                     <div className="mt-auto pt-3 border-t border-dashed border-gray-100">
                       {hasCustomPricing ? (
                         <div className="mb-3">
@@ -722,8 +837,8 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                           )}
                         </div>
                       )}
-                      
-                      <a 
+
+                      <a
                         href={
                           (storeData?.catalogWhatsapp || storeData?.phone) && !isUnavailable
                           ? `https://wa.me/55${(storeData.catalogWhatsapp || storeData.phone).replace(/\D/g, '')}?text=${encodeURIComponent(msg)}`
@@ -732,8 +847,8 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                         target="_blank"
                         rel="noopener noreferrer"
                         className={`w-full flex items-center justify-center gap-2 py-3 min-h-[44px] rounded-lg text-xs sm:text-sm font-bold transition-all ${
-                          isUnavailable 
-                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
+                          isUnavailable
+                            ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
                             : 'bg-green-600 hover:bg-green-700 text-white shadow-sm hover:shadow-md'
                         }`}
                         onClick={(e) => {
@@ -787,7 +902,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
           {/* Pagination Controls */}
           {totalPages > 1 && paginatedResults.length > 0 && !showSkeleton && (
             <div className="flex items-center justify-center gap-2 py-10">
-              <button 
+              <button
                 onClick={() => {
                   setCurrentPage(p => Math.max(1, p - 1))
                   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -797,14 +912,13 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
               >
                 <ChevronRight className="rotate-180" size={20} />
               </button>
-              
+
               <div className="flex items-center gap-2">
                 {[...Array(totalPages)].map((_, i) => {
                   const p = i + 1
-                  // Mostrar apenas as primeiras 3, a atual, e as últimas 3 se houver muitas páginas
                   const isNearCurrent = Math.abs(p - currentPage) <= 1
                   const isStartOrEnd = p <= 2 || p >= totalPages - 1
-                  
+
                   if (!isNearCurrent && !isStartOrEnd) {
                     if (p === 3 || p === totalPages - 2) {
                       return <span key={p} className="text-gray-400 px-1">...</span>
@@ -820,8 +934,8 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                         window.scrollTo({ top: 0, behavior: 'smooth' })
                       }}
                       className={`w-10 h-10 rounded-full text-sm font-bold transition-all ${
-                        currentPage === p 
-                          ? 'bg-green-600 text-white shadow-md' 
+                        currentPage === p
+                          ? 'bg-green-600 text-white shadow-md'
                           : 'bg-white border border-gray-200 text-gray-600 hover:border-green-600 hover:text-green-600'
                       }`}
                     >
@@ -831,7 +945,7 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
                 })}
               </div>
 
-              <button 
+              <button
                 onClick={() => {
                   setCurrentPage(p => Math.min(totalPages, p + 1))
                   window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -844,12 +958,11 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
             </div>
           )}
 
-          {/* Empty State: SÓ MOSTRA se realmente carregou E TEM 0 produtos.
-               Enquanto carrega, ou se tem cache antigo, não aparece (mostra skeleton ou os dados do cache). */}
+          {/* Empty State */}
           {!isAnythingLoading && !showSkeleton && filtered.length === 0 && (
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
-                <Search className="text-gray-400" size={24} />
+                <Search size={32} className="text-gray-400" />
               </div>
               <h3 className="text-lg font-medium text-gray-900">Nenhum produto encontrado</h3>
               <p className="text-gray-500 max-w-sm mt-1">

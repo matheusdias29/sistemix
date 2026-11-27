@@ -97,15 +97,10 @@ export async function findClientByDocument({ storeId, cpf, cnpj }) {
   return null
 }
 
-export function listenClients(callback, storeId){
-  // IMPORTANTE: orderBy(__name__) (ID do documento) COMO PRIMEIRO ou SEGUNDO critério de ordenação.
-  // Motivo: 99% dos clientes antigos não têm campo createdAt (null), então orderBy('createdAt')
-  // IGNORA COMPLETAMENTE esses docs e retorna só os 81/82 novos que realmente têm o campo.
-  // Usar __name__ (existe SEMPRE, não nulo) como ordenação base GARANTE trazer TODOS os docs.
-  // Depois ordenamos por nome ou data em memória (o cliente já filtra/local anyway).
+export function listenClients(callback, storeId, maxDocs = 100){
   const q = storeId
-    ? query(colRef, where('storeId','==',storeId), orderBy('__name__', 'desc'), limit(5000))
-    : query(colRef, orderBy('__name__', 'desc'), limit(5000))
+    ? query(colRef, where('storeId','==',storeId), orderBy('__name__', 'desc'), limit(maxDocs))
+    : query(colRef, orderBy('__name__', 'desc'), limit(maxDocs))
   return onSnapshot(q, (snap) => {
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     callback(items)
@@ -218,6 +213,109 @@ export async function getClientsByPage(storeId, page, pageSize) {
   const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)
   console.log(`[getClientsByPage] page=${page}, pageSize=${pageSize}, allDocs=${allDocs.length}, retornados=${pageDocs.length} (orderBy __name__)`)
   return pageDocs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+// Busca rápida de clientes para modais e seleções sob demanda (SelectClientModal, NewSaleModal, etc.)
+// Executa buscas com prefixo indexado (nameLower, phoneDigits, cpfDigits, codeLower) com limite pequeno (ex: 30)
+// SEM carregar 23.000 clientes na memória!
+export async function searchClientsQuick({ storeId, term = '', maxResults = 30 }) {
+  if (!storeId) return []
+  const cleanTerm = String(term || '').trim()
+  const lower = cleanTerm.toLowerCase()
+  const digitsVal = cleanTerm.replace(/\D/g, '')
+
+  // Se busca vazia, retorna os primeiros N clientes da loja
+  if (!cleanTerm) {
+    try {
+      const q = query(
+        colRef,
+        where('storeId', '==', storeId),
+        orderBy('nameLower', 'asc'),
+        limit(maxResults)
+      )
+      const snap = await getDocs(q)
+      if (!snap.empty) {
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      }
+    } catch {
+      // Fallback para ordenação padrão se índice não existir
+      const qFallback = query(
+        colRef,
+        where('storeId', '==', storeId),
+        orderBy('__name__', 'desc'),
+        limit(maxResults)
+      )
+      const snap = await getDocs(qFallback)
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    }
+  }
+
+  const resultsMap = new Map()
+
+  // 1. Busca por nome com prefix range (nameLower)
+  if (lower.length >= 1) {
+    try {
+      const qName = query(
+        colRef,
+        where('storeId', '==', storeId),
+        orderBy('nameLower'),
+        startAt(lower),
+        endAt(lower + ''),
+        limit(maxResults)
+      )
+      const snapName = await getDocs(qName)
+      snapName.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+    } catch (e) {
+      console.warn('[searchClientsQuick] Erro busca nameLower:', e)
+    }
+  }
+
+  // 2. Se tiver dígitos, busca por telefone, CPF ou CNPJ
+  if (digitsVal.length >= 2 && resultsMap.size < maxResults) {
+    // 2.1 Telefone prefix
+    try {
+      const qPhone = query(
+        colRef,
+        where('storeId', '==', storeId),
+        orderBy('phoneDigits'),
+        startAt(digitsVal),
+        endAt(digitsVal + ''),
+        limit(maxResults - resultsMap.size)
+      )
+      const snapPhone = await getDocs(qPhone)
+      snapPhone.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+    } catch {}
+
+    // 2.2 CPF exato (se tiver 11 dígitos ou mais)
+    if (digitsVal.length >= 11 && resultsMap.size < maxResults) {
+      try {
+        const qCpf = query(
+          colRef,
+          where('storeId', '==', storeId),
+          where('cpfDigits', '==', digitsVal),
+          limit(5)
+        )
+        const snapCpf = await getDocs(qCpf)
+        snapCpf.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+      } catch {}
+    }
+  }
+
+  // 3. Busca por código (codeLower)
+  if (lower.length >= 1 && resultsMap.size < maxResults) {
+    try {
+      const qCode = query(
+        colRef,
+        where('storeId', '==', storeId),
+        where('code', '==', cleanTerm),
+        limit(5)
+      )
+      const snapCode = await getDocs(qCode)
+      snapCode.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+    } catch {}
+  }
+
+  return Array.from(resultsMap.values()).slice(0, maxResults)
 }
 
 // Busca rápida com paginação numérica

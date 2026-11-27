@@ -79,8 +79,8 @@ export default function SettingsPage({ user, store, onNavigate, onLogout, darkMo
       {/* Configurações fiscais */}
       {(isOwner) && (
       <Section title="Configurações fiscais">
-        <Item label="Configurações fiscais" onClick={handleSoon('Configurações fiscais')} />
-        <Item label="Naturezas de operação" onClick={handleSoon('Naturezas de operação')} />
+        <Item label="Configurações fiscais" onClick={() => onNavigate && onNavigate('configuracoesFiscais')} />
+        <Item label="Naturezas de operação" onClick={() => onNavigate && onNavigate('configuracoesFiscais')} />
       </Section>
       )}
 

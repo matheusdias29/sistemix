@@ -11,7 +11,7 @@ import ClientsFilterModal from './ClientsFilterModal'
 // Para VOLTAR ao comportamento original (cache só em memória, sem disco):
 // 1. Mude a linha abaixo para: false
 // 2. Salve o arquivo. Fim! Nenhuma outra alteração é necessária.
-const PERSISTENT_CACHE_ENABLED = true
+const PERSISTENT_CACHE_ENABLED = false
 
 // Versão de schema do cache: altere este número para 3, 4, etc. SEMPRE que mudar
 // a estrutura de dados dos clientes (ex: novo campo, mudança no tipo). Todo cache
@@ -185,7 +185,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   // (Sem cache global; carregamento ocorre somente dentro da página)
   
   // Paginação
-  const PAGE_SIZE = 30
+  const PAGE_SIZE = 50
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(false)
   const [totalResults, setTotalResults] = useState(0)

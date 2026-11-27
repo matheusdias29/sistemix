@@ -7,6 +7,12 @@ const { Resend } = require('resend')
 
 admin.initializeApp()
 
+function hashPasswordNode(plain) {
+  const salt = crypto.randomBytes(16).toString('hex')
+  const hash = crypto.createHash('sha256').update(`${salt}:${String(plain ?? '')}`).digest('hex')
+  return `sha256$${salt}$${hash}`
+}
+
 function normalizeTimestampToDate(v) {
   try {
     if (!v) return null
@@ -446,7 +452,6 @@ exports.mpCreatePixForInvoice = onCall({ secrets: ['MERCADOPAGO_ACCESS_TOKEN'] }
 
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN
   if (!token) throw new HttpsError('failed-precondition', 'MERCADOPAGO_ACCESS_TOKEN não configurado')
-  const forcedAmount = 1
 
   const db = getFirestore('sistemix')
   const invRef = db.collection('invoices').doc(invoiceId)
@@ -474,7 +479,7 @@ exports.mpCreatePixForInvoice = onCall({ secrets: ['MERCADOPAGO_ACCESS_TOKEN'] }
   const description = String(invoice.description || 'Assinatura Sistemix').slice(0, 240)
   const nextVersion = Number(invoice.mpPixVersion || 0) + 1
   const body = {
-    transaction_amount: Number(forcedAmount.toFixed(2)),
+    transaction_amount: Number(amount.toFixed(2)),
     description,
     payment_method_id: 'pix',
     payer: { email: payerEmail },
@@ -535,7 +540,6 @@ exports.mpPixJobProcessor = onDocumentCreated({ document: 'mp_pix_jobs/{jobId}',
 
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN
   if (!token) return
-  const forcedAmount = 1
 
   const db = getFirestore('sistemix')
   const jobRef = db.collection('mp_pix_jobs').doc(jobId)
@@ -603,7 +607,7 @@ exports.mpPixJobProcessor = onDocumentCreated({ document: 'mp_pix_jobs/{jobId}',
   const description = String(invoice.description || 'Assinatura Sistemix').slice(0, 240)
   const nextVersion = Number(invoice.mpPixVersion || 0) + 1
   const body = {
-    transaction_amount: Number(forcedAmount.toFixed(2)),
+    transaction_amount: Number(amount.toFixed(2)),
     description,
     payment_method_id: 'pix',
     payer: { email: ownerEmail },
@@ -914,7 +918,7 @@ exports.verifyCodeAndCompleteRegistration = onCall({ cors: true }, async (reques
     batch.set(ownerRef, {
       name,
       email,
-      password,
+      password: hashPasswordNode(password),
       whatsapp,
       trial: true,
       trialValidUntil: admin.firestore.Timestamp.fromDate(trialEnd),
@@ -1064,7 +1068,7 @@ exports.verifyResetCodeAndChangePassword = onCall({ cors: true }, async (request
     
     // 2. Atualizar a senha
     await userDoc.ref.update({
-      password: newPassword,
+      password: hashPasswordNode(newPassword),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
@@ -1078,3 +1082,21 @@ exports.verifyResetCodeAndChangePassword = onCall({ cors: true }, async (request
     throw new HttpsError('internal', 'Erro ao atualizar senha.');
   }
 });
+
+// Integração Focus NFe (Emissão de NF-e e NFC-e)
+const {
+  focusTestConnection,
+  focusSyncCompany,
+  focusEmitNote,
+  focusCheckNoteStatus,
+  focusCancelNote,
+  focusGetDanfePdf
+} = require('./fiscal')
+
+exports.focusTestConnection = focusTestConnection
+exports.focusSyncCompany = focusSyncCompany
+exports.focusEmitNote = focusEmitNote
+exports.focusCheckNoteStatus = focusCheckNoteStatus
+exports.focusCancelNote = focusCancelNote
+exports.focusGetDanfePdf = focusGetDanfePdf
+

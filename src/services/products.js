@@ -158,6 +158,109 @@ export async function getProductById(id) {
   return { id: snap.id, ...snap.data() }
 }
 
+// Busca rápida de produtos para PDV, Modal de Nova Venda, Ordens de Serviço, etc.
+// Executa queries indexadas no Firestore com limite pequeno (ex: 30) em milissegundos
+// SEM carregar milhares de produtos na memória!
+export async function searchProductsQuick({ storeId, term = '', maxResults = 30 }) {
+  if (!storeId) return []
+  const cleanTerm = String(term || '').trim()
+  const lower = cleanTerm.toLowerCase()
+  const isNumeric = /^\d+$/.test(cleanTerm)
+
+  // Se busca vazia, retorna os primeiros N produtos da loja
+  if (!cleanTerm) {
+    try {
+      const q = query(
+        colRef,
+        where('storeId', '==', storeId),
+        orderBy('nameLower', 'asc'),
+        limit(maxResults)
+      )
+      const snap = await getDocs(q)
+      if (!snap.empty) {
+        return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      }
+    } catch {
+      // Fallback para ordenação padrão se índice composto não responder
+      const qFallback = query(
+        colRef,
+        where('storeId', '==', storeId),
+        orderBy('__name__', 'desc'),
+        limit(maxResults)
+      )
+      const snap = await getDocs(qFallback)
+      return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    }
+  }
+
+  const resultsMap = new Map()
+
+  // 1. Se for numérico, prioriza código de barras (barcode)
+  if (isNumeric && cleanTerm.length >= 1) {
+    // 1.1 Match exato de código de barras
+    try {
+      const qExactBarcode = query(
+        colRef,
+        where('storeId', '==', storeId),
+        where('barcode', '==', cleanTerm),
+        limit(5)
+      )
+      const snapExact = await getDocs(qExactBarcode)
+      snapExact.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+    } catch {}
+
+    // 1.2 Prefix range no barcode
+    if (resultsMap.size < maxResults) {
+      try {
+        const qBarcodeRange = query(
+          colRef,
+          where('storeId', '==', storeId),
+          orderBy('barcode'),
+          startAt(cleanTerm),
+          endAt(cleanTerm + ''),
+          limit(maxResults - resultsMap.size)
+        )
+        const snapRange = await getDocs(qBarcodeRange)
+        snapRange.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+      } catch {}
+    }
+  }
+
+  // 2. Busca por nameLower com prefix range
+  if (lower.length >= 1 && resultsMap.size < maxResults) {
+    try {
+      const qName = query(
+        colRef,
+        where('storeId', '==', storeId),
+        orderBy('nameLower'),
+        startAt(lower),
+        endAt(lower + ''),
+        limit(maxResults - resultsMap.size)
+      )
+      const snapName = await getDocs(qName)
+      snapName.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+    } catch (e) {
+      console.warn('[searchProductsQuick] Erro busca nameLower:', e)
+    }
+  }
+
+  // 3. Busca por referência (reference)
+  if (cleanTerm.length >= 1 && resultsMap.size < maxResults) {
+    try {
+      const qRef = query(
+        colRef,
+        where('storeId', '==', storeId),
+        where('reference', '==', cleanTerm),
+        limit(5)
+      )
+      const snapRef = await getDocs(qRef)
+      snapRef.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+    } catch {}
+  }
+
+  return Array.from(resultsMap.values()).slice(0, maxResults)
+}
+
 export async function searchProductsByPage(storeId, searchTerm, page, pageSize) {
   const term = searchTerm.trim()
   if (!term) return { products: [], total: 0 }

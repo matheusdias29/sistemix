@@ -1,5 +1,6 @@
 import { collection, onSnapshot, query, where, orderBy, addDoc, serverTimestamp, getCountFromServer, doc, getDocs, writeBatch, getDoc, updateDoc, deleteDoc, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { getPaymentSettings } from './paymentSettings'
 
 const colRef = collection(db, 'invoices')
 const subRef = collection(db, 'subscriptions')
@@ -215,8 +216,21 @@ export async function requestInfinitePayCheckout(invoiceId) {
   if (!snap.exists()) throw new Error('Fatura não encontrada')
   const invoice = { id: snap.id, ...snap.data() }
 
-  const handle = import.meta.env.VITE_INFINITEPAY_HANDLE || 'sistemix-comercio'
-  const endpoint = import.meta.env.VITE_INFINITEPAY_CHECKOUT_URL
+  // Configuração vinda de /admin (settings/payments), com fallback para env vars
+  let cfg
+  try {
+    cfg = await getPaymentSettings()
+  } catch {
+    cfg = null
+  }
+  const handle =
+    cfg?.infinitepayHandle ||
+    import.meta.env.VITE_INFINITEPAY_HANDLE ||
+    'sistemix-comercio'
+  const endpoint =
+    cfg?.infinitepayCheckoutUrl ||
+    import.meta.env.VITE_INFINITEPAY_CHECKOUT_URL ||
+    ''
   if (!endpoint || !handle) throw new Error('Configuração InfinitePay ausente')
 
   const baseAmount = Number(invoice.amount || 0)
@@ -226,8 +240,10 @@ export async function requestInfinitePayCheckout(invoiceId) {
 
   const body = {
     handle,
-    redirect_url: 'https://sistemixcomercio.app.br/',
-    webhook_url: 'https://sistemixcomercio.app.br/',
+    redirect_url:
+      cfg?.infinitepayRedirectUrl || 'https://sistemixcomercio.app.br/',
+    webhook_url:
+      cfg?.infinitepayWebhookUrl || 'https://sistemixcomercio.app.br/',
     order_nsu: orderNsu,
     items: [
       {
@@ -238,7 +254,7 @@ export async function requestInfinitePayCheckout(invoiceId) {
     ],
   }
 
-  const apiKey = import.meta.env.VITE_INFINITEPAY_API_KEY
+  const apiKey = cfg?.infinitepayApiKey || import.meta.env.VITE_INFINITEPAY_API_KEY
   const headers = { 'Content-Type': 'application/json' }
   if (apiKey) {
     headers['Authorization'] = `Bearer ${apiKey}`

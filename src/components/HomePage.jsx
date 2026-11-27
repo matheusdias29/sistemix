@@ -116,7 +116,7 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
   }, [clients, today])
 
   useEffect(() => {
-    const unsub = listenOrders(items => setOrders(items), storeId)
+    const unsub = listenOrders(items => setOrders(items), storeId, 20000)
     const unsubClients = listenClients(items => setClients(items), storeId)
     let unsubStore = null
     let unsubCash = null
@@ -157,7 +157,21 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
     }
   }, [storeId, user?.id, user?.ownerId])
 
-  const toDate = (ts) => ts?.toDate?.() ? ts.toDate() : (ts ? new Date(ts) : null)
+  const toDate = (ts) => {
+    if (!ts) return null
+    if (ts?.toDate && typeof ts.toDate === 'function') return ts.toDate()
+    if (typeof ts === 'string') {
+      if (ts.includes('/')) {
+        const [d, m, y] = ts.split('/')
+        return new Date(Number(y), Number(m) - 1, Number(d))
+      }
+      const parsed = new Date(ts)
+      return isNaN(parsed.getTime()) ? null : parsed
+    }
+    if (typeof ts === 'number') return new Date(ts)
+    if (ts instanceof Date) return isNaN(ts.getTime()) ? null : ts
+    return null
+  }
   const isSameDay = (a, b) => (
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
@@ -427,20 +441,17 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
         if (!isSale && !isOS) return acc
 
         let match = false
+        const attName = String(o.attendant || o.attendantName || '').trim()
+        const targetSellerName = String(g.sellerName || '').trim()
+
         if (g.includeSale && isSale) {
            if (o.attendantId && o.attendantId === g.sellerId) match = true
-           else {
-             const name = o.attendant || o.attendantName
-             if (name && name === g.sellerName) match = true
-           }
+           else if (attName && targetSellerName && attName.toLowerCase() === targetSellerName.toLowerCase()) match = true
         }
         if (g.includeServiceOrder && isOS) {
            // Para metas de O.S. por vendedor, contabilizar pela pessoa no campo Atendente
            if (o.attendantId && o.attendantId === g.sellerId) match = true
-           else {
-             const name = o.attendant || o.attendantName
-             if (name && name === g.sellerName) match = true
-           }
+           else if (attName && targetSellerName && attName.toLowerCase() === targetSellerName.toLowerCase()) match = true
         }
 
         if (match) return acc + Number(o.total || o.valor || 0)

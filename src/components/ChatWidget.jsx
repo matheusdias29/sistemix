@@ -21,7 +21,15 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
   const [inputText, setInputText] = useState('')
   const [userChats, setUserChats] = useState([])
   const [soundEnabled, setSoundEnabled] = useState(true)
+  const [notificationPermission, setNotificationPermission] = useState('default')
   const [now, setNow] = useState(Date.now()) // For refreshing online status
+
+  // Focus the window when notification is clicked
+  const focus = () => {
+      if (typeof window !== 'undefined') {
+          window.focus()
+      }
+  }
   const messagesEndRef = useRef(null)
   const audioRef = useRef(null)
 
@@ -65,6 +73,17 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
           localStorage.setItem(`chat_sound_enabled_${myUid}`, String(newState))
       }
   }
+
+  // Request notification permission on mount
+  useEffect(() => {
+      if (typeof window !== 'undefined' && typeof Notification !== 'undefined') {
+          if (Notification.permission === 'default') {
+              Notification.requestPermission().then(setNotificationPermission)
+          } else {
+              setNotificationPermission(Notification.permission)
+          }
+      }
+  }, [])
 
   const [ownerData, setOwnerData] = useState(null)
   const [membersData, setMembersData] = useState([])
@@ -280,6 +299,28 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
     if (totalUnread > prevUnreadRef.current) {
         playNotificationSound()
 
+        // Mostrar notificação desktop se tiver permissão
+        if (notificationPermission === 'granted') {
+            const chatWithUnread = userChats.find(c => (c.unreadCounts?.[myUid] || 0) > 0)
+            if (chatWithUnread) {
+                // Extrai o ID do outro participante do chatId (formato: uid1_uid2 ordenado)
+                const otherId = chatWithUnread.id.split('_').find(id => id !== myUid)
+                const otherUser = colleagues.find(u => u.id === otherId) || sortedColleagues.find(u => u.id === otherId)
+                const lastMessage = getLastMessage(otherId)
+                const lastMessagePreview = lastMessage.substring(0, 50) + (lastMessage.length > 50 ? '...' : '')
+
+                new Notification(`💬 Nova mensagem de ${otherUser.name}`, {
+                    icon: '/favicon.ico',
+                    body: lastMessagePreview,
+                    tag: `chat-${otherUser.id}`,
+                    onclick: () => {
+                        focus()
+                        setOpen(true)
+                    }
+                })
+            }
+        }
+
         // Abre o chat automaticamente e seleciona a conversa que tem mensagem não lida
         const chatWithUnread = userChats.find(c => (c.unreadCounts?.[myUid] || 0) > 0)
         if (chatWithUnread) {
@@ -293,7 +334,7 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
         setOpen(true)
     }
     prevUnreadRef.current = totalUnread
-  }, [totalUnread, soundEnabled])
+  }, [totalUnread, soundEnabled, notificationPermission])
 
 
 
@@ -465,6 +506,14 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
                   {totalUnread > 9 ? '9+' : totalUnread}
               </div>
           )}
+
+  {/* Notification permission banner */}
+  {notificationPermission === 'default' && (
+      <div className="absolute -top-14 -right-1 bg-gray-800 dark:bg-gray-200 text-white text-xs font-medium rounded-b border-b-2 border-gray-300 dark:border-gray-600 px-3 py-1.5 z-50 pointer-events-auto">
+          <span className="line-clamp-1">{typeof window !== 'undefined' ? 'Clique para ativar notificações' : ''}</span>
+          <button onClick={() => Notification.requestPermission().then(setNotificationPermission)} className="ml-2 text-blue-600 hover underline underline-offset-2">Permitir</button>
+      </div>
+  )}
           <button
               onClick={() => {
                   if (isOpen) setSelectedUser(null)

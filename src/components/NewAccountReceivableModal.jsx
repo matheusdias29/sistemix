@@ -1,26 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import SelectClientModal from './SelectClientModal'
 import NewClientModal from './NewClientModal'
-import { listenClients, getAllClients } from '../services/clients'
-import { storageGet, storageSet } from '../lib/datacache'
-
-const CLIENTS_CACHE_SCHEMA_VERSION = 3
-const CLIENTS_CACHE_TTL_MS = 60 * 60 * 1000
-const clientsCacheKey = (storeId, userId) =>
-  `sistemix:clients:u${String(userId || 'anon')}:s${String(storeId || 'default')}`
-
-const optimizeClient = (c) => ({
-  id: c.id,
-  name: c.name,
-  code: c.code,
-  reference: c.reference,
-  phone: c.phone,
-  phoneDigits: c.phoneDigits,
-  cpf: c.cpf,
-  cnpj: c.cnpj,
-  cpfCnpj: c.cpfCnpj,
-  email: c.email
-})
 
 export default function NewAccountReceivableModal({ onClose, onSave, onDelete, isLoading, storeId, initialData, prefillData, mode = 'create', titleOverride = '', defaultType = 'receivable', user }) {
   const isOwner = !user?.memberId
@@ -39,13 +19,6 @@ export default function NewAccountReceivableModal({ onClose, onSave, onDelete, i
 
   const [showClientSelect, setShowClientSelect] = useState(false)
   const [showNewClient, setShowNewClient] = useState(false)
-  const [clients, setClients] = useState([])
-  const [cachedClients, setCachedClients] = useState(null)
-  const [cacheSyncing, setCacheSyncing] = useState(false)
-  const [cacheLastUpdate, setCacheLastUpdate] = useState(null)
-  const [cacheLoadedFromDisk, setCacheLoadedFromDisk] = useState(false)
-  const isCachingClientsRef = useRef(false)
-  const bootNonceRef = useRef(0)
 
   useEffect(() => {
     if (mode === 'edit' && initialData) {
@@ -92,92 +65,8 @@ export default function NewAccountReceivableModal({ onClose, onSave, onDelete, i
     setInstallmentCount('')
   }, [initialData, prefillData, defaultType, mode])
 
-  useEffect(() => {
-    if (!storeId) return
-    const unsubClients = listenClients((items) => {
-      setClients(items)
-    }, storeId)
-    return () => unsubClients()
-  }, [storeId])
 
-  const refreshCacheFromServer = async (silent = true) => {
-    if (!storeId) return
-    if (isCachingClientsRef.current) return
-    isCachingClientsRef.current = true
-    if (!silent) setCacheSyncing(true)
-    try {
-      const all = await getAllClients(storeId)
-      const optimized = Array.isArray(all) ? all.map(optimizeClient) : []
-      const savedAt = Date.now()
-      const cacheEntry = {
-        schemaVersion: CLIENTS_CACHE_SCHEMA_VERSION,
-        savedAt,
-        totalCount: optimized.length,
-        data: optimized
-      }
-      const key = clientsCacheKey(storeId, userId)
-      storageSet(key, cacheEntry).catch(() => {})
-      setCachedClients(optimized)
-      setCacheLastUpdate(new Date(savedAt))
-    } catch (err) {
-      console.error('Error refreshing clients cache:', err)
-    } finally {
-      isCachingClientsRef.current = false
-      setCacheSyncing(false)
-    }
-  }
 
-  useEffect(() => {
-    if (!storeId) return
-    bootNonceRef.current += 1
-    const myNonce = bootNonceRef.current
-    const key = clientsCacheKey(storeId, userId)
-    let cancelled = false
-
-    const boot = async () => {
-      try {
-        const hit = await storageGet(key)
-        if (cancelled || myNonce !== bootNonceRef.current) return
-
-        const now = Date.now()
-        let cacheValid = false
-        if (
-          hit &&
-          hit.schemaVersion === CLIENTS_CACHE_SCHEMA_VERSION &&
-          Array.isArray(hit.data) &&
-          typeof hit.savedAt === 'number' &&
-          (now - hit.savedAt) < CLIENTS_CACHE_TTL_MS
-        ) {
-          cacheValid = true
-        }
-
-        if (hit && Array.isArray(hit.data)) {
-          setCachedClients(hit.data)
-          setCacheLastUpdate(typeof hit.savedAt === 'number' ? new Date(hit.savedAt) : null)
-        }
-        setCacheLoadedFromDisk(true)
-
-        if (!cacheValid) {
-          refreshCacheFromServer(true).catch(() => {})
-        }
-      } catch (e) {
-        console.error('Clients cache boot failed:', e)
-        setCacheLoadedFromDisk(true)
-        refreshCacheFromServer(true).catch(() => {})
-      }
-    }
-    boot()
-
-    return () => { cancelled = true }
-  }, [storeId, userId])
-
-  useEffect(() => {
-    isCachingClientsRef.current = false
-    setCachedClients(null)
-    setCacheLastUpdate(null)
-    setCacheLoadedFromDisk(false)
-    setCacheSyncing(false)
-  }, [storeId])
 
   // Logic to sync Days <-> Date
   const handleDaysChange = (e) => {
@@ -429,10 +318,7 @@ export default function NewAccountReceivableModal({ onClose, onSave, onDelete, i
       <SelectClientModal
         open={showClientSelect}
         onClose={() => setShowClientSelect(false)}
-        clients={cachedClients || clients}
-        syncing={cacheSyncing}
-        cacheLoadedFromDisk={cacheLoadedFromDisk}
-        cacheLastUpdate={cacheLastUpdate}
+        storeId={storeId}
         onChoose={(c) => {
           setClient(c)
           setShowClientSelect(false)
@@ -450,23 +336,7 @@ export default function NewAccountReceivableModal({ onClose, onSave, onDelete, i
         storeId={storeId}
         user={user}
         onSuccess={async (newC) => {
-            const opt = optimizeClient(newC)
-            setClients(prev => prev.find(c => c.id === opt.id) ? prev : [opt, ...prev])
-            setCachedClients(prev => {
-              if (!prev) return [opt]
-              if (prev.find(c => c.id === opt.id)) return prev
-              return [opt, ...prev]
-            })
-            try {
-              const key = clientsCacheKey(storeId, user?.uid)
-              const hit = await storageGet(key)
-              const now = Date.now()
-              if (hit && hit.schemaVersion === CLIENTS_CACHE_SCHEMA_VERSION && Array.isArray(hit.clients)) {
-                const list = hit.clients.filter(c => c.id !== opt.id)
-                storageSet(key, { schemaVersion: CLIENTS_CACHE_SCHEMA_VERSION, savedAt: now, clients: [opt, ...list] }).catch(() => {})
-              }
-            } catch {}
-            setClient(opt)
+            setClient(newC)
             setShowNewClient(false)
         }}
       />

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { listenCurrentCash, openCashRegister, closeCashRegister, getClosedCashRegisters, reopenCashRegister, addCashTransaction, updateCashTransaction, removeCashTransaction, deleteCashRegister } from '../services/cash'
 import { listenOrders } from '../services/orders'
-import { listenClients } from '../services/clients'
 import { updateAccountReceivable } from '../services/accountsReceivable'
 import SaleDetailModal from './SaleDetailModal'
 import CloseCashModal from './CloseCashModal'
@@ -112,12 +111,6 @@ export default function POSPage({ storeId, user, adminAccess = false }){
     return () => unsub && unsub()
   }, [storeId])
 
-  // Listen to clients
-  useEffect(() => {
-    if (!storeId) return
-    const unsub = listenClients(setClients, storeId)
-    return () => unsub && unsub()
-  }, [storeId])
 
   // Load previous cash registers
   useEffect(() => {
@@ -636,7 +629,7 @@ export default function POSPage({ storeId, user, adminAccess = false }){
       }
 
       orders.forEach(o => {
-        if (o.status && o.status.toLowerCase() === 'cancelada') return
+        if (o.status && String(o.status).toLowerCase().includes('cancel')) return
         if (o.payments && Array.isArray(o.payments) && o.payments.length > 0) {
           const paymentsInThisCash = []
 

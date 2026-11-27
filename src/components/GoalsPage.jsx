@@ -16,8 +16,20 @@ function isSameMonth(d, month, year){
   return d.getMonth()+1===month && d.getFullYear()===year
 }
 
-function toDate(ts){
-  return ts?.toDate?.() ? ts.toDate() : (ts ? new Date(ts) : null)
+function toDate(ts) {
+  if (!ts) return null
+  if (ts?.toDate && typeof ts.toDate === 'function') return ts.toDate()
+  if (typeof ts === 'string') {
+    if (ts.includes('/')) {
+      const [d, m, y] = ts.split('/')
+      return new Date(Number(y), Number(m) - 1, Number(d))
+    }
+    const parsed = new Date(ts)
+    return isNaN(parsed.getTime()) ? null : parsed
+  }
+  if (typeof ts === 'number') return new Date(ts)
+  if (ts instanceof Date) return isNaN(ts.getTime()) ? null : ts
+  return null
 }
 
 function getBillingDate(o){
@@ -130,20 +142,17 @@ export default function GoalsPage({ storeId, owner, viewParams }){
           const isOS = isOsFinalizadaFaturada(o.status)
 
           let match = false
+          const attName = String(o.attendant || o.attendantName || '').trim()
+          const targetSellerName = String(sellerName || '').trim()
+
           if (g.includeSale && isVenda) {
             if (o.attendantId && o.attendantId === g.sellerId) match = true
-            else {
-              const name = o.attendant || o.attendantName
-              if (name && name === sellerName) match = true
-            }
+            else if (attName && targetSellerName && attName.toLowerCase() === targetSellerName.toLowerCase()) match = true
           }
           if (g.includeServiceOrder && isOS) {
             // Contabiliza OS pelo atendente (vendedor)
             if (o.attendantId && o.attendantId === g.sellerId) match = true
-            else {
-              const name = o.attendant || o.attendantName
-              if (name && name === sellerName) match = true
-            }
+            else if (attName && targetSellerName && attName.toLowerCase() === targetSellerName.toLowerCase()) match = true
           }
 
           if (match) return acc + Number(o.total || o.valor || 0)

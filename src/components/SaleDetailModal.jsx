@@ -1,20 +1,90 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { collection, doc, getDoc, getDocs, query, where, runTransaction } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, query, where, runTransaction, updateDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { updateOrder, deleteOrder } from '../services/orders'
 import { updateProduct, getProductById, syncUnifiedStockAcrossStores, adjustProductStockTransactionally } from '../services/products'
 import { recordStockMovement } from '../services/stockMovements'
 import { applyProductsPatchesToDiskCache } from '../lib/datacache'
+import { httpsCallable } from 'firebase/functions'
+import { functions } from '../lib/firebase'
+import { printDanfePdf, downloadDanfePdf } from '../services/fiscal'
 import ShareSaleModal from './ShareSaleModal'
 import ServiceOrderPrintModal from './ServiceOrderPrintModal'
 
 export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, storeId, store, products = [], user }) {
+  const [shareModalOpen, setShareModalOpen] = useState(false)
+  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+  const [emittingFiscal, setEmittingFiscal] = useState(false)
+
   if (!open || !sale) return null
   const uid = user?.id || user?.uid || user?.memberId || 'anon'
   const isOwner = !user?.memberId
   const perms = user?.permissions || {}
-  const [shareModalOpen, setShareModalOpen] = useState(false)
-  const [receiptModalOpen, setReceiptModalOpen] = useState(false)
+
+  const handleEmitFiscal = async (type) => {
+    const isNfce = type === 'nfce'
+    const label = isNfce ? 'NFC-e' : 'NF-e'
+    const sid = sale.storeId || storeId || store?.id
+
+    if (!sid) {
+      alert('Identificador da loja não encontrado.')
+      return
+    }
+
+    let recipientCpf = (sale.clientCpf || sale.clientCnpj || '').replace(/\D/g, '')
+    let recipientName = sale.client || ''
+
+    if (!isNfce && !recipientCpf) {
+      const inputCpf = window.prompt(
+        'A SEFAZ exige CPF ou CNPJ do cliente para emitir NF-e (Modelo 55).\n\nInforme o CPF ou CNPJ do cliente:\n(Dica: Para vendas sem CPF do cliente, use o botão "Emitir NFCe" de cupom fiscal)'
+      )
+      if (!inputCpf) return
+      recipientCpf = inputCpf.replace(/\D/g, '')
+      if (recipientCpf.length !== 11 && recipientCpf.length !== 14) {
+        alert('CPF deve conter 11 dígitos ou CNPJ deve conter 14 dígitos.')
+        return
+      }
+      if (!recipientName || recipientName.toLowerCase() === 'consumidor final') {
+        recipientName = window.prompt('Nome do cliente:') || 'Consumidor'
+      }
+    }
+
+    if (!window.confirm(`Deseja emitir a ${label} desta venda junto à SEFAZ via Focus NFe?`)) {
+      return
+    }
+
+    try {
+      setEmittingFiscal(true)
+      const emitFn = httpsCallable(functions, 'focusEmitNote')
+      const res = await emitFn({
+        storeId: sid,
+        saleId: sale.id,
+        type: isNfce ? 'nfce' : 'nfe',
+        noteData: {
+          recipientCpfCnpj: recipientCpf,
+          recipientName: recipientName
+        }
+      })
+
+      const data = res?.data || {}
+      if (data.ok) {
+        let msg = `${label} emitida com sucesso!\nNúmero: ${data.number}\nStatus: ${data.status}`
+        if (data.accessKey) msg += `\nChave de Acesso: ${data.accessKey}`
+        alert(msg)
+
+        if (data.danfeUrl) {
+          window.open(data.danfeUrl, '_blank')
+        }
+      } else {
+        alert(`Não foi possível emitir ${label}: ${data.message || 'Erro desconhecido da SEFAZ/Focus NFe.'}`)
+      }
+    } catch (err) {
+      console.error(`Erro ao emitir ${label}:`, err)
+      alert(`Falha ao emitir ${label}: ${err?.message || 'Verifique as configurações fiscais e certificado digital da loja.'}`)
+    } finally {
+      setEmittingFiscal(false)
+    }
+  }
 
   const isOS = sale.type === 'service_order' || (sale.status && (sale.status.includes('Os Finalizada') || sale.status.includes('Os Faturada')))
   const canSeeSale = isOwner || perms.sales?.viewAll || (user?.name && sale.attendant && user.name.toLowerCase() === sale.attendant.toLowerCase())
@@ -97,15 +167,49 @@ export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, s
             <span>📤</span> Compartilhar
           </button>
           )}
-          {(isOwner || perms.sales?.finalize) && (
-          <button className="px-3 py-1.5 bg-white dark:bg-gray-700 border dark:border-gray-600 rounded text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 flex items-center gap-1">
-            <span>📝</span> Emitir NFCe
-          </button>
+          {sale.fiscalDanfeUrl && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  printDanfePdf({
+                    danfeUrl: sale.fiscalDanfeUrl,
+                    storeId: sale.storeId || storeId || store?.id
+                  })
+                }}
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-sm flex items-center gap-1 font-medium shadow-sm transition-colors"
+                title="Imprimir DANFE diretamente"
+              >
+                <span>🖨️</span> Imprimir {sale.fiscalType || 'Nota'}
+              </button>
+              <a
+                href={sale.fiscalDanfeUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="px-3 py-1.5 bg-green-50 dark:bg-green-900/30 border border-green-300 dark:border-green-700 rounded text-sm text-green-700 dark:text-green-300 hover:bg-green-100 flex items-center gap-1 font-medium"
+                title="Visualizar DANFE em nova aba"
+              >
+                <span>👁️</span> Ver {sale.fiscalType || 'Nota'}
+              </a>
+            </div>
           )}
-          {(isOwner || perms.sales?.finalize) && (
-          <button className="px-3 py-1.5 bg-white dark:bg-gray-700 border dark:border-gray-600 rounded text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 flex items-center gap-1">
-            <span>📋</span> Criar NFe
-          </button>
+          {(isOwner || perms.fiscal?.emit || perms.sales?.finalize) && (
+            <button
+              disabled={emittingFiscal}
+              onClick={() => handleEmitFiscal('nfce')}
+              className="px-3 py-1.5 bg-white dark:bg-gray-700 border dark:border-gray-600 rounded text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 flex items-center gap-1 disabled:opacity-50"
+            >
+              <span>📝</span> {emittingFiscal ? 'Emitindo...' : 'Emitir NFCe'}
+            </button>
+          )}
+          {(isOwner || perms.fiscal?.emit || perms.sales?.finalize) && (
+            <button
+              disabled={emittingFiscal}
+              onClick={() => handleEmitFiscal('nfe')}
+              className="px-3 py-1.5 bg-white dark:bg-gray-700 border dark:border-gray-600 rounded text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 flex items-center gap-1 disabled:opacity-50"
+            >
+              <span>📋</span> {emittingFiscal ? 'Emitindo...' : 'Criar NFe'}
+            </button>
           )}
           {(isOwner || perms.sales?.cancel) && (sale.status?.toLowerCase() !== 'cancelada') && (
           <button
@@ -300,6 +404,18 @@ export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, s
                       } catch (e) { /* não fatal: doc não existe */ }
                     }
                   } catch (linkErr) { console.warn('Não foi possível propagar stockReturned para OS (nao-fatal):', linkErr) }
+                }
+
+                // Estorna / cancela contas a receber vinculadas à venda
+                try {
+                  const arRef = collection(db, 'accounts_receivable')
+                  const qAr = query(arRef, where('orderId', '==', sale.id))
+                  const arSnap = await getDocs(qAr)
+                  for (const arDoc of arSnap.docs) {
+                    await updateDoc(arDoc.ref, { status: 'cancelled' })
+                  }
+                } catch (arErr) {
+                  console.warn('Erro ao cancelar contas a receber da venda (nao-fatal):', arErr)
                 }
 
                 onClose && onClose()

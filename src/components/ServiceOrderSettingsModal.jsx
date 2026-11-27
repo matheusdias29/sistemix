@@ -41,7 +41,8 @@ export default function ServiceOrderSettingsModal({ store, onClose }) {
   const [activeTab, setActiveTab] = useState('general')
   const [defaultPriceIndex, setDefaultPriceIndex] = useState(0)
   const [showStockInSelection, setShowStockInSelection] = useState(false)
-  
+  const [promptPaymentOnCreate, setPromptPaymentOnCreate] = useState(false)
+
   const [settings, setSettings] = useState({
     warrantyText: '',
     headerText: '',
@@ -96,6 +97,7 @@ Volte sempre!`
 
     setDefaultPriceIndex(saved.defaultPriceIndex || 0)
     setShowStockInSelection(saved.showStockInSelection || false)
+    setPromptPaymentOnCreate(saved.promptPaymentOnCreate !== undefined ? saved.promptPaymentOnCreate : false)
 
     // Statuses
     if (saved.statuses && Array.isArray(saved.statuses) && saved.statuses.length > 0) {
@@ -169,6 +171,7 @@ Volte sempre!`
           ...settings,
           defaultPriceIndex,
           showStockInSelection,
+          promptPaymentOnCreate,
           statuses,
           checklists
         }
@@ -508,6 +511,23 @@ Volte sempre!`
                       className="w-full border rounded-md p-3 text-sm"
                       placeholder="Ex: Olá, segue link da sua OS..."
                     />
+                  </div>
+                  {/* Pagamento e Faturamento ao iniciar/salvar */}
+                  <div className="bg-white p-5 rounded-lg shadow-sm border border-gray-200">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="font-semibold text-gray-800 text-sm">Solicitar pagamento ao iniciar/salvar O.S.</div>
+                        <div className="text-gray-500 text-xs mt-0.5">
+                          Ao iniciar e salvar uma nova O.S., abre a tela de formas de pagamento e confirmação de faturamento (Cliente Final ou Lojista), exatamente como no fluxo de vendas.
+                        </div>
+                      </div>
+                      <div
+                        className={`w-12 h-6 rounded-full p-1 cursor-pointer transition-colors flex-shrink-0 ${promptPaymentOnCreate ? 'bg-green-500' : 'bg-gray-300'}`}
+                        onClick={() => setPromptPaymentOnCreate(!promptPaymentOnCreate)}
+                      >
+                        <div className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform ${promptPaymentOnCreate ? 'translate-x-6' : ''}`} />
+                      </div>
+                    </div>
                   </div>
                </div>
             )}

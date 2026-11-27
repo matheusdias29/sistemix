@@ -22,6 +22,7 @@ import CatalogPreviewPage from './components/CatalogPreviewPage'
 import PublicCatalogPage from './components/PublicCatalogPage'
 import OrderTrackingPage from './components/OrderTrackingPage'
 import FiscalNotesPage from './components/FiscalNotesPage'
+import FiscalSettingsPage from './components/FiscalSettingsPage'
 import TermsPage from './components/TermsPage'
 import Calculator from './components/Calculator'
 import PaymentMethodsPage from './components/PaymentMethodsPage'
@@ -55,6 +56,7 @@ const labels = {
   'marketplace-mercadolivre': 'Mercado Livre Marketplace',
   'marketplace-shopee': 'Shopee Marketplace',
   configuracoes: 'Configurações',
+  configuracoesFiscais: 'Configurações Fiscais',
   usuarios: 'Usuários',
   taxas: 'Taxas adicionais',
   metas: 'Metas',
@@ -66,11 +68,79 @@ const labels = {
 // Persistência de sessão e timeout de inatividade (60 min)
 const INACTIVITY_LIMIT_MS = 60 * 60 * 1000
 
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { hasError: false, error: null }
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error }
+  }
+  componentDidCatch(error, errorInfo) {
+    console.error('[ErrorBoundary capturou erro]:', error, errorInfo)
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="rounded-xl bg-white dark:bg-gray-800 p-6 shadow-lg border border-red-200 dark:border-red-900/50 mt-6 max-w-2xl mx-auto">
+          <div className="flex items-center gap-3 text-red-600 dark:text-red-400 font-bold text-lg mb-2">
+            <span>⚠️</span> Ocorreu um problema ao carregar esta tela
+          </div>
+          <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
+            {this.state.error?.message || 'Erro inesperado na renderização.'}
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => this.setState({ hasError: false, error: null })}
+              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm font-medium transition-colors"
+            >
+              Tentar novamente
+            </button>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 dark:bg-gray-700 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-200 rounded-lg text-sm font-medium transition-colors"
+            >
+              Recarregar página
+            </button>
+          </div>
+        </div>
+      )
+    }
+    return this.props.children
+  }
+}
+
+function readSessionFromLocalStorage() {
+  try {
+    const raw = localStorage.getItem('session')
+    if (!raw) return null
+    const { user: savedUser, store: savedStore, lastActivity, view: savedView, viewParams: savedViewParams } = JSON.parse(raw)
+    const now = Date.now()
+    if (savedUser && typeof lastActivity === 'number' && (now - lastActivity) < INACTIVITY_LIMIT_MS) {
+      return { user: savedUser, store: savedStore, lastActivity, view: savedView, viewParams: savedViewParams }
+    }
+    localStorage.removeItem('session')
+    return null
+  } catch {
+    localStorage.removeItem('session')
+    return null
+  }
+}
+
 export default function App(){
   const [view, setView] = useState('inicio')
   const [viewParams, setViewParams] = useState({})
-  const [user, setUser] = useState(null)
-  const [store, setStore] = useState(null)
+  // Inicialização preguiçosa síncrona a partir do localStorage para evitar
+  // brechas onde um recarregamento de aba (Chrome Memory Saver) reescreve
+  // user/store como null antes da restauração completa da sessão.
+  const [user, setUser] = useState(() => {
+    const sess = readSessionFromLocalStorage()
+    return sess?.user ?? null
+  })
+  const [store, setStore] = useState(() => {
+    const sess = readSessionFromLocalStorage()
+    return sess?.store ?? null
+  })
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [addNewSignal, setAddNewSignal] = useState(0)
   const [openNewSaleSignal, setOpenNewSaleSignal] = useState(0)
@@ -161,10 +231,15 @@ export default function App(){
   // VALIDAÇÃO DE ACESSO A LOJA (Segurança extra para funcionários)
   // Se for funcionário (memberId) e a loja selecionada NÃO estiver liberada
   // → reseta store=null (volta para SelectStorePage automaticamente)
+  // FALLBACK DEFENSIVO: se storesAllAccess e storesAccess forem indefinidos
+  // (membros legados pré-dating a feature de permissão por loja), trata-se
+  // como acesso irrestrito para não bloquear cadastros antigos.
   // =========================================================================
   useEffect(() => {
     if (!user || !store) return
     if (!user.memberId) return // dono pode acessar qualquer loja sua
+    // Fallback defensivo: membros sem storesAllAccess/storesAccess têm acesso total
+    if (user.storesAllAccess === undefined && user.storesAccess === undefined) return
     const allAccess = user.storesAllAccess === true
     if (allAccess) return
     const allowedIds = Array.isArray(user.storesAccess) ? user.storesAccess : []
@@ -368,8 +443,8 @@ export default function App(){
           const raw = localStorage.getItem('session')
           const sess = raw ? JSON.parse(raw) : {}
           sess.lastActivity = now
-          sess.user = user
-          sess.store = store
+          if (user) sess.user = user
+          if (store) sess.store = store
           localStorage.setItem('session', JSON.stringify(sess))
         }
 
@@ -531,6 +606,7 @@ export default function App(){
             ) : null}
           />
 
+          <ErrorBoundary key={view}>
           {view === 'inicio' ? (
             <div className="mt-4 md:mt-6">
               <HomePage
@@ -559,13 +635,15 @@ export default function App(){
           ) : view === 'clientes' ? (
             <div className="mt-4 md:mt-6"><ClientsPage storeId={store?.id} addNewSignal={addNewClientSignal} user={user} /></div>
           ) : view === 'notas' ? (
-            <div className="mt-4 md:mt-6"><FiscalNotesPage storeId={store?.id} /></div>
+            <div className="mt-4 md:mt-6"><FiscalNotesPage storeId={store?.id} store={store} onNavigate={onNavigate} /></div>
           ) : view === 'configuracoes' ? (
             <div className="mt-4 md:mt-6"><SettingsPage user={user} store={store} onNavigate={onNavigate} onLogout={handleLogout} darkMode={darkMode} onToggleDark={()=>setDarkMode(v=>!v)} /></div>
           ) : view === 'assinatura' ? (
             <div className="mt-4 md:mt-6"><SubscriptionPage user={user} onBack={isOverdue ? null : () => onNavigate('configuracoes')} /></div>
           ) : view === 'dadosEmpresa' ? (
             <div className="mt-4 md:mt-6"><CompanyPage storeId={store?.id} onBack={() => onNavigate('configuracoes')} /></div>
+          ) : view === 'configuracoesFiscais' ? (
+            <div className="mt-4 md:mt-6"><FiscalSettingsPage storeId={store?.id} store={store} user={user} onBack={() => onNavigate('configuracoes')} /></div>
           ) : view === 'taxas' ? (
             <div className="mt-4 md:mt-6"><AdditionalFeesPage storeId={store?.id} onBack={() => onNavigate('configuracoes')} /></div>
           ) : view === 'formasPagamento' ? (
@@ -591,6 +669,7 @@ export default function App(){
               <p className="text-sm text-gray-600">Página em construção.</p>
             </div>
           )}
+          </ErrorBoundary>
         </div>
       </div>
       {overduePromptOpen && (
