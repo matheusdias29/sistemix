@@ -24,8 +24,7 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  // Ambiente
-  const [environment, setEnvironment] = useState('producao') // 'homologacao' | 'producao'
+  // Ambiente de emissão — sempre produção (sem escolha do usuário)
 
   // Certificado
   const [certificateFile, setCertificateFile] = useState(null)
@@ -438,24 +437,14 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
                 <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1">
                   Ambiente de Emissão
                 </label>
-                <select
-                  value={environment}
-                  onChange={(e) => setEnvironment(e.target.value)}
-                  className="w-full border dark:border-gray-600 rounded px-3 py-2 text-sm bg-white dark:bg-gray-800 dark:text-white font-medium"
-                >
-                  <option value="homologacao">Homologação (Ambiente de Testes - Sem valor fiscal)</option>
-                  <option value="producao">Produção (SEFAZ Oficial - Notas válidas)</option>
-                </select>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="text-green-600 dark:text-green-400" size={16} />
+                  <span className="text-sm font-medium text-gray-800 dark:text-white">
+                    Produção (SEFAZ Oficial - Notas válidas)
+                  </span>
+                </div>
                 <p className="text-xs text-gray-500 mt-1">
-                  {environment === 'homologacao' ? (
-                    <span className="text-amber-600 dark:text-amber-400 font-medium">
-                      ⚠️ Se o token configurado no backend for de <strong>Produção</strong>, a Focus NFe em homologação rejeitará o acesso. Para emitir com token de produção, selecione <strong>Produção</strong>.
-                    </span>
-                  ) : (
-                    <span className="text-green-600 dark:text-green-400 font-medium">
-                      ✓ Modo Produção ativo: as notas emitidas serão transmitidas oficialmente para a SEFAZ.
-                    </span>
-                  )}
+                  As notas fiscais são sempre emitidas em produção (SEFAZ Oficial). Não há ambiente de homologação disponível para o usuário.
                 </p>
               </div>
 

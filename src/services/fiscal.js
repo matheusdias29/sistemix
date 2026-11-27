@@ -28,7 +28,7 @@ export async function getFiscalSettings(storeId) {
     // Configurações padrão
     return {
       storeId,
-      environment: 'homologacao', // 'homologacao' | 'producao'
+      environment: 'producao', // sempre produção
       focusNfeToken: '',
       cnpj: '',
       razaoSocial: '',
@@ -66,7 +66,7 @@ export function listenFiscalSettings(storeId, callback) {
     } else {
       callback({
         storeId,
-        environment: 'homologacao',
+        environment: 'producao',
         focusNfeToken: '',
         regimeTributario: '1',
         nfeSerie: '1',

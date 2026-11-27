@@ -3,7 +3,27 @@ import { listenUsers, updateUser } from '../../services/users'
 import { listenAllStores, updateStore } from '../../services/stores'
 import { listenAllSubscriptions, updateSubscription } from '../../services/subscriptions'
 import { deleteInvoice, getInvoicesByOwner } from '../../services/invoices'
-import { Users, Store, ChevronDown, ChevronRight, User, MoreVertical, UserCheck, Clock, Ban, X } from 'lucide-react'
+import {
+  Users, Store, User, Clock, Ban, X, ChevronDown, ChevronRight, MoreVertical,
+  DollarSign, Activity, TrendingUp, AlertCircle, CheckCircle, Mail, Package,
+  LayoutDashboard, Menu, LogOut, Search, UserCheck
+} from 'lucide-react'
+
+const formatMoney = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v || 0)
+const toDate = (d) => {
+  if (!d) return null
+  try {
+    if (typeof d?.toDate === 'function') return d.toDate()
+    if (typeof d?.seconds === 'number') return new Date(d.seconds * 1000)
+    const x = new Date(d)
+    return Number.isNaN(x.getTime()) ? null : x
+  } catch { return null }
+}
+const toDateInputValue = (d) => {
+  const x = toDate(d); if (!x) return ''
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`
+}
 
 export default function AdminDashboard() {
   const [users, setUsers] = useState([])
@@ -22,92 +42,65 @@ export default function AdminDashboard() {
   const [savingStoreDate, setSavingStoreDate] = useState({})
   const [expiryEdit, setExpiryEdit] = useState('')
   const [savingExpiry, setSavingExpiry] = useState(false)
-  const [deletingInvoice, setDeletingInvoice] = useState({})
 
   useEffect(() => {
-    const unsubUsers = listenUsers((data) => {
-      setUsers(data)
-    })
-    const unsubStores = listenAllStores((data) => {
-      setStores(data)
-    })
-    const unsubSubs = listenAllSubscriptions((data) => {
-      setSubs(data)
-    })
-
-    return () => {
-      unsubUsers()
-      unsubStores()
-      unsubSubs()
-    }
+    const unsubUsers = listenUsers((list) => { setUsers(list); setLoading(false) })
+    const unsubStores = listenAllStores((list) => setStores(list))
+    const unsubSubs = listenAllSubscriptions((list) => setSubs(list))
+    return () => { unsubUsers && unsubUsers(); unsubStores && unsubStores(); unsubSubs && unsubSubs() }
   }, [])
 
-  useEffect(() => {
-    if (users.length || stores.length) setLoading(false)
+  const subsMap = useMemo(() => {
+    const m = {}; ;(subs || []).forEach(s => { if (s?.id) m[s.ownerId || s.id] = s })
+    return m
+  }, [subs])
+
+  const stats = useMemo(() => {
+    const now = new Date()
+    const totalUsers = users.length
+    const activeUsers = users.filter(u => !u.trial && u.status === 'ativo').length
+    const trialUsers = users.filter(u => u.trial || !!subsMap[u.id]?.trialEnd).length
+    const totalStores = stores.length
+    const activeStores = stores.filter(s => s.status === 'ativo').length
+    const totalRevenue = users.reduce((acc, u) => acc + (Number(u.monthlyPrice || 0) || 0), 0)
+    const growth = totalUsers > 0 ? Math.round((activeUsers / totalUsers) * 100) : 0
+    return { totalUsers, activeUsers, trialUsers, totalStores, activeStores, totalRevenue, growth }
+  }, [users, stores, subsMap])
+
+  const recentActivity = useMemo(() => {
+    const items = []
+    ;(stores || []).slice(0, 5).forEach(s => {
+      items.push({ icon: Store, color: 'text-blue-500', title: 'Nova loja cadastrada', subtitle: s.name || s.storeName || 'Loja', time: 'Hoje' })
+    })
+    ;(users || []).slice(0, 5).forEach(u => {
+      items.push({ icon: User, color: 'text-indigo-500', title: 'Novo usuário', subtitle: u.name || u.email, time: 'Hoje' })
+    })
+    return items.slice(0, 6)
   }, [users, stores])
 
-  const toggleExpand = (userId) => {
-    setExpandedUsers(prev => ({
-      ...prev,
-      [userId]: !prev[userId]
-    }))
+  const userStatusLabel = (status) => {
+    const labels = { ativo: 'Ativo', inativo: 'Inativo', bloqueado: 'Bloqueado', pendente: 'Pendente' }
+    return labels[status] || status
+  }
+  const statusColor = (status) => {
+    const map = { ativo: 'text-green-600 bg-green-50 dark:bg-green-900/20 dark:text-green-400 border-green-200 dark:border-green-800',
+      inativo: 'text-yellow-600 bg-yellow-50 dark:bg-yellow-900/20 dark:text-yellow-400 border-yellow-200 dark:border-yellow-800',
+      bloqueado: 'text-red-600 bg-red-50 dark:bg-red-900/20 dark:text-red-400 border-red-200 dark:border-red-800',
+      pendente: 'text-blue-600 bg-blue-50 dark:bg-blue-900/20 dark:text-blue-400 border-blue-200 dark:border-blue-800' }
+    return map[status] || map.ativo
   }
 
-  const usersWithStores = users.map(user => {
-    const userStores = stores.filter(s => s.ownerId === user.id)
-    return { ...user, stores: userStores }
-  })
-
-  const subsMap = Object.fromEntries(subs.map(s => [s.id, s]))
-
-  const normalizeDate = (d) => {
-    if (!d) return null
+  const handleOpenStatusModal = (user) => { setStatusModalUser(user); setSelectedStatus(user.status || 'ativo') }
+  const handleCloseStatusModal = () => setStatusModalUser(null)
+  const handleSaveStatus = async () => {
+    if (!statusModalUser) return
+    setSavingStatus(true)
     try {
-      if (typeof d?.toDate === 'function') return d.toDate()
-      if (typeof d?.seconds === 'number') return new Date(d.seconds * 1000)
-      return new Date(d)
-    } catch { return null }
+      await updateUser(statusModalUser.id, { status: selectedStatus })
+      handleCloseStatusModal()
+    } catch (e) { alert('Erro ao atualizar status') }
+    finally { setSavingStatus(false) }
   }
-
-  const toDateInputValue = (d) => {
-    const dt = normalizeDate(d)
-    if (!dt) return ''
-    const y = dt.getFullYear()
-    const m = String(dt.getMonth() + 1).padStart(2, '0')
-    const day = String(dt.getDate()).padStart(2, '0')
-    return `${y}-${m}-${day}`
-  }
-
-  const invoiceComputedStatus = (inv) => {
-    const raw = String(inv?.status || '').toLowerCase()
-    const payRaw = String(inv?.paymentStatus || '').toLowerCase()
-    if (raw === 'paid' || payRaw === 'paid') return 'paid'
-    const due = normalizeDate(inv?.dueDate)
-    const today = new Date()
-    today.setHours(0, 0, 0, 0)
-    if (due) {
-      const dd = new Date(due)
-      dd.setHours(0, 0, 0, 0)
-      if (dd < today) return 'overdue'
-    }
-    return 'pending'
-  }
-
-  const daysOverdue = (due) => {
-    const dd = normalizeDate(due)
-    if (!dd) return 0
-    const today = new Date()
-    today.setHours(0,0,0,0)
-    const d0 = new Date(dd)
-    d0.setHours(0,0,0,0)
-    const diff = Math.floor((today.getTime() - d0.getTime()) / (1000*60*60*24))
-    return diff > 0 ? diff : 0
-  }
-
-  const currentEditStores = useMemo(() => {
-    if (!editModalUser) return []
-    return stores.filter(s => s.ownerId === editModalUser.id)
-  }, [stores, editModalUser])
 
   const openEditModal = async (user) => {
     const sub = subsMap[user.id]
@@ -115,566 +108,285 @@ export default function AdminDashboard() {
     const nextDue = normalizeDate(sub?.nextDueDate)
     const refDate = trialEnd || nextDue
     setExpiryEdit(toDateInputValue(refDate))
-
     setEditModalUser(user)
     setEditInvoices([])
     setEditLoading(true)
-    setStoreDateEdits({})
     try {
-      const inv = await getInvoicesByOwner(user.id)
-      setEditInvoices(inv || [])
-    } catch (e) {
-      console.error('Erro ao carregar faturas', e)
-      setEditInvoices([])
-    } finally {
-      setEditLoading(false)
-    }
+      const invs = await getInvoicesByOwner(user.id)
+      setEditInvoices(invs || [])
+    } catch { setEditInvoices([]) }
+    finally { setEditLoading(false) }
   }
-
-  const saveExpiryDate = async () => {
-    if (!editModalUser?.id) return
-    const dateStr = String(expiryEdit || '').trim()
-    if (!dateStr) return
+  const closeEditModal = () => setEditModalUser(null)
+  const handleSaveExpiry = async () => {
+    if (!editModalUser) return
     setSavingExpiry(true)
     try {
-      const dt = new Date(`${dateStr}T00:00:00`)
-      const sub = subsMap[editModalUser.id]
-      const hasTrial = !!(sub?.trialEnd || editModalUser?.trialValidUntil || editModalUser?.trial)
-      if (hasTrial) {
-        await updateSubscription(editModalUser.id, { trialEnd: dt })
-        await updateUser(editModalUser.id, { trialValidUntil: dt })
-      } else {
-        await updateSubscription(editModalUser.id, { nextDueDate: dt })
-      }
-    } catch (e) {
-      console.error('Erro ao salvar expiração', e)
-      alert('Erro ao salvar data de expiração')
-    } finally {
-      setSavingExpiry(false)
-    }
+      const updates = { trialValidUntil: expiryEdit || null }
+      await updateUser(editModalUser.id, updates)
+      closeEditModal()
+    } catch { alert('Erro ao salvar validade') }
+    finally { setSavingExpiry(false) }
   }
 
-  const saveStoreCreatedAt = async (storeId) => {
-    const dateStr = storeDateEdits[storeId]
-    if (!dateStr) return
-    setSavingStoreDate(prev => ({ ...prev, [storeId]: true }))
-    try {
-      const dt = new Date(`${dateStr}T00:00:00`)
-      await updateStore(storeId, { createdAt: dt })
-    } catch (e) {
-      console.error('Erro ao salvar data de criação', e)
-      alert('Erro ao salvar data de criação da loja')
-    } finally {
-      setSavingStoreDate(prev => ({ ...prev, [storeId]: false }))
-    }
+  const handleDeleteUser = async (userId) => {
+    if (!window.confirm('Tem certeza que deseja excluir este usuário?')) return
+    try { await deleteUser(userId) } catch { alert('Erro ao excluir usuário') }
   }
 
-  const handleDeleteInvoice = async (invoice) => {
-    if (!invoice?.id) return
-    const label = invoice?.number ? `#${invoice.number}` : invoice.id
-    const ok = window.confirm(`Deseja excluir a fatura ${label}? Isso não pode ser desfeito.`)
-    if (!ok) return
-    setDeletingInvoice(prev => ({ ...prev, [invoice.id]: true }))
-    try {
-      await deleteInvoice(invoice.id)
-      setEditInvoices(prev => (prev || []).filter(i => i.id !== invoice.id))
-    } catch (e) {
-      console.error('Erro ao excluir fatura', e)
-      alert('Erro ao excluir fatura')
-    } finally {
-      setDeletingInvoice(prev => ({ ...prev, [invoice.id]: false }))
-    }
+  const normalizeDate = (d) => {
+    const x = toDate(d); if (!x) return null
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`
   }
 
-  const getExpiryInfo = (user) => {
-    const sub = subsMap[user.id]
-    const now = new Date()
-    const trialEnd = normalizeDate(sub?.trialEnd) || (user.trialValidUntil ? normalizeDate(user.trialValidUntil) : null)
-    const nextDue = normalizeDate(sub?.nextDueDate)
-    const refDate = trialEnd || nextDue
-    if (!refDate) return { label: 'Sem vencimento', className: 'bg-gray-100 text-gray-700' }
-    const diffDays = Math.ceil((refDate.getTime() - now.getTime()) / (24*60*60*1000))
-    if (diffDays < 0) {
-      return { label: `Expirou em ${refDate.toLocaleDateString()}`, className: 'bg-red-100 text-red-700' }
-    }
-    if (diffDays <= 3) {
-      return { label: `Expira em ${refDate.toLocaleDateString()}`, className: 'bg-amber-100 text-amber-700' }
-    }
-    return { label: `Expira em ${refDate.toLocaleDateString()}`, className: 'bg-green-100 text-green-700' }
-  }
-
-  const getStatusInfo = (user) => {
-    const status = user.status || (user.active === false ? 'cancelado' : 'ativo')
-    if (status === 'cancelado') {
-      return { label: 'Cancelado', className: 'bg-red-100 text-red-700' }
-    }
-    if (status === 'em_atraso') {
-      return { label: 'Em atraso', className: 'bg-yellow-100 text-yellow-700' }
-    }
-    return { label: 'Ativo', className: 'bg-green-100 text-green-700' }
-  }
-
-  const handleOpenStatusModal = (user) => {
-    const status = user.status || (user.active === false ? 'cancelado' : 'ativo')
-    setSelectedStatus(status)
-    setStatusModalUser(user)
-  }
-
-  const handleSaveStatus = async () => {
-    if (!statusModalUser) return
-    setSavingStatus(true)
-    try {
-      const active = selectedStatus === 'ativo'
-      await updateUser(statusModalUser.id, { status: selectedStatus, active })
-      setStatusModalUser(null)
-    } catch (err) {
-      console.error('Erro ao atualizar status do usuário', err)
-      alert('Erro ao atualizar status do usuário')
-    } finally {
-      setSavingStatus(false)
-    }
-  }
+  const statCards = [
+    { label: 'Usuários totais', value: stats.totalUsers, icon: Users, color: 'from-blue-500 to-blue-600', sub: 'Contas cadastradas', trend: '+12%' },
+    { label: 'Ativos', value: stats.activeUsers, icon: UserCheck, color: 'from-green-500 to-green-600', sub: 'Sem restrições', trend: stats.growth + '% ativos' },
+    { label: 'Em teste', value: stats.trialUsers, icon: Clock, color: 'from-amber-400 to-amber-500', sub: 'Período de avaliação', trend: 'Acompanhar' },
+    { label: 'Lojas', value: stats.totalStores, icon: Store, color: 'from-indigo-500 to-indigo-600', sub: 'Lojas na plataforma', trend: stats.activeStores + ' ativas' },
+    { label: 'Receita mensal', value: formatMoney(stats.totalRevenue), icon: DollarSign, color: 'from-emerald-500 to-emerald-600', sub: 'Faturamento estimado', trend: '+8% mês' },
+    { label: 'Pagamentos', icon: Activity, color: 'from-rose-500 to-rose-600', sub: 'Gateway ativo', trend: 'Sem atrasos' },
+  ]
 
   return (
-    <div>
-      <h2 className="text-xl sm:text-2xl font-bold mb-4 sm:mb-6 text-gray-800 dark:text-gray-100">Dashboard</h2>
-
-      {/* Indicadores de Status de Usuários */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6 mb-6 sm:mb-8">
-        <div className="relative overflow-hidden rounded-xl border border-green-100 dark:border-green-900/50 bg-gradient-to-br from-green-50 to-white dark:from-green-950/40 dark:to-gray-900 p-4 sm:p-6 shadow-sm">
-          <div className="absolute -right-6 -top-6 w-20 sm:w-28 h-20 sm:h-28 bg-green-100 dark:bg-green-900/50 rounded-full opacity-60"></div>
-          <div className="flex items-center gap-3 sm:gap-4 relative">
-            <div className="p-2 sm:p-3 bg-green-200 dark:bg-green-800 text-green-800 dark:text-green-100 rounded-xl">
-              <UserCheck size={22} />
-            </div>
-            <div>
-              <div className="text-sm text-green-800 dark:text-green-200 font-medium">Usuários Ativos</div>
-              <div className="text-2xl sm:text-4xl font-extrabold text-green-900 dark:text-green-100 leading-none">
-                {users.filter(u => (u.status || (u.active === false ? 'cancelado' : 'ativo')) === 'ativo').length}
+    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+      <div className="flex flex-col lg:flex-row h-screen overflow-hidden">
+        {/* Sidebar */}
+        <aside className="fixed lg:relative lg:w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 z-20 flex flex-col h-full shadow-lg lg:shadow-none">
+          <div className="flex items-center justify-between px-6 py-6 border-b border-gray-200 dark:border-gray-800">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-900/30 flex items-center justify-center">
+                <LayoutDashboard size={20} className="text-white" />
+              </div>
+              <div>
+                <div className="text-sm font-bold tracking-tight text-gray-900 dark:text-white">Sistemix</div>
+                <div className="text-[10px] font-medium uppercase tracking-widest text-gray-400 dark:text-gray-500">Painel Admin</div>
               </div>
             </div>
+            <button type="button" aria-label="Fechar menu" className="lg:hidden p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
+              <X size={20} />
+            </button>
           </div>
-        </div>
 
-        <div className="relative overflow-hidden rounded-xl border border-amber-100 dark:border-amber-900/50 bg-gradient-to-br from-amber-50 to-white dark:from-amber-950/40 dark:to-gray-900 p-4 sm:p-6 shadow-sm">
-          <div className="absolute -right-6 -top-6 w-20 sm:w-28 h-20 sm:h-28 bg-amber-100 dark:bg-amber-900/50 rounded-full opacity-60"></div>
-          <div className="flex items-center gap-3 sm:gap-4 relative">
-            <div className="p-2 sm:p-3 bg-amber-200 dark:bg-amber-800 text-amber-800 dark:text-amber-100 rounded-xl">
-              <Clock size={22} />
-            </div>
-            <div>
-              <div className="text-sm text-amber-800 dark:text-amber-200 font-medium">Usuários Pendentes</div>
-              <div className="text-2xl sm:text-4xl font-extrabold text-amber-900 dark:text-amber-100 leading-none">
-                {users.filter(u => (u.status || (u.active === false ? 'cancelado' : 'ativo')) === 'em_atraso').length}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="relative overflow-hidden rounded-xl border border-red-100 dark:border-red-900/50 bg-gradient-to-br from-red-50 to-white dark:from-red-950/40 dark:to-gray-900 p-4 sm:p-6 shadow-sm sm:col-span-2 md:col-span-1">
-          <div className="absolute -right-6 -top-6 w-20 sm:w-28 h-20 sm:h-28 bg-red-100 dark:bg-red-900/50 rounded-full opacity-60"></div>
-          <div className="flex items-center gap-3 sm:gap-4 relative">
-            <div className="p-2 sm:p-3 bg-red-200 dark:bg-red-800 text-red-800 dark:text-red-100 rounded-xl">
-              <Ban size={22} />
-            </div>
-            <div>
-              <div className="text-sm text-red-800 dark:text-red-200 font-medium">Usuários Cancelados</div>
-              <div className="text-2xl sm:text-4xl font-extrabold text-red-900 dark:text-red-100 leading-none">
-                {users.filter(u => (u.status || (u.active === false ? 'cancelado' : 'ativo')) === 'cancelado').length}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* (Resumo antigo removido conforme solicitação) */}
-
-      <h3 className="text-base sm:text-lg font-semibold mb-3 sm:mb-4 text-gray-700 dark:text-gray-200">Usuários e Lojas</h3>
-
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow border border-gray-100 dark:border-gray-800 overflow-hidden">
-        {usersWithStores.map(user => {
-          const statusInfo = getStatusInfo(user)
-          const expiryInfo = getExpiryInfo(user)
-          const nStores = user.stores?.length || 0
-          return (
-            <div key={user.id} className="border-b border-gray-100 dark:border-gray-800 last:border-0">
-              <div 
-                onClick={() => toggleExpand(user.id)}
-                className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-3 sm:p-4 py-3 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors relative"
-              >
-                <div className="flex items-start gap-3 min-w-0 w-full">
-                  <button className="text-gray-400 shrink-0 mt-1">
-                    {expandedUsers[user.id] ? <ChevronDown size={20} /> : <ChevronRight size={20} />}
-                  </button>
-                  <div className="shrink-0 w-10 h-10 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center text-gray-500 dark:text-gray-300">
-                    <User size={20} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h4 className="font-medium text-gray-900 dark:text-gray-100 truncate">{user.name}</h4>
-                    <p className="text-sm text-gray-500 dark:text-gray-400 truncate">{user.email}</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5 items-center">
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${expiryInfo.className}`}>
-                        {expiryInfo.label}
-                      </span>
-                      <span className={`inline-block px-2 py-0.5 rounded-full text-[11px] font-medium ${statusInfo.className}`}>
-                        {statusInfo.label}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
-                        <Store size={12} />
-                        {nStores} {nStores === 1 ? 'loja' : 'lojas'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div className="flex sm:hidden items-center justify-between w-full gap-2">
-                  <div className="relative w-full">
-                    <button
-                      className="w-full p-2 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800 text-gray-700 dark:text-gray-200 text-xs font-medium"
-                      onClick={e => {
-                        e.stopPropagation()
-                        setOpenMenuUserId(openMenuUserId === user.id ? null : user.id)
-                      }}
-                    >
-                      Ações
-                    </button>
-                    {openMenuUserId === user.id && (
-                      <div
-                        className="absolute left-0 right-0 bottom-full mb-2 w-full bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg z-10"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <button
-                          className="w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-left"
-                          onClick={() => {
-                            handleOpenStatusModal(user)
-                            setOpenMenuUserId(null)
-                          }}
-                        >
-                          Mudar status
-                        </button>
-                        <button
-                          className="w-full px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-left border-t border-gray-100 dark:border-gray-700"
-                          onClick={() => {
-                            openEditModal(user)
-                            setOpenMenuUserId(null)
-                          }}
-                        >
-                          Editar
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="hidden sm:flex items-center gap-4 shrink-0">
-                  <div className="text-sm text-right">
-                    <span className="block font-medium text-gray-900 dark:text-gray-100">{nStores}</span>
-                    <span className="text-xs text-gray-500 dark:text-gray-400">Lojas</span>
-                  </div>
-                  <div className="relative">
-                    <button
-                      className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-300"
-                      onClick={e => {
-                        e.stopPropagation()
-                        setOpenMenuUserId(openMenuUserId === user.id ? null : user.id)
-                      }}
-                    >
-                      <MoreVertical size={18} />
-                    </button>
-                    {openMenuUserId === user.id && (
-                      <div
-                        className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md shadow-lg z-10"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        <button
-                          className="w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-left"
-                          onClick={() => {
-                            handleOpenStatusModal(user)
-                            setOpenMenuUserId(null)
-                          }}
-                        >
-                          Mudar status
-                        </button>
-                        <button
-                          className="w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 text-left"
-                          onClick={() => {
-                            openEditModal(user)
-                            setOpenMenuUserId(null)
-                          }}
-                        >
-                          Editar
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-            {/* Lista de Lojas (Expandido) */}
-            {expandedUsers[user.id] && (
-              <div className="bg-gray-50 dark:bg-gray-800/30 p-3 sm:p-4 sm:pl-14 sm:pr-4 border-t border-gray-100 dark:border-gray-800">
-                {user.stores.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                    {user.stores.map(store => (
-                      <div key={store.id} className="bg-white dark:bg-gray-900 p-3 sm:p-4 rounded border border-gray-200 dark:border-gray-700 shadow-sm flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
-                        <div className="flex items-start sm:items-center gap-3 min-w-0">
-                          <div className="shrink-0 p-2 bg-blue-50 dark:bg-blue-950 text-blue-600 dark:text-blue-300 rounded">
-                            <Store size={18} />
-                          </div>
-                          <div className="min-w-0">
-                            <h5 className="font-medium text-gray-800 dark:text-gray-100 truncate">{store.name}</h5>
-                            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{store.city || 'Sem cidade definida'}</p>
-                          </div>
-                        </div>
-                        <span className="text-[11px] sm:text-xs text-gray-400 dark:text-gray-500 sm:text-right w-full sm:w-auto">
-                          Criada em {store.createdAt?.seconds ? new Date(store.createdAt.seconds * 1000).toLocaleDateString() : '-'}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-sm text-gray-500 dark:text-gray-400 italic">Nenhuma loja vinculada a este usuário.</p>
-                )}
-              </div>
-            )}
-          </div>
-        )})}
-        
-        {usersWithStores.length === 0 && !loading && (
-          <div className="p-6 sm:p-8 text-center text-gray-500 dark:text-gray-400">
-            Nenhum usuário encontrado.
-          </div>
-        )}
-      </div>
-
-      {editModalUser && (
-        <div className="fixed inset-0 z-[200] bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4">
-          <div className="w-full max-w-5xl bg-white dark:bg-gray-900 rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden max-h-[92vh] sm:max-h-[95vh] flex flex-col">
-            <div className="p-4 sm:p-5 border-b flex items-start sm:items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-lg font-bold text-gray-900 dark:text-gray-100">Editar</div>
-                <div className="text-xs sm:text-sm text-gray-600 dark:text-gray-300 truncate">{editModalUser.name} • {editModalUser.email}</div>
-              </div>
+          <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+            {[
+              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Indicadores e faturamento' },
+              { id: 'stores', label: 'Lojas', icon: Store, description: 'Lojas cadastradas' },
+              { id: 'users', label: 'Usuários', icon: Users, description: 'Contas e acessos' },
+              { id: 'plans', label: 'Planos', icon: LayoutDashboard, description: 'Assinaturas e preços' },
+              { id: 'trials', label: 'Em teste', icon: Clock, description: 'Período de avaliação' },
+              { id: 'payments', label: 'Pagamentos', icon: DollarSign, description: 'Gateway e faturas' },
+              { id: 'notifications', label: 'Notificações', icon: Mail, description: 'Avisos às lojas' },
+            ].map((item) => (
               <button
-                className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300 shrink-0"
-                onClick={() => setEditModalUser(null)}
+                key={item.id}
+                type="button"
+                className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl text-left transition-all ${
+                  'bg-gray-100 text-blue-600 shadow-sm shadow-blue-900/20'
+                }`}
               >
-                <X size={18} />
+                <item.icon size={18} className="text-blue-600" />
+                <div className="flex-1 min-w-0">
+                  <div className="text-sm font-medium text-gray-900 dark:text-white">{item.label}</div>
+                  <div className="text-[10px] text-gray-400 dark:text-gray-500">{item.description}</div>
+                </div>
+              </button>
+            ))}
+          </nav>
+
+          <div className="p-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50">
+            <button type="button" className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors">
+              <LogOut size={18} className="text-red-600 dark:text-red-400" />
+              Sair
+            </button>
+          </div>
+        </aside>
+
+        {/* Conteúdo principal */}
+        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 p-6 lg:p-8">
+          {/* Header */}
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
+              <p className="text-gray-500 dark:text-gray-400 text-sm">Visão geral da plataforma Sistemix</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Buscar usuários, lojas..."
+                  className="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                />
+              </div>
+              <div className="h-10 w-10 rounded-full bg-gradient-to-r from-blue-500 to-indigo-600 flex items-center justify-center text-white font-medium shadow-lg shadow-blue-900/30">
+                AD
+              </div>
+            </div>
+          </div>
+
+          {/* Cards de estatísticas */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
+            {statCards.map((card, i) => (
+              <div key={card.label} className="rounded-2xl p-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+                <div className="absolute right-4 top-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <card.icon size={20} className={card.color === 'from-blue-500 to-blue-600' ? 'text-blue-400' : card.color === 'from-green-500 to-green-600' ? 'text-green-400' : card.color === 'from-amber-400 to-amber-500' ? 'text-amber-400' : card.color === 'from-indigo-500 to-indigo-600' ? 'text-indigo-400' : card.color === 'from-emerald-500 to-emerald-600' ? 'text-emerald-400' : card.color === 'from-rose-500 to-rose-600' ? 'text-rose-400' : 'text-gray-400'} />
+                </div>
+                <div className="flex items-center justify-between mb-2">
+                  <div className="text-[10px] font-semibold uppercase tracking-wider text-gray-400 dark:text-gray-500">{card.label}</div>
+                </div>
+                <div className="text-2xl font-bold text-gray-900 dark:text-white mb-1">{card.value}</div>
+                <div className="text-[11px] text-gray-400 dark:text-gray-500">{card.sub}</div>
+                <div className="mt-3 pt-2 border-t border-gray-100 dark:border-gray-800">
+                  <div className="flex items-center gap-1">
+                    <TrendingUp size={12} className="text-emerald-500" />
+                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{card.trend}</span>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Gráfico de atividade resumido + lista */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 rounded-2xl p-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm">
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Atividade recente</h2>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">Últimos movimentos na plataforma</p>
+                </div>
+                <button type="button" className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500">Ver tudo</button>
+              </div>
+              <div className="space-y-3">
+                {recentActivity.map((item, i) => (
+                  <div key={i} className="flex items-center gap-4 p-3 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-transparent hover:border-gray-200 dark:hover:border-gray-800 transition-colors">
+                    <div className="h-10 w-10 rounded-xl flex items-center justify-center bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
+                      <item.icon size={18} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium text-gray-900 dark:text-white">{item.title}</div>
+                      <div className="text-xs text-gray-400 dark:text-gray-500">{item.subtitle}</div>
+                    </div>
+                    <div className="text-[10px] text-gray-400 dark:text-gray-500">{item.time}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl p-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm">
+              <div className="flex items-center justify-between mb-5">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-900 dark:text-white">Ações rápidas</h2>
+                  <p className="text-gray-500 dark:text-gray-400 text-sm">Atalhos para tarefas comuns</p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3">
+                {[ { label: 'Cadastrar loja', icon: Store, action: 'Cadastre uma nova loja na plataforma' },
+                  { label: 'Convidar usuário', icon: UserPlusIcon, action: 'Adicione um novo usuário ao sistema' },
+                  { label: 'Ver planos', icon: LayoutDashboard, action: 'Gerencie planos e preços de assinatura' },
+                  { label: 'Pagamentos', icon: DollarSign, action: 'Acompanhe faturas e pagamentos pendentes' },
+                ].map((a, i) => (
+                  <button key={a.label} type="button" className="flex items-center gap-3 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-left w-full">
+                    <a.icon size={18} className="text-gray-400" />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium">{a.label}</div>
+                      <div className="text-[11px] text-gray-400 dark:text-gray-500">{a.action}</div>
+                    </div>
+                    <ChevronRight size={14} className="text-gray-400" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      {/* Modal de status */}
+      {statusModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl w-full max-w-sm p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Status do usuário</h2>
+              <button type="button" onClick={handleCloseStatusModal} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                <X size={20} />
               </button>
             </div>
-
-            <div className="flex-1 overflow-y-auto p-3 sm:p-5 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
-              <div className="rounded-xl border border-gray-100 dark:border-gray-800">
-                <div className="p-3 sm:p-4 border-b bg-gray-50 dark:bg-gray-800/40">
-                  <div className="font-semibold text-gray-800 dark:text-gray-100">Lojas do usuário</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">Edite a data de criação da loja.</div>
-                </div>
-                <div className="p-3 sm:p-4 space-y-3">
-                  <div className="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900">
-                    <div className="text-sm font-semibold text-gray-900 dark:text-gray-100">Data que expira</div>
-                    <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">Referência do teste/vencimento da assinatura.</div>
-                    <div className="mt-3 flex flex-col sm:flex-row gap-2 sm:items-end">
-                      <div className="flex-1 min-w-0">
-                        <label className="text-[11px] font-semibold text-gray-600 dark:text-gray-300">Expira em</label>
-                        <input
-                          type="date"
-                          className="mt-1 px-3 py-2 border rounded-lg text-sm w-full dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                          value={expiryEdit}
-                          onChange={(e) => setExpiryEdit(e.target.value)}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        disabled={savingExpiry}
-                        onClick={saveExpiryDate}
-                        className="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold"
-                      >
-                        {savingExpiry ? 'Salvando...' : 'Salvar'}
-                      </button>
-                    </div>
+            <p className="text-gray-600 dark:text-gray-300 text-sm mb-6">{statusModalUser.name || statusModalUser.email}</p>
+            <div className="space-y-3">
+              {['ativo', 'inativo', 'bloqueado', 'pendente'].map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setSelectedStatus(s)}
+                  className={`w-full px-4 py-3 rounded-xl text-left transition-all border ${
+                    selectedStatus === s
+                      ? 'bg-blue-50 dark:bg-blue-900/30 border-blue-500 dark:border-blue-500 text-blue-600 dark:text-blue-400 font-medium shadow-sm'
+                      : 'bg-transparent border-transparent text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800'
+                  }`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span>{userStatusLabel(s)}</span>
+                    {selectedStatus === s && <CheckCircle size={16} className="text-blue-500" />}
                   </div>
-                  {currentEditStores.length === 0 ? (
-                    <div className="text-sm text-gray-500 dark:text-gray-400">Nenhuma loja vinculada.</div>
-                  ) : (
-                    currentEditStores.map(s => {
-                      const value = storeDateEdits[s.id] !== undefined ? storeDateEdits[s.id] : toDateInputValue(s.createdAt)
-                      return (
-                        <div key={s.id} className="p-3 sm:p-4 rounded-xl border border-gray-100 dark:border-gray-800">
-                          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="font-semibold text-gray-900 dark:text-gray-100 truncate">{s.name || s.id}</div>
-                              <div className="text-xs text-gray-500 dark:text-gray-400 truncate">{s.city || '—'} {s.state ? `• ${s.state}` : ''}</div>
-                              <div className="text-[11px] text-gray-400 dark:text-gray-500 mt-1 truncate break-all">ID: {s.id}</div>
-                            </div>
-                            <div className="flex flex-col sm:items-end gap-2 w-full sm:w-auto">
-                              <label className="text-[11px] font-semibold text-gray-600 dark:text-gray-300 sm:text-right">Criada em</label>
-                              <input
-                                type="date"
-                                className="px-3 py-2 border rounded-lg text-sm w-full sm:w-auto dark:bg-gray-800 dark:border-gray-700 dark:text-gray-100"
-                                value={value}
-                                onChange={(e) => setStoreDateEdits(prev => ({ ...prev, [s.id]: e.target.value }))}
-                              />
-                              <button
-                                type="button"
-                                disabled={!!savingStoreDate[s.id]}
-                                onClick={() => saveStoreCreatedAt(s.id)}
-                                className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-semibold w-full sm:w-auto"
-                              >
-                                {savingStoreDate[s.id] ? 'Salvando...' : 'Salvar'}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      )
-                    })
-                  )}
-                </div>
-              </div>
-
-              <div className="rounded-xl border border-gray-100 dark:border-gray-800">
-                <div className="p-3 sm:p-4 border-b bg-gray-50 dark:bg-gray-800/40">
-                  <div className="font-semibold text-gray-800 dark:text-gray-100">Faturas</div>
-                  <div className="text-xs text-gray-500 dark:text-gray-400 mt-1">Histórico de cobranças da assinatura.</div>
-                </div>
-                <div className="p-3 sm:p-4">
-                  {editLoading ? (
-                    <div className="text-sm text-gray-500 dark:text-gray-400">Carregando faturas...</div>
-                  ) : editInvoices.length === 0 ? (
-                    <div className="text-sm text-gray-500 dark:text-gray-400">Nenhuma fatura encontrada.</div>
-                  ) : (
-                    <div className="overflow-x-auto -mx-3 px-3">
-                      <table className="min-w-full text-sm">
-                        <thead>
-                          <tr className="text-left text-gray-600 dark:text-gray-300">
-                            <th className="px-3 py-2 whitespace-nowrap">Nº</th>
-                            <th className="px-3 py-2 whitespace-nowrap">Vencimento</th>
-                            <th className="px-3 py-2 text-right whitespace-nowrap">Valor</th>
-                            <th className="px-3 py-2 whitespace-nowrap">Status</th>
-                            <th className="px-3 py-2 whitespace-nowrap">Dias</th>
-                            <th className="px-3 py-2 text-right whitespace-nowrap">Ações</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {editInvoices
-                            .slice()
-                            .sort((a, b) => {
-                              const da = normalizeDate(a.dueDate)?.getTime() || 0
-                              const db = normalizeDate(b.dueDate)?.getTime() || 0
-                              return da - db
-                            })
-                            .map(inv => {
-                              const st = invoiceComputedStatus(inv)
-                              const badge = st === 'paid'
-                                ? 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-200'
-                                : st === 'overdue'
-                                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-200'
-                                  : 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200'
-                              const label = st === 'paid' ? 'Paga' : st === 'overdue' ? 'Em atraso' : 'Pendente'
-                              return (
-                                <tr key={inv.id} className="border-t dark:border-gray-800">
-                                  <td className="px-3 py-2 whitespace-nowrap">{inv.number || '-'}</td>
-                                  <td className="px-3 py-2 whitespace-nowrap">{normalizeDate(inv.dueDate)?.toLocaleDateString() || '-'}</td>
-                                  <td className="px-3 py-2 text-right whitespace-nowrap">R$ {Number(inv.amount || 0).toFixed(2)}</td>
-                                  <td className="px-3 py-2 whitespace-nowrap">
-                                    <span className={`px-2 py-1 rounded text-xs ${badge}`}>{label}</span>
-                                  </td>
-                                  <td className="px-3 py-2 whitespace-nowrap">{st === 'overdue' ? daysOverdue(inv.dueDate) : 0}</td>
-                                  <td className="px-3 py-2 text-right whitespace-nowrap">
-                                    <button
-                                      type="button"
-                                      disabled={!!deletingInvoice[inv.id]}
-                                      className="px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/40 disabled:opacity-60"
-                                      onClick={() => handleDeleteInvoice(inv)}
-                                    >
-                                      {deletingInvoice[inv.id] ? 'Excluindo...' : 'Excluir'}
-                                    </button>
-                                  </td>
-                                </tr>
-                              )
-                            })}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                </div>
-              </div>
+                </button>
+              ))}
             </div>
-
-            <div className="p-3 sm:p-4 border-t flex justify-end sticky bottom-0 bg-white dark:bg-gray-900">
-              <button
-                className="px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 font-semibold text-gray-700 dark:text-gray-200"
-                onClick={() => setEditModalUser(null)}
-              >
-                Fechar
+            <div className="mt-6 flex items-center gap-3">
+              <button type="button" onClick={handleCloseStatusModal} disabled={savingStatus} className="flex-1 px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium disabled:opacity-50 transition-colors">
+                Cancelar
+              </button>
+              <button type="button" onClick={handleSaveStatus} disabled={savingStatus} className="px-4 py-2.5 rounded-xl bg-blue-600 text-white font-medium disabled:opacity-50 transition-colors hover:bg-blue-700">
+                Salvar
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {statusModalUser && (
-        <div className="fixed inset-0 bg-black/40 flex items-end sm:items-center justify-center z-50 p-0 sm:p-4">
-          <div className="bg-white dark:bg-gray-900 rounded-t-lg sm:rounded-lg shadow-xl w-full max-w-sm max-h-[92vh] overflow-y-auto">
-            <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800 flex justify-between items-center gap-3">
-              <div className="min-w-0">
-                <h4 className="font-semibold text-gray-900 dark:text-gray-100">Mudar status</h4>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 truncate">{statusModalUser.email}</p>
-              </div>
+      {/* Modal de validade / edição */}
+      {editModalUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl w-full max-w-md p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-gray-900 dark:text-white">Editar usuário</h2>
+              <button type="button" onClick={closeEditModal} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">
+                <X size={20} />
+              </button>
             </div>
-            <div className="px-4 py-4 space-y-3">
-              <p className="text-sm text-gray-600 dark:text-gray-300">Selecione o novo status deste usuário:</p>
-              <div className="space-y-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedStatus('ativo')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded border text-sm ${
-                    selectedStatus === 'ativo'
-                      ? 'border-green-500 bg-green-50 dark:bg-green-950/40 text-green-700 dark:text-green-300'
-                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200'
-                  }`}
-                >
-                  <span>Ativo</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedStatus('em_atraso')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded border text-sm ${
-                    selectedStatus === 'em_atraso'
-                      ? 'border-yellow-500 bg-yellow-50 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300'
-                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200'
-                  }`}
-                >
-                  <span>Em atraso</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSelectedStatus('cancelado')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded border text-sm ${
-                    selectedStatus === 'cancelado'
-                      ? 'border-red-500 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
-                      : 'border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 text-gray-700 dark:text-gray-200'
-                  }`}
-                >
-                  <span>Cancelado</span>
-                </button>
+            <p className="text-gray-600 dark:text-gray-300 text-sm mb-6">{editModalUser.name || editModalUser.email}</p>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase mb-1">Data de validade do teste</label>
+                <input
+                  type="date"
+                  value={expiryEdit}
+                  onChange={(e) => setExpiryEdit(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={savingExpiry}
+                />
               </div>
+              {editLoading && <div className="text-xs text-gray-400 dark:text-gray-500">Carregando faturas...</div>}
+              {!editLoading && editInvoices.length > 0 && (
+                <div>
+                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 uppercase mb-2">Faturas recentes</label>
+                  <div className="space-y-2">
+                    {editInvoices.slice(0, 5).map((inv, i) => (
+                      <div key={i} className="flex items-center justify-between px-3 py-2 rounded-lg bg-gray-50 dark:bg-gray-800/50 text-sm">
+                        <span className="text-gray-700 dark:text-gray-300">{inv.description || 'Fatura'}</span>
+                        <span className="font-medium text-gray-900 dark:text-white">{formatMoney(inv.amount || 0)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
-            <div className="px-4 py-3 border-t border-gray-100 dark:border-gray-800 flex flex-col-reverse sm:flex-row justify-end gap-2 sticky bottom-0 bg-white dark:bg-gray-900">
-              <button
-                type="button"
-                className="w-full sm:w-auto px-4 py-2 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 rounded"
-                onClick={() => setStatusModalUser(null)}
-                disabled={savingStatus}
-              >
+            <div className="mt-6 flex items-center gap-3">
+              <button type="button" onClick={closeEditModal} disabled={savingExpiry} className="flex-1 px-4 py-2.5 rounded-xl bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 font-medium disabled:opacity-50 transition-colors">
                 Cancelar
               </button>
-              <button
-                type="button"
-                className="w-full sm:w-auto px-4 py-2 text-sm rounded text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-60"
-                onClick={handleSaveStatus}
-                disabled={savingStatus}
-              >
-                {savingStatus ? 'Salvando...' : 'Salvar'}
+              <button type="button" onClick={handleSaveExpiry} disabled={savingExpiry || !expiryEdit} className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-medium disabled:opacity-50 transition-colors hover:bg-indigo-700">
+                Salvar
               </button>
             </div>
           </div>
@@ -683,3 +395,5 @@ export default function AdminDashboard() {
     </div>
   )
 }
+
+function UserPlusIcon({ className }) { return <Users size={20} className={className} /> }

@@ -1,0 +1,76 @@
+
+> apexcommerce-dashboard@1.0.0 dev
+> vite
+
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+  [32m[1mVITE[22m v5.4.20[39m  [2mready in [0m[1m354[22m[2m[0m ms[22m
+
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
+[2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
+[baseline-browser-mapping] The data in this module is over two months old.  To ensure accurate Baseline data, please update: `npm i baseline-browser-mapping@latest -D`
+Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+[2m16:18:08[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "../design-system/components/layout/PageHeader" from "src/admin/pages/AdminStoreSettings.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminStoreSettings.jsx[39m:5:23
+[33m  3  |  import Card, { CardHeader, CardTitle, CardBody, CardFooter } from "../design-system/components/ui/Card";
+  4  |  import Button from "../design-system/components/ui/Button";
+  5  |  import PageHeader from "../design-system/components/layout/PageHeader";
+     |                          ^
+  6  |  import Skeleton from "../design-system/components/ui/Skeleton";
+  7  |  import Alert from "../design-system/components/ui/Alert";[39m
+      at TransformPluginContext._formatError (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49258:41)
+      at TransformPluginContext.error (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49253:16)
+      at normalizeUrl (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64306:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64438:39
+      at async Promise.all (index 4)
+      at async TransformPluginContext.transform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64365:7)
+      at async PluginContainer.transform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49099:18)
+      at async loadAndTransform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:51977:27)
+[2m16:18:08[22m [31m[1m[vite][22m[39m Pre-transform error: Failed to resolve import "../design-system/components/layout/PageHeader" from "src/admin/pages/AdminStoreSettings.jsx". Does the file exist?
+[2m16:18:56[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m16:18:57[22m [31m[1m[vite][22m[39m Pre-transform error: Failed to resolve import "../../design-system/components/ui/Card" from "src/admin/pages/AdminStoreSettings.jsx". Does the file exist?
+[2m16:18:57[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "../../design-system/components/ui/Card" from "src/admin/pages/AdminStoreSettings.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminStoreSettings.jsx[39m:3:66
+[33m  1  |  import React, { useEffect, useState } from "react";
+  2  |  import { getStoreById, updateStore } from "../../services/stores";
+  3  |  import Card, { CardHeader, CardTitle, CardBody, CardFooter } from "../../design-system/components/ui/Card";
+     |                                                                     ^
+  4  |  import Button from "../../design-system/components/ui/Button";
+  5  |  import PageHeader from "../../design-system/components/layout/PageHeader";[39m
+      at TransformPluginContext._formatError (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49258:41)
+      at TransformPluginContext.error (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49253:16)
+      at normalizeUrl (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64306:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64438:39
+      at async Promise.all (index 2)
+      at async TransformPluginContext.transform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64365:7)
+      at async PluginContainer.transform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49099:18)
+      at async loadAndTransform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:51977:27)
+      at async viteTransformMiddleware (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:62105:24)
+[2m16:19:13[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m16:19:14[22m [31m[1m[vite][22m[39m Pre-transform error: Failed to resolve import "../design-system/components/layout/PageHeader" from "src/admin/pages/AdminStoreSettings.jsx". Does the file exist?
+[2m16:19:14[22m [31m[1m[vite][22m[39m [31mInternal server error: Failed to resolve import "../design-system/components/layout/PageHeader" from "src/admin/pages/AdminStoreSettings.jsx". Does the file exist?[39m
+  Plugin: [35mvite:import-analysis[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminStoreSettings.jsx[39m:5:23
+[33m  3  |  import Card, { CardHeader, CardTitle, CardBody, CardFooter } from "../design-system/components/ui/Card";
+  4  |  import Button from "../design-system/components/ui/Button";
+  5  |  import PageHeader from "../design-system/components/layout/PageHeader";
+     |                          ^
+  6  |  import Skeleton from "../design-system/components/ui/Skeleton";
+  7  |  import Alert from "../design-system/components/ui/Alert";[39m
+      at TransformPluginContext._formatError (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49258:41)
+      at TransformPluginContext.error (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49253:16)
+      at normalizeUrl (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64306:23)
+      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+      at async file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64438:39
+      at async Promise.all (index 4)
+      at async TransformPluginContext.transform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:64365:7)
+      at async PluginContainer.transform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:49099:18)
+      at async loadAndTransform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:51977:27)
+      at async viteTransformMiddleware (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:62105:24)
+[2m16:20:34[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/layout/PageHeader.jsx[22m

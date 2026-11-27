@@ -537,7 +537,7 @@ export default function AdminApp() {
 
   return (
     <AdminLayout user={user} onViewChange={setView} currentView={view} onLogout={handleLogout}>
-      {view === 'dashboard' && <AdminDashboard />}
+      {view === 'dashboard' && <AdminDashboard onNavigate={setView} />}
       {view === 'stores' && <ManageStores onManageStore={setManagedStoreId} onOpenSettings={setStoreSettingsId} />}
       {view === 'users' && <ManageUsers />}
       {view === 'plans' && <AdminPlans />}

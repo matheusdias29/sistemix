@@ -629,12 +629,6 @@ export default function FiscalNotesPage({ storeId, store, onNavigate }) {
                             <span>{badge.label}</span>
                           </span>
 
-                          {note.environment === 'homologacao' && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300 font-mono font-medium">
-                              HOMOLOGAÇÃO
-                            </span>
-                          )}
-
                           {/* Se houver mensagem de erro ou status de rejeição, exibe o aviso com link para abrir os detalhes */}
                           {badge.type === 'rejected' || badge.type === 'error' && (
                             <button
