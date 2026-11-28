@@ -743,9 +743,9 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     const load = async () => {
       // Se temos cache completo (todos os clientes, ex: usuário pediu inativos/todos),
       // filtra e pagina localmente (instantâneo).
-      const cacheIsFull = cachedClients && cachedClients.length > 0 && (!hasMore || cachedClients.length % PAGE_SIZE !== 0)
+      const hasCache = cachedClients && cachedClients.length > 0
 
-      if (cacheIsFull) {
+      if (hasCache && !query.trim()) {
           // Filtra localmente
           let result = cachedClients
 
