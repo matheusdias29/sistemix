@@ -425,55 +425,11 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
         <div className="py-12 text-center text-gray-500">Carregando configurações fiscais...</div>
       ) : (
         <form onSubmit={handleSave} className="space-y-8">
-          {/* 1. AMBIENTE E API FOCUS NFE */}
-          <div className="bg-gray-50 dark:bg-gray-700/50 p-5 rounded-lg border dark:border-gray-700 space-y-4">
-            <div className="flex items-center gap-2">
-              <Key className="text-green-600 dark:text-green-400" size={20} />
-              <h3 className="font-semibold text-base text-gray-800 dark:text-white">1. Provedor de Emissão (Focus NFe)</h3>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1">
-                  Ambiente de Emissão
-                </label>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="text-green-600 dark:text-green-400" size={16} />
-                  <span className="text-sm font-medium text-gray-800 dark:text-white">
-                    Produção (SEFAZ Oficial - Notas válidas)
-                  </span>
-                </div>
-                <p className="text-xs text-gray-500 mt-1">
-                  As notas fiscais são sempre emitidas em produção (SEFAZ Oficial). Não há ambiente de homologação disponível para o usuário.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-1">
-                  Status do Servidor Fiscal
-                </label>
-                <div className="flex gap-2">
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-medium ${
-                      testingConnection ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300' :
-                      'bg-gray-200 dark:bg-gray-600 text-gray-800 dark:text-gray-100'
-                    }`}
-                  >
-                    {testingConnection ? 'Testando...' : 'Servidor conectado via backend'}
-                  </span>
-                </div>
-                <div className="mt-1 flex items-center justify-between text-xs text-gray-500">
-                  <span>Token protegido e gerenciado exclusivamente pelo backend (`.env`)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* 2. CERTIFICADO DIGITAL A1 */}
+          {/* 1. CERTIFICADO DIGITAL A1 */}
           <div className="bg-gray-50 dark:bg-gray-700/50 p-5 rounded-lg border dark:border-gray-700 space-y-4">
             <div className="flex items-center gap-2">
               <ShieldCheck className="text-green-600 dark:text-green-400" size={20} />
-              <h3 className="font-semibold text-base text-gray-800 dark:text-white">2. Certificado Digital A1 (.pfx ou .p12)</h3>
+              <h3 className="font-semibold text-base text-gray-800 dark:text-white">1. Certificado Digital A1 (.pfx ou .p12)</h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -625,11 +581,11 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
             )}
           </div>
 
-          {/* 3. DADOS FISCAIS DA EMPRESA (EMITENTE) */}
+          {/* 2. DADOS FISCAIS DA EMPRESA (EMITENTE) */}
           <div className="bg-gray-50 dark:bg-gray-700/50 p-5 rounded-lg border dark:border-gray-700 space-y-4">
             <div className="flex items-center gap-2">
               <Building2 className="text-green-600 dark:text-green-400" size={20} />
-              <h3 className="font-semibold text-base text-gray-800 dark:text-white">3. Dados do Emitente (Lokatell Manutenções)</h3>
+              <h3 className="font-semibold text-base text-gray-800 dark:text-white">2. Dados do Emitente ({emitenteLabel})</h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -773,11 +729,11 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
             </div>
           </div>
 
-          {/* 4. CONFIGURAÇÕES NF-E E NFC-E */}
+          {/* 3. CONFIGURAÇÕES NF-E E NFC-E */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Bloco NF-e (Modelo 55) */}
             <div className="bg-gray-50 dark:bg-gray-700/50 p-5 rounded-lg border dark:border-gray-700 space-y-4">
-              <h3 className="font-semibold text-base text-gray-800 dark:text-white">4. NF-e (Modelo 55 - Nota Grande)</h3>
+              <h3 className="font-semibold text-base text-gray-800 dark:text-white">3. NF-e (Modelo 55 - Nota Grande)</h3>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Série NF-e</label>
@@ -822,7 +778,7 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
 
             {/* Bloco NFC-e (Modelo 65 - Cupom de Balcão) */}
             <div className="bg-gray-50 dark:bg-gray-700/50 p-5 rounded-lg border dark:border-gray-700 space-y-4">
-              <h3 className="font-semibold text-base text-gray-800 dark:text-white">5. NFC-e (Modelo 65 - Cupom Balcão)</h3>
+              <h3 className="font-semibold text-base text-gray-800 dark:text-white">4. NFC-e (Modelo 65 - Cupom Balcão)</h3>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Série NFC-e</label>

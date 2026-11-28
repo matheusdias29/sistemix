@@ -1,4 +1,4 @@
-import { collection, collectionGroup, addDoc, query, where, getDocs, serverTimestamp, onSnapshot, orderBy, updateDoc, doc, getDoc, deleteDoc, limit } from 'firebase/firestore'
+import { collection, collectionGroup, addDoc, query, where, getDocs, serverTimestamp, onSnapshot, orderBy, updateDoc, doc, getDoc, deleteDoc, limit, setDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { addStore, deleteStoresByOwner } from './stores'
 import { computeStatusWithInvoices, getSubscription } from './subscriptions'
@@ -9,10 +9,13 @@ const usersCol = collection(db, 'users')
 
 export async function computeOwnerBillingStatus(ownerId) {
   if (!ownerId) return 'ativo'
+  const owner = await getOwner(ownerId)
+  if (owner?.isentoMensalidade || owner?.isento) return 'ativo'
   const sub = await getSubscription(ownerId)
   if (!sub) return 'ativo'
+  if (sub?.isentoMensalidade || sub?.isento) return 'ativo'
   const invoices = await getInvoicesByOwner(ownerId)
-  return computeStatusWithInvoices(sub, invoices)
+  return computeStatusWithInvoices(sub, invoices, null, owner)
 }
 
 export async function findUserByEmail(email){
@@ -44,6 +47,8 @@ export async function addUser(user){
     isTech: user.isTech ?? false,
     allowDiscount: user.allowDiscount ?? false,
     active: user.active ?? true,
+    isentoMensalidade: !!(user.isentoMensalidade || user.isento),
+    isento: !!(user.isentoMensalidade || user.isento),
     role: user.role ?? '',
     // storeId pode existir nos dados, mas não é obrigatório
     storeId: user.storeId ?? '',
@@ -56,22 +61,53 @@ export async function addUser(user){
     neighborhood: user.neighborhood ?? '',
     city: user.city ?? '',
     state: user.state ?? '',
-    
+
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }
   const res = await addDoc(usersCol, data)
+  if (data.isentoMensalidade) {
+    try {
+      const subRef = doc(db, 'subscriptions', res.id)
+      await setDoc(subRef, {
+        ownerId: res.id,
+        isentoMensalidade: true,
+        isento: true,
+        computedStatus: 'ativo',
+        updatedAt: serverTimestamp(),
+      }, { merge: true })
+    } catch {}
+  }
   return res.id
 }
 
 export async function updateUser(id, partial){
   const ref = doc(db, 'users', id)
   const payload = { ...partial }
+  if (payload.isentoMensalidade !== undefined) {
+    payload.isento = !!payload.isentoMensalidade
+  }
   // Nunca persiste senha em texto plano: se vier uma senha nova, grava o hash.
   if (typeof payload.password === 'string' && payload.password && !isHashedPassword(payload.password)) {
     payload.password = await hashPassword(payload.password)
   }
   await updateDoc(ref, { ...payload, updatedAt: serverTimestamp() })
+
+  // Se a isenção de mensalidade foi alterada, sincroniza com o documento de assinatura do usuário
+  if (payload.isentoMensalidade !== undefined) {
+    try {
+      const subRef = doc(db, 'subscriptions', id)
+      await setDoc(subRef, {
+        ownerId: id,
+        isentoMensalidade: !!payload.isentoMensalidade,
+        isento: !!payload.isentoMensalidade,
+        computedStatus: payload.isentoMensalidade ? 'ativo' : 'ativo',
+        updatedAt: serverTimestamp(),
+      }, { merge: true })
+    } catch (e) {
+      console.warn('Erro ao sincronizar isenção com assinatura:', e)
+    }
+  }
 }
 
 // Escutar todos os usuários (sem filtro de loja)
@@ -191,6 +227,12 @@ export async function deleteUser(id){
   } catch (e) {
     // Continua tentando deletar o usuário mesmo se alguma loja falhar, mas loga o erro
     console.error('Erro ao excluir lojas do usuário:', e)
+  }
+  try {
+    const subRef = doc(db, 'subscriptions', id)
+    await deleteDoc(subRef)
+  } catch (e) {
+    console.error('Erro ao excluir assinatura do usuário:', e)
   }
   const ref = doc(db, 'users', id)
   await deleteDoc(ref)

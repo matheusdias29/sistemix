@@ -9,6 +9,7 @@ import AdminTrialUsers from './pages/AdminTrialUsers'
 import AdminStoreSettings from './pages/AdminStoreSettings'
 import AdminPlans from './pages/AdminPlans'
 import AdminPayments from './pages/AdminPayments'
+import AdminInvoices from './pages/AdminInvoices'
 import { listenAllStores } from '../services/stores'
 import { getGlobalStoreId, listenAllNotifications, sendNotificationToAllStores, sendNotificationToStore } from '../services/notifications'
 import { Bell, CheckCircle, AlertTriangle, AlertCircle, Info, Send, Sparkles, Store, Globe, Building2, Search } from 'lucide-react'
@@ -530,20 +531,30 @@ export default function AdminApp() {
   if (managedStoreId) {
     return <AdminStoreView storeId={managedStoreId} onExit={() => setManagedStoreId(null)} />
   }
-  
-  if (storeSettingsId) {
-    return <AdminStoreSettings storeId={storeSettingsId} onExit={() => setStoreSettingsId(null)} />
-  }
 
   return (
-    <AdminLayout user={user} onViewChange={setView} currentView={view} onLogout={handleLogout}>
+    <AdminLayout
+      user={user}
+      onViewChange={(newView) => {
+        setStoreSettingsId(null)
+        setView(newView)
+      }}
+      currentView={view}
+      onLogout={handleLogout}
+    >
       {view === 'dashboard' && <AdminDashboard onNavigate={setView} />}
-      {view === 'stores' && <ManageStores onManageStore={setManagedStoreId} onOpenSettings={setStoreSettingsId} />}
+      {view === 'stores' &&
+        (storeSettingsId ? (
+          <AdminStoreSettings storeId={storeSettingsId} onExit={() => setStoreSettingsId(null)} />
+        ) : (
+          <ManageStores onManageStore={setManagedStoreId} onOpenSettings={setStoreSettingsId} />
+        ))}
       {view === 'users' && <ManageUsers />}
       {view === 'plans' && <AdminPlans />}
       {view === 'notifications' && <AdminNotificationsPage adminUser={user} />}
       {view === 'trials' && <AdminTrialUsers />}
       {view === 'payments' && <AdminPayments />}
+      {view === 'invoices' && <AdminInvoices />}
     </AdminLayout>
   )
 }

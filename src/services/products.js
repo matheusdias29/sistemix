@@ -32,7 +32,7 @@ export function listenCatalogProducts(callback, storeId){
   return onSnapshot(q, (snap) => {
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
-      .filter(p => p.showInCatalog === true) // Filtro no cliente para garantir exibição
+      .filter(p => p.showInCatalog === true && p.active !== false && p.status !== 'inactive' && p.disabled !== true) // Apenas produtos ativos e disponíveis para o catálogo
     callback(items)
   }, (err) => {
     console.error('listenCatalogProducts error', err)

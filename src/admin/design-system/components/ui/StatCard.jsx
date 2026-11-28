@@ -1,3 +1,4 @@
+import React from 'react';
 import { cn } from '../../utils';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 

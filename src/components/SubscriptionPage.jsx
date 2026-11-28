@@ -29,7 +29,7 @@ function usePlans() {
   return plans
 }
 
-export default function SubscriptionPage({ user, onBack }) {
+export default function SubscriptionPage({ user, store, onBack }) {
   const ownerId = user?.memberId ? user?.ownerId : user?.id
   const PLANS = usePlans()
   const [sub, setSub] = useState(null)
@@ -47,6 +47,8 @@ export default function SubscriptionPage({ user, onBack }) {
   const [invoices, setInvoices] = useState([])
   const [filters, setFilters] = useState({ status: 'all', start: '', end: '', min: '', max: '', search: '' })
   const [batchLog, setBatchLog] = useState({ open: false, text: '' })
+
+  const isExempt = !!(store?.isentoMensalidade || store?.isento || sub?.isentoMensalidade || sub?.isento)
 
   useEffect(() => {
     if (!ownerId) return
@@ -437,7 +439,12 @@ export default function SubscriptionPage({ user, onBack }) {
             </button>
           )}
         </div>
-        {sub?.planName && (
+        {isExempt ? (
+          <div className="mt-4 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-sm">
+            <span className="font-bold">🛡️ Loja Isenta:</span>
+            <span>Esta loja possui isenção permanente de mensalidade concedida pelo administrador. Não há cobranças pendentes.</span>
+          </div>
+        ) : sub?.planName && (
           <div className="mt-4 inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 text-sm">
             <span>Plano atual:</span>
             <span className="font-semibold">{sub.planName}</span>

@@ -15,13 +15,38 @@ export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, s
   const [shareModalOpen, setShareModalOpen] = useState(false)
   const [receiptModalOpen, setReceiptModalOpen] = useState(false)
   const [emittingFiscal, setEmittingFiscal] = useState(false)
+  const [storeData, setStoreData] = useState(store || null)
+
+  useEffect(() => {
+    if (store) {
+      setStoreData(store)
+    } else {
+      const sid = sale?.storeId || storeId
+      if (sid) {
+        getDoc(doc(db, 'stores', sid))
+          .then((snap) => {
+            if (snap.exists()) setStoreData({ id: snap.id, ...snap.data() })
+          })
+          .catch(() => {})
+      }
+    }
+  }, [store, storeId, sale?.storeId])
 
   if (!open || !sale) return null
   const uid = user?.id || user?.uid || user?.memberId || 'anon'
   const isOwner = !user?.memberId
   const perms = user?.permissions || {}
 
+  // Verifica se o módulo de notas fiscais está habilitado para a loja
+  const pagesConfig = storeData?.sidebarPages || storeData?.allowedPages || store?.sidebarPages || store?.allowedPages
+  const isFiscalAllowed = pagesConfig ? (pagesConfig.notas !== false && pagesConfig.fiscal !== false) : true
+
   const handleEmitFiscal = async (type) => {
+    if (!isFiscalAllowed) {
+      alert('O módulo de Notas Fiscais está desativado para esta loja.')
+      return
+    }
+
     const isNfce = type === 'nfce'
     const label = isNfce ? 'NFC-e' : 'NF-e'
     const sid = sale.storeId || storeId || store?.id
@@ -193,7 +218,7 @@ export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, s
               </a>
             </div>
           )}
-          {(isOwner || perms.fiscal?.emit || perms.sales?.finalize) && (
+          {isFiscalAllowed && (isOwner || perms.fiscal?.emit || perms.sales?.finalize) && (
             <button
               disabled={emittingFiscal}
               onClick={() => handleEmitFiscal('nfce')}
@@ -202,7 +227,7 @@ export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, s
               <span>📝</span> {emittingFiscal ? 'Emitindo...' : 'Emitir NFCe'}
             </button>
           )}
-          {(isOwner || perms.fiscal?.emit || perms.sales?.finalize) && (
+          {isFiscalAllowed && (isOwner || perms.fiscal?.emit || perms.sales?.finalize) && (
             <button
               disabled={emittingFiscal}
               onClick={() => handleEmitFiscal('nfe')}

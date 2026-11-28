@@ -1,3 +1,4 @@
+import React from 'react';
 import { cn } from '../../utils';
 
 /** Horizontal rule with theme-aware color. `vertical` renders a divider inside flex rows. */

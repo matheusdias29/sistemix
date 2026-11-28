@@ -8,6 +8,7 @@ import {
   validatePlan, CYCLE_OPTIONS, cycleLabel,
 } from '../../services/plans'
 import { listenAllSubscriptions } from '../../services/subscriptions'
+import { listenUsers } from '../../services/users'
 
 const fmtBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -126,11 +127,11 @@ function PlanCard({ plan, subscribers, onEdit, onDuplicate, onDelete, onToggleAc
         <div className="mt-4 grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 py-2">
             <div className="text-sm font-bold text-gray-900 dark:text-white">{subscribers}</div>
-            <div className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Assinantes</div>
+            <div className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Usuários</div>
           </div>
           <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 py-2">
             <div className="text-sm font-bold text-gray-900 dark:text-white">{plan.maxUsers ? plan.maxUsers : '∞'}</div>
-            <div className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Usuários</div>
+            <div className="text-[10px] uppercase tracking-wide text-gray-500 dark:text-gray-400">Lim. Usuários</div>
           </div>
           <div className="rounded-xl bg-gray-50 dark:bg-gray-800/60 py-2">
             <div className="text-sm font-bold text-gray-900 dark:text-white">{plan.graceDays}d</div>
@@ -436,6 +437,7 @@ function ConfirmDialog({ title, message, confirmLabel, danger, onConfirm, onCanc
 export default function AdminPlans() {
   const [plans, setPlans] = useState([])
   const [subs, setSubs] = useState([])
+  const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [editor, setEditor] = useState(null)
@@ -451,7 +453,12 @@ export default function AdminPlans() {
       (err) => { setLoading(false); setLoadError(err?.message || 'Falha ao carregar planos.') }
     )
     const stopSubs = listenAllSubscriptions(setSubs)
-    return () => { stopPlans && stopPlans(); stopSubs && stopSubs() }
+    const stopUsers = listenUsers((list) => setUsers(list || []))
+    return () => {
+      stopPlans && stopPlans()
+      stopSubs && stopSubs()
+      stopUsers && stopUsers()
+    }
   }, [])
 
   useEffect(() => {
@@ -462,24 +469,45 @@ export default function AdminPlans() {
 
   const notify = (message, type = 'success') => setToast({ message, type })
 
-  const subsByPlan = useMemo(() => {
+  // Agrupamento estrito por usuário real: filtra apenas usuários existentes na plataforma
+  const { subsByPlan, totalUsers, mrr } = useMemo(() => {
     const map = {}
-    subs.forEach(s => { if (s?.planId) map[s.planId] = (map[s.planId] || 0) + 1 })
-    return map
-  }, [subs])
+    const userSubsMap = new Map()
+    const validUserIds = new Set(users.map(u => u.id))
+
+    subs.forEach(s => {
+      if (!s?.planId) return
+      const userId = s.ownerId || s.id
+      if (!userId) return
+
+      // Se a lista de usuários da plataforma estiver carregada, ignora assinaturas órfãs/deletadas
+      if (users.length > 0 && !validUserIds.has(userId)) return
+
+      // Mantém um único registro por usuário (1 usuário = 1 assinatura, mesmo com múltiplas lojas)
+      if (!userSubsMap.has(userId)) {
+        userSubsMap.set(userId, s)
+      }
+    })
+
+    let mrrTotal = 0
+    userSubsMap.forEach(s => {
+      map[s.planId] = (map[s.planId] || 0) + 1
+      const months = CYCLE_OPTIONS.find(c => c.id === s.billingCycle)?.months || 1
+      mrrTotal += Number(s.price || 0) / months
+    })
+
+    return {
+      subsByPlan: map,
+      totalUsers: userSubsMap.size,
+      mrr: mrrTotal
+    }
+  }, [subs, users])
 
   const stats = useMemo(() => {
     const active = plans.filter(p => p.active).length
-    const totalSubs = subs.filter(s => s?.planId).length
-    let mrr = 0
-    subs.forEach(s => {
-      if (!s?.planId) return
-      const months = CYCLE_OPTIONS.find(c => c.id === s.billingCycle)?.months || 1
-      mrr += Number(s.price || 0) / months
-    })
     const top = [...plans].sort((a, b) => (subsByPlan[b.id] || 0) - (subsByPlan[a.id] || 0))[0]
-    return { active, totalSubs, mrr, top: top && subsByPlan[top.id] ? top.name : '—' }
-  }, [plans, subs, subsByPlan])
+    return { active, totalUsers, mrr, top: top && subsByPlan[top.id] ? top.name : '—' }
+  }, [plans, subsByPlan, totalUsers, mrr])
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -528,7 +556,7 @@ export default function AdminPlans() {
     setConfirm({
       title: 'Excluir plano?',
       message: count
-        ? `"${p.name}" possui ${count} assinante(s). As assinaturas atuais continuam com o preço contratado, mas o plano deixará de aparecer para novos clientes.\n\nSe preferir, apenas oculte o plano.`
+        ? `"${p.name}" possui ${count} usuário(s) assinante(s). As assinaturas atuais continuam com o preço contratado, mas o plano deixará de aparecer para novos clientes.\n\nSe preferir, apenas oculte o plano.`
         : `"${p.name}" será removido permanentemente.`,
       confirmLabel: 'Excluir',
       danger: true,
@@ -589,7 +617,7 @@ export default function AdminPlans() {
       {/* Métricas */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <StatCard icon={Layers} label="Planos ativos" value={`${stats.active}/${plans.length}`} hint="Visíveis aos clientes" tone="blue" />
-        <StatCard icon={Users} label="Assinantes" value={stats.totalSubs} hint="Lojas com plano contratado" tone="violet" />
+        <StatCard icon={Users} label="Usuários Assinantes" value={stats.totalUsers} hint={users.length > 0 ? `${stats.totalUsers} de ${users.length} usuários da plataforma` : 'Usuários com plano contratado'} tone="violet" />
         <StatCard icon={CheckCircle2} label="Receita mensal (MRR)" value={fmtBRL(stats.mrr)} hint="Estimada pelos ciclos" tone="green" />
         <StatCard icon={Star} label="Mais contratado" value={stats.top} tone="amber" />
       </div>

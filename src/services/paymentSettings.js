@@ -9,28 +9,26 @@ import { db } from '../lib/firebase'
 
 /**
  * Coleção `settings` — documento `payments` guarda a configuração do
- * gateway de pagamento (InfinitePay) editável pelo admin em /admin,
- * sem precisar redeployar a aplicação.
+ * gateway de pagamento (Mercado Pago) exclusivo para a Sistemix receber
+ * as mensalidades de suas lojas clientes (não acessível pelos lojistas).
  *
  * Schema (doc: settings/payments):
- *  - provider: 'infinitepay'
- *  - infinitepayHandle: string       Handle da loja no InfinitePay
- *  - infinitepayCheckoutUrl: string  Endpoint do checkout (API)
- *  - infinitepayApiKey: string       Token / API key (Bearer)
- *  - infinitepayRedirectUrl: string  URL de retorno após o pagamento
- *  - infinitepayWebhookUrl: string   URL de webhook/notificações
+ *  - provider: 'mercadopago'
+ *  - mpAccessToken: string           Access Token de Produção do Mercado Pago
+ *  - mpPublicKey: string             Public Key do Mercado Pago
+ *  - mpWebhookSecret: string         Chave secreta para validação de webhooks (X-Signature)
+ *  - mpStatementDescriptor: string   Nome na fatura (ex.: SISTEMIX)
  *  - updatedAt: Timestamp
  */
 
 const ref = doc(db, 'settings', 'payments')
 
 export const DEFAULT_PAYMENT_SETTINGS = {
-  provider: 'infinitepay',
-  infinitepayHandle: 'sistemix-comercio',
-  infinitepayCheckoutUrl: 'https://api.infinitepay.io/checkout',
-  infinitepayApiKey: '',
-  infinitepayRedirectUrl: 'https://sistemixcomercio.app.br/',
-  infinitepayWebhookUrl: 'https://sistemixcomercio.app.br/',
+  provider: 'mercadopago',
+  mpAccessToken: '',
+  mpPublicKey: '',
+  mpWebhookSecret: '',
+  mpStatementDescriptor: 'SISTEMIX',
 }
 
 export async function getPaymentSettings() {
@@ -48,10 +46,14 @@ export function listenPaymentSettings(cb) {
   })
 }
 
-export async function savePaymentSettings(values) {
-  await setDoc(ref, {
-    ...DEFAULT_PAYMENT_SETTINGS,
-    ...values,
-    updatedAt: serverTimestamp(),
-  }, { merge: true })
+export async function savePaymentSettings(data) {
+  await setDoc(
+    ref,
+    {
+      ...data,
+      provider: 'mercadopago',
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  )
 }

@@ -1846,6 +1846,8 @@ export default function POSPage({ storeId, user, adminAccess = false }){
         sale={selectedOrder}
         onView={handleViewOrder}
         user={user}
+        storeId={storeId}
+        store={storeData}
       />
     </div>
   )

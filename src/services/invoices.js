@@ -101,6 +101,18 @@ export async function addInvoice({ ownerId, amount, dueDate, paymentMethod, clie
   return res.id
 }
 
+export async function updateInvoice(invoiceId, partial){
+  if (!invoiceId) throw new Error('invoiceId é obrigatório')
+  const ref = doc(colRef, invoiceId)
+  await updateDoc(ref, { ...(partial || {}), updatedAt: serverTimestamp() })
+}
+
+export async function updateInvoiceStatus(invoiceId, partial){
+  if (!invoiceId) throw new Error('invoiceId é obrigatório')
+  const ref = doc(colRef, invoiceId)
+  await updateDoc(ref, { ...(partial || {}), updatedAt: serverTimestamp() })
+}
+
 function cycleDays(billingCycle){
   if (billingCycle === 'monthly') return 30
   if (billingCycle === 'bimestral') return 60
@@ -127,11 +139,18 @@ export async function generateInvoicesBatch({ now = new Date() } = {}){
     }
   }
 
+  // Conta o total atual de faturas por owner uma única vez, para que
+  // cada fatura gerada neste lote receba um número sequencial único e crescente.
+  const seqByOwner = {}
   for (const sub of subs){
     const ownerId = sub.ownerId || sub.id
     if (!ownerId) continue
+    if (!(ownerId in seqByOwner)) {
+      seqByOwner[ownerId] = await nextSequentialNumber(ownerId) - 1
+    }
+    if (sub.isentoMensalidade || sub.isento) continue
     const cycle = sub.billingCycle || 'monthly'
-    const dueRaw = sub.nextDueDate
+    const dueRaw = sub.nextDueDate || sub.trialEnd
     const due = normalizeDate(dueRaw)
     const graceDays = sub.graceDays ?? 0
     const baseAmount = Number(sub.price || 0)
@@ -146,7 +165,8 @@ export async function generateInvoicesBatch({ now = new Date() } = {}){
     const ref1 = id1 ? doc(colRef, id1) : doc(colRef)
     const existingSnap = id1 ? await getDoc(ref1) : null
     if (!id1 ? true : !existingSnap.exists()) {
-      const seq = await nextSequentialNumber(ownerId)
+      seqByOwner[ownerId] += 1
+      const seq = seqByOwner[ownerId]
       const payload = {
         ownerId,
         amount: baseAmount,
@@ -178,7 +198,8 @@ export async function generateInvoicesBatch({ now = new Date() } = {}){
     const ref2 = id2 ? doc(colRef, id2) : doc(colRef)
     const nextSnap = id2 ? await getDoc(ref2) : null
     if (!id2 ? true : !nextSnap.exists()) {
-      const nextSeq = await nextSequentialNumber(ownerId)
+      seqByOwner[ownerId] += 1
+      const nextSeq = seqByOwner[ownerId]
       const nextPayload = {
         ownerId,
         amount: baseAmount,
@@ -207,6 +228,115 @@ export async function generateInvoicesBatch({ now = new Date() } = {}){
     await batch.commit()
   }
   return { generated: results.length, items: results }
+}
+
+/**
+ * Garante automaticamente que as faturas da loja/proprietário existam para o ciclo de 30 dias.
+ * Chamado automaticamente na inicialização da loja.
+ */
+export async function ensureOwnerInvoices(ownerId, sub, store = null) {
+  if (!ownerId) return { generated: 0 }
+  if (store?.isentoMensalidade || store?.isento || sub?.isentoMensalidade || sub?.isento) {
+    return { generated: 0, isExempt: true }
+  }
+
+  const normalizeDate = (d) => {
+    if (!d) return null
+    try {
+      if (typeof d?.toDate === 'function') return d.toDate()
+      if (typeof d?.seconds === 'number') return new Date(d.seconds * 1000)
+      return new Date(d)
+    } catch {
+      return null
+    }
+  }
+
+  const cycle = sub?.billingCycle || 'monthly'
+  const daysInCycle = cycleDays(cycle) // 30 dias padrão
+  const baseAmount = Number(sub?.price || 0)
+
+  // Data base de vencimento
+  let due = normalizeDate(sub?.nextDueDate) || normalizeDate(sub?.trialEnd)
+  if (!due) {
+    const now = new Date()
+    now.setHours(0, 0, 0, 0)
+    due = now
+  }
+
+  const dueOnly = new Date(due)
+  dueOnly.setHours(0, 0, 0, 0)
+
+  const key1 = dueKeyFromDate(dueOnly)
+  const id1 = key1 ? `${ownerId}_${key1}` : ''
+  if (!id1) return { generated: 0 }
+
+  let generated = 0
+  const ref1 = doc(colRef, id1)
+  const snap1 = await getDoc(ref1)
+
+  if (!snap1.exists()) {
+    const seq = await nextSequentialNumber(ownerId)
+    const payload = {
+      ownerId,
+      amount: baseAmount,
+      status: 'pending',
+      dueDate: dueOnly,
+      dueKey: key1,
+      paymentMethod: '',
+      clientRef: ownerId,
+      description: sub?.planName || 'Assinatura Sistemix',
+      number: seq,
+      orderNsu: String(seq),
+      paymentStatus: 'pending',
+      paymentUrl: '',
+      issuedAt: serverTimestamp(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      history: [
+        { type: 'created', at: new Date().toISOString(), by: 'auto-system' }
+      ],
+    }
+    await setDoc(ref1, payload)
+    generated++
+  }
+
+  // Garantir a fatura do próximo ciclo de 30 dias
+  const nextDate = new Date(dueOnly)
+  nextDate.setDate(nextDate.getDate() + daysInCycle)
+  const key2 = dueKeyFromDate(nextDate)
+  const id2 = key2 ? `${ownerId}_${key2}` : ''
+
+  if (id2) {
+    const ref2 = doc(colRef, id2)
+    const snap2 = await getDoc(ref2)
+    if (!snap2.exists()) {
+      const seq2 = await nextSequentialNumber(ownerId)
+      const payload2 = {
+        ownerId,
+        amount: baseAmount,
+        status: 'pending',
+        dueDate: nextDate,
+        dueKey: key2,
+        paymentMethod: '',
+        clientRef: ownerId,
+        description: sub?.planName || 'Assinatura Sistemix',
+        number: seq2,
+        orderNsu: String(seq2),
+        paymentStatus: 'pending',
+        paymentUrl: '',
+        issuedAt: serverTimestamp(),
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        history: [
+          { type: 'created', at: new Date().toISOString(), by: 'auto-cycle-30d' }
+        ],
+      }
+      await setDoc(ref2, payload2)
+      generated++
+    }
+  }
+
+  return { generated }
 }
 
 export async function requestInfinitePayCheckout(invoiceId) {

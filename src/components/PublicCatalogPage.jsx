@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react'
+import React, { useEffect, useMemo, useState, useRef, useCallback } from 'react'
 import { listenCatalogProducts } from '../services/products'
 import { listenCategories } from '../services/categories'
 import { listenStore } from '../services/stores'
@@ -304,19 +304,25 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
     return () => window.removeEventListener('popstate', syncFromUrl)
   }, [productsWithCategory])
 
+  // Validação estrita de produto ativo e disponível para o catálogo
+  const isProductAvailable = useCallback((p) => {
+    if (!p) return false
+    if (p.showInCatalog !== true) return false
+    if (p.active === false || p.status === 'inactive' || p.disabled === true) return false
+    if (outOfStockSetting === 'hide' && Number(p.stock || 0) <= 0) return false
+    return true
+  }, [outOfStockSetting])
+
   const categories = useMemo(() => {
     const cats = new Set(
       productsWithCategory
-        .filter(p => (p.active !== false) && p.showInCatalog === true)
+        .filter(isProductAvailable)
         .map(p => p.categoryName)
         .filter(Boolean)
     )
     const list = ['Todos', ...Array.from(cats).sort()]
-    if (areCategoriesLoading && list.length <= 1) {
-      return list
-    }
     return list
-  }, [productsWithCategory, areCategoriesLoading])
+  }, [productsWithCategory, isProductAvailable])
 
   // Categorias filtradas pela busca (ignora acentos e maiúsculas). "Todos" fica sempre visível.
   const visibleCategories = useMemo(() => {
@@ -326,27 +332,23 @@ export default function PublicCatalogPage({ storeId, store, loading }) {
     return categories.filter(cat => cat === 'Todos' || normalize(cat).includes(q))
   }, [categories, categoryQuery])
 
-  // Contagem por categoria
+  // Contagem por categoria (apenas produtos disponíveis e ativos)
   const categoryCounts = useMemo(() => {
     const counts = {}
-    const visible = productsWithCategory.filter(p => (p.active !== false) && p.showInCatalog === true)
+    const visible = productsWithCategory.filter(isProductAvailable)
     counts['Todos'] = visible.length
     visible.forEach(p => {
       counts[p.categoryName] = (counts[p.categoryName] || 0) + 1
     })
     return counts
-  }, [productsWithCategory])
+  }, [productsWithCategory, isProductAvailable])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    let list = productsWithCategory.filter(p => (p.active !== false) && p.showInCatalog === true)
+    let list = productsWithCategory.filter(isProductAvailable)
 
     if (selectedCategory !== 'Todos') {
       list = list.filter(p => p.categoryName === selectedCategory)
-    }
-
-    if (outOfStockSetting === 'hide') {
-      list = list.filter(p => Number(p.stock || 0) > 0)
     }
 
     if (q) {

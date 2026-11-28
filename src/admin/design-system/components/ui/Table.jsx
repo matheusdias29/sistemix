@@ -1,3 +1,4 @@
+import React from 'react';
 import { cn } from '../../utils';
 
 /** Scrollable table surface with border + rounded corners. */

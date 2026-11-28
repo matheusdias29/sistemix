@@ -15,7 +15,5 @@ export { default as Skeleton } from './components/ui/Skeleton';
 export { default as Avatar } from './components/ui/Avatar';
 export { default as Separator } from './components/ui/Separator';
 
-export { default as AdminShell } from './components/layout/AdminShell';
-export { default as AdminSidebar } from './components/layout/AdminSidebar';
 export { default as PageHeader } from './components/layout/PageHeader';
 export { default as Breadcrumbs } from './components/layout/Breadcrumbs';

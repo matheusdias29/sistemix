@@ -74,3 +74,2214 @@ Browserslist: browsers data (caniuse-lite) is 14 months old. Please run:
       at async loadAndTransform (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:51977:27)
       at async viteTransformMiddleware (file:///C:/Users/MT%20UNLOCKER/Desktop/sistemix/node_modules/vite/dist/node/chunks/dep-D_zLpgQd.js:62105:24)
 [2m16:20:34[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/layout/PageHeader.jsx[22m
+[2m16:31:18[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/layout/AdminShell.jsx[22m
+[2m19:32:22[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m20:20:56[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m20:32:14[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m20:32:24[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m21:58:10[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m21:58:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m21:58:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m21:58:35[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m21:59:04[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m21:59:32[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m21:59:51[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/layout/AdminSidebar.jsx[22m
+[2m21:59:51[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/layout/AdminShell.jsx[22m
+[2m21:59:58[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/index.js[22m
+[2m23:15:18[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m23:15:18[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"
+[2m23:15:18[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:18[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:23[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:30[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m23:15:31[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"
+[2m23:15:31[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:248:10: ERROR: Unexpected closing "main" tag does not match opening "div" tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression
+[2m23:15:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:248:10: ERROR: Unexpected closing "main" tag does not match opening "div" tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:248:10
+[33m  
+  [33mUnexpected closing "main" tag does not match opening "div" tag[33m
+  246|              </div>
+  247|            </div>
+  248|          </main>
+     |            ^
+  249|        </div>
+  250|  
+  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </main>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:248:10: ERROR: Unexpected closing "main" tag does not match opening "div" tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:248:10
+[33m  
+  [33mUnexpected closing "main" tag does not match opening "div" tag[33m
+  246|              </div>
+  247|            </div>
+  248|          </main>
+     |            ^
+  249|        </div>
+  250|  
+  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </main>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:248:10: ERROR: Unexpected closing "main" tag does not match opening "div" tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:248:10
+[33m  
+  [33mUnexpected closing "main" tag does not match opening "div" tag[33m
+  246|              </div>
+  247|            </div>
+  248|          </main>
+     |            ^
+  249|        </div>
+  250|  
+  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </main>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:34[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m23:15:35[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"
+[2m23:15:35[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression
+[2m23:15:35[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:35[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:249:12
+[33m  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </div>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:35[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:35[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:249:12
+[33m  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </div>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:35[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx:171:0: ERROR: Unexpected "}"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/AdminLayout.jsx[39m:171:0
+[33m  
+  [33mUnexpected "}"[33m
+  169|    )
+  170|  }
+  171|  }
+     |  ^
+  172|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:35[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:249:12
+[33m  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </div>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:55[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m23:15:56[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression
+[2m23:15:56[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:249:12
+[33m  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </div>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:56[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:249:12
+[33m  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </div>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:15:56[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx:249:12: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminDashboard.jsx[39m:249:12
+[33m  
+  [33mUnterminated regular expression[33m
+  247|            </div>
+  248|          </div>
+  249|        </div>
+     |              ^
+  250|  
+  251|        {/* Modal de status */}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m23:16:14[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m23:25:02[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageStores.jsx[22m
+[2m23:25:45[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/CreateStoreModal.jsx[22m
+[2m23:37:27[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m23:37:50[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/CreateUserModal.jsx[22m
+[2m23:41:58[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m23:54:21[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Button.jsx[22m
+[2m23:54:26[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Card.jsx[22m
+[2m23:54:31[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Skeleton.jsx[22m
+[2m23:54:37[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Alert.jsx[22m
+[2m23:54:58[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Avatar.jsx[22m
+[2m23:55:11[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Badge.jsx[22m
+[2m23:55:21[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/EmptyState.jsx[22m
+[2m23:55:30[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Modal.jsx[22m
+[2m23:55:39[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Separator.jsx[22m
+[2m23:55:48[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/StatCard.jsx[22m
+[2m23:55:57[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/design-system/components/ui/Table.jsx[22m
+[2m23:56:31[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/AdminApp.jsx[22m
+[2m23:57:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m00:04:00[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m00:04:11[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m00:11:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m00:11:30[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/paymentSettings.js[22m
+[2m00:11:52[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPayments.jsx[22m
+[2m00:12:16[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/POSPage.jsx[22m
+[2m00:12:35[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/SaleDetailModal.jsx[22m
+[2m00:12:46[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/SaleDetailModal.jsx[22m
+[2m00:23:08[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/FiscalSettingsPage.jsx[22m
+[2m00:23:25[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/FiscalSettingsPage.jsx[22m
+[2m00:23:44[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/FiscalSettingsPage.jsx[22m
+[2m00:23:50[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/FiscalSettingsPage.jsx[22m
+[2m00:26:04[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/products.js[22m
+[2m00:26:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/PublicCatalogPage.jsx[22m
+[2m00:26:32[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/PublicCatalogPage.jsx[22m
+[2m00:28:49[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m00:30:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m00:30:34[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m00:32:36[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/chat.js[22m
+[2m00:32:51[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ChatWidget.jsx[22m
+[2m00:33:00[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/ChatWidget.jsx[22m
+[2m00:33:14[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/Header.jsx[22m
+[2m00:37:20[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m00:37:45[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m00:38:09[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageStores.jsx[22m
+[2m00:38:30[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageStores.jsx[22m
+[2m00:39:32[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/subscriptions.js[22m
+[2m00:39:42[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/invoices.js[22m
+[2m00:39:56[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/invoices.js[22m
+[2m00:41:36[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m00:41:48[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m00:42:02[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m00:42:35[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m00:42:58[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m00:43:22[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m00:43:37[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/SubscriptionPage.jsx[22m
+[2m00:43:50[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/components/SubscriptionPage.jsx[22m
+[2m09:43:59[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/CreateStoreModal.jsx[22m
+[2m09:44:12[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/CreateStoreModal.jsx[22m
+[2m09:44:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/CreateUserModal.jsx[22m
+[2m09:44:36[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminDashboard.jsx[22m
+[2m09:59:23[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPlans.jsx[22m
+[2m09:59:51[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPlans.jsx[22m
+[2m10:00:09[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPlans.jsx[22m
+[2m10:00:15[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPlans.jsx[22m
+[2m10:04:34[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/subscriptions.js[22m
+[2m10:04:46[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/users.js[22m
+[2m10:05:10[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPlans.jsx[22m
+[2m10:05:31[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPlans.jsx[22m
+[2m10:05:42[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminPlans.jsx[22m
+[2m10:34:46[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/subscriptions.js[22m
+[2m10:34:55[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/subscriptions.js[22m
+[2m10:35:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/users.js[22m
+[2m10:35:42[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/users.js[22m
+[2m10:36:09[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/CreateUserModal.jsx[22m
+[2m10:36:24[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/CreateUserModal.jsx[22m
+[2m10:37:42[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:38:03[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:38:25[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:39:09[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:39:27[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:41:37[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:41:54[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:42:36[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:42:57[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m10:43:52[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m10:44:26[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m10:45:26[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminStoreSettings.jsx[22m
+[2m10:46:28[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageStores.jsx[22m
+[2m10:46:46[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageStores.jsx[22m
+[2m10:49:50[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m10:49:51[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/App.jsx:178:4: ERROR: Expected ";" but found "store"
+[2m10:49:51[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/App.jsx:178:4: ERROR: Expected ";" but found "store"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/App.jsx[39m:178:4
+[33m  
+  [33mExpected ";" but found "store"[33m
+  176|      store?.isentoMensalidade ||
+  177|      store?.isento
+  178|    ) store?.exemptMonthly || user?.isentoMensalidade || billingInfo.isExempt)
+     |      ^
+  179|    const isOverdue = !isExempt && !!(store && user && (billingInfo.isBlocked || billingStatus === 'bloqueado' || billingStatus === 'em_atraso' || user.status === 'em_atraso'))
+  180|    const isInTolerance = !isExempt && !isOverdue && !!(store && user && (billingInfo.inTolerance || billingStatus === 'em_tolerancia'))
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m10:49:51[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/App.jsx:178:4: ERROR: Expected ";" but found "store"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/App.jsx[39m:178:4
+[33m  
+  [33mExpected ";" but found "store"[33m
+  176|      store?.isentoMensalidade ||
+  177|      store?.isento
+  178|    ) store?.exemptMonthly || user?.isentoMensalidade || billingInfo.isExempt)
+     |      ^
+  179|    const isOverdue = !isExempt && !!(store && user && (billingInfo.isBlocked || billingStatus === 'bloqueado' || billingStatus === 'em_atraso' || user.status === 'em_atraso'))
+  180|    const isInTolerance = !isExempt && !isOverdue && !!(store && user && (billingInfo.inTolerance || billingStatus === 'em_tolerancia'))
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m10:49:51[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/App.jsx:178:4: ERROR: Expected ";" but found "store"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/App.jsx[39m:178:4
+[33m  
+  [33mExpected ";" but found "store"[33m
+  176|      store?.isentoMensalidade ||
+  177|      store?.isento
+  178|    ) store?.exemptMonthly || user?.isentoMensalidade || billingInfo.isExempt)
+     |      ^
+  179|    const isOverdue = !isExempt && !!(store && user && (billingInfo.isBlocked || billingStatus === 'bloqueado' || billingStatus === 'em_atraso' || user.status === 'em_atraso'))
+  180|    const isInTolerance = !isExempt && !isOverdue && !!(store && user && (billingInfo.inTolerance || billingStatus === 'em_tolerancia'))
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m10:52:56[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/App.jsx[22m
+[2m11:03:57[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/invoices.js[22m
+[2m11:04:15[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/invoices.js[22m
+[2m11:19:00[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/invoices.js[22m
+[2m11:19:08[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/AdminApp.jsx[22m
+[2m11:19:09[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"
+[2m11:19:09[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:09[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/AdminApp.jsx[22m
+[2m11:19:18[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"
+[2m11:19:18[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:18[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:18[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:29[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/AdminLayout.jsx[22m
+[2m11:19:30[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"
+[2m11:19:30[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:30[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:43[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminInvoices.jsx[22m
+[2m11:19:44[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"
+[2m11:19:44[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:44[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:19:44[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={modalMode === 'view' ? undefined : () => setModalOpen(false)}>
+  514|        {modalMode === 'view' && null}
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:20:19[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminInvoices.jsx[22m
+[2m11:20:19[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"
+[2m11:20:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div
+  514|        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center"
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:20:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:512:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:512:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  510|      </div>
+  511|  
+  512|      {/* Modal */}
+     |      ^
+  513|      <div
+  514|        className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center"
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:21:11[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminInvoices.jsx[22m
+[2m11:21:12[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:652:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+[2m11:21:12[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:652:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:652:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  650|          </div>
+  651|        </div>
+  652|      </div>
+     |        ^
+  653|    )
+  654|  }
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:21:12[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:652:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:652:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  650|          </div>
+  651|        </div>
+  652|      </div>
+     |        ^
+  653|    )
+  654|  }
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:21:27[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminInvoices.jsx[22m
+[2m11:21:28[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:652:8: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:653:7: ERROR: Unterminated regular expression
+[2m11:21:28[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:652:8: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:653:7: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:652:8
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  650|          </div>
+  651|        </div>
+  652|        </div>
+     |          ^
+  653|      </>
+  654|    )
+  
+  [33mUnterminated regular expression[33m
+  651|        </div>
+  652|        </div>
+  653|      </>
+     |         ^
+  654|    )
+  655|  }
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:21:28[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:652:8: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx:653:7: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/AdminInvoices.jsx[39m:652:8
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  650|          </div>
+  651|        </div>
+  652|        </div>
+     |          ^
+  653|      </>
+  654|    )
+  
+  [33mUnterminated regular expression[33m
+  651|        </div>
+  652|        </div>
+  653|      </>
+     |         ^
+  654|    )
+  655|  }
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:24:08[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminInvoices.jsx[22m
+[2m11:25:08[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminInvoices.jsx[22m
+[2m11:30:52[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/AdminInvoices.jsx[22m
+[2m11:48:40[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/services/invoices.js[22m
+[2m11:50:01[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:50:24[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:50:57[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:50:58[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:901:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:904:0: ERROR: Unexpected end of file before a closing "div" tag
+[2m11:50:58[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:901:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:904:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:901:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  899|          </div>
+  900|        )}
+  901|      </div>
+     |        ^
+  902|    )
+  903|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  902|    )
+  903|  }
+  904|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:50:58[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:901:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:904:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:901:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  899|          </div>
+  900|        )}
+  901|      </div>
+     |        ^
+  902|    )
+  903|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  902|    )
+  903|  }
+  904|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:14[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:51:15[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:902:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:905:0: ERROR: Unexpected end of file before a closing "div" tag
+[2m11:51:15[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:902:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:905:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:902:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  900|        )}
+  901|        )}
+  902|      </div>
+     |        ^
+  903|    )
+  904|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  903|    )
+  904|  }
+  905|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:15[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:902:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:905:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:902:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  900|        )}
+  901|        )}
+  902|      </div>
+     |        ^
+  903|    )
+  904|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  903|    )
+  904|  }
+  905|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:15[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:902:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:905:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:902:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  900|        )}
+  901|        )}
+  902|      </div>
+     |        ^
+  903|    )
+  904|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  903|    )
+  904|  }
+  905|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:32[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:51:33[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:901:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:904:0: ERROR: Unexpected end of file before a closing "div" tag
+[2m11:51:33[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:901:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:904:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:901:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  899|          </div>
+  900|        )}
+  901|      </div>
+     |        ^
+  902|    )
+  903|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  902|    )
+  903|  }
+  904|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:33[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:901:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:904:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:901:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  899|          </div>
+  900|        )}
+  901|      </div>
+     |        ^
+  902|    )
+  903|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  902|    )
+  903|  }
+  904|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:33[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:901:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:904:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:901:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  899|          </div>
+  900|        )}
+  901|      </div>
+     |        ^
+  902|    )
+  903|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  902|    )
+  903|  }
+  904|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:53[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:51:54[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:914:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:917:0: ERROR: Unexpected end of file before a closing "div" tag
+[2m11:51:54[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:914:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:917:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:914:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  912|          </div>
+  913|        )}
+  914|      </div>
+     |        ^
+  915|    )
+  916|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  915|    )
+  916|  }
+  917|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:51:54[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:914:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:917:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:914:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  912|          </div>
+  913|        )}
+  914|      </div>
+     |        ^
+  915|    )
+  916|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  915|    )
+  916|  }
+  917|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:52:02[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:52:02[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:915:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:918:0: ERROR: Unexpected end of file before a closing "div" tag
+[2m11:52:02[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:915:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:918:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:915:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  913|          </div>
+  914|        )}
+  915|      </div>
+     |        ^
+  916|    )
+  917|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  916|    )
+  917|  }
+  918|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:52:02[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:915:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:918:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:915:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  913|          </div>
+  914|        )}
+  915|      </div>
+     |        ^
+  916|    )
+  917|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  916|    )
+  917|  }
+  918|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:52:30[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:52:31[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:926:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:929:0: ERROR: Unexpected end of file before a closing "div" tag
+[2m11:52:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:926:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:929:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:926:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  924|          </div>
+  925|        )}
+  926|      </div>
+     |        ^
+  927|    )
+  928|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  927|    )
+  928|  }
+  929|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:52:31[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 2 errors:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:926:6: ERROR: Unexpected closing "div" tag does not match opening fragment tag
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:929:0: ERROR: Unexpected end of file before a closing "div" tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:926:6
+[33m  
+  [33mUnexpected closing "div" tag does not match opening fragment tag[33m
+  924|          </div>
+  925|        )}
+  926|      </div>
+     |        ^
+  927|    )
+  928|  }
+  
+  [33mUnexpected end of file before a closing "div" tag[33m
+  927|    )
+  928|  }
+  929|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:53:21[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:53:22[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:11: ERROR: Unterminated regular expression
+[2m11:53:22[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:11: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:864:11
+[33m  
+  [33mUnterminated regular expression[33m
+  862|            </div>
+  863|          </div>
+  864|          </>
+     |             ^
+  865|        )}
+  866|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:53:22[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:11: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:864:11
+[33m  
+  [33mUnterminated regular expression[33m
+  862|            </div>
+  863|          </div>
+  864|          </>
+     |             ^
+  865|        )}
+  866|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:54:09[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:54:09[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:11: ERROR: Unterminated regular expression
+[2m11:54:09[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:11: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:864:11
+[33m  
+  [33mUnterminated regular expression[33m
+  862|            </div>
+  863|          </div>
+  864|          </>
+     |             ^
+  865|        )}
+  866|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:54:09[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:11: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:864:11
+[33m  
+  [33mUnterminated regular expression[33m
+  862|            </div>
+  863|          </div>
+  864|          </>
+     |             ^
+  865|        )}
+  866|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:54:15[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:54:16[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:14: ERROR: Unterminated regular expression
+[2m11:54:16[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:14: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:864:14
+[33m  
+  [33mUnterminated regular expression[33m
+  862|            </div>
+  863|          </div>
+  864|          </div>
+     |                ^
+  865|        )}
+  866|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:54:16[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:864:14: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:864:14
+[33m  
+  [33mUnterminated regular expression[33m
+  862|            </div>
+  863|          </div>
+  864|          </div>
+     |                ^
+  865|        )}
+  866|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:55:18[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:55:19[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:856:14: ERROR: Unterminated regular expression
+[2m11:55:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:856:14: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:856:14
+[33m  
+  [33mUnterminated regular expression[33m
+  854|            </div>
+  855|          </div>
+  856|          </div>
+     |                ^
+  857|        )}
+  858|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:55:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:856:14: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:856:14
+[33m  
+  [33mUnterminated regular expression[33m
+  854|            </div>
+  855|          </div>
+  856|          </div>
+     |                ^
+  857|        )}
+  858|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:56:07[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:56:08[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:857:14: ERROR: Unterminated regular expression
+[2m11:56:08[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:857:14: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:857:14
+[33m  
+  [33mUnterminated regular expression[33m
+  855|            </div>
+  856|          </div>
+  857|          </div>
+     |                ^
+  858|        )}
+  859|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:56:08[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx:857:14: ERROR: Unterminated regular expression[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/pages/ManageUsers.jsx[39m:857:14
+[33m  
+  [33mUnterminated regular expression[33m
+  855|            </div>
+  856|          </div>
+  857|          </div>
+     |                ^
+  858|        )}
+  859|  
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m11:58:40[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m11:58:48[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m12:04:54[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/UserInvoices.jsx[22m
+[2m12:04:55[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"
+[2m12:04:55[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:04:56[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:05:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m12:05:18[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"
+[2m12:05:18[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:05:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:07[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m12:06:08[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"
+[2m12:06:08[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:08[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:17[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m12:06:18[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"
+[2m12:06:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:19[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:48[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m12:06:48[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"
+[2m12:06:48[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:48[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:58[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m12:06:59[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"
+[2m12:06:59[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:06:59[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:07:33[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/pages/ManageUsers.jsx[22m
+[2m12:07:34[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"
+[2m12:07:34[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:07:35[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:502:4: ERROR: Expected ")" but found "{"[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:502:4
+[33m  
+  [33mExpected ")" but found "{"[33m
+  500|      </div>
+  501|  
+  502|      {/* Modal de fatura (criar / editar / visualizar / automática 30 dias) */}
+     |      ^
+  503|      {modalOpen && (
+  504|        <div className="fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm flex items-center justify-center" onClick={() => setModalOpen(false)}>
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:08:25[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/UserInvoices.jsx[22m
+[2m12:08:26[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:653:0: ERROR: Unexpected end of file before a closing fragment tag
+[2m12:08:26[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:653:0: ERROR: Unexpected end of file before a closing fragment tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:653:0
+[33m  
+  [33mUnexpected end of file before a closing fragment tag[33m
+  651|    )
+  652|  }
+  653|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:08:26[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:653:0: ERROR: Unexpected end of file before a closing fragment tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:653:0
+[33m  
+  [33mUnexpected end of file before a closing fragment tag[33m
+  651|    )
+  652|  }
+  653|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:08:43[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/UserInvoices.jsx[22m
+[2m12:08:44[22m [31m[1m[vite][22m[39m Pre-transform error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:653:0: ERROR: Unexpected end of file before a closing fragment tag
+[2m12:08:44[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:653:0: ERROR: Unexpected end of file before a closing fragment tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:653:0
+[33m  
+  [33mUnexpected end of file before a closing fragment tag[33m
+  651|    )
+  652|  }
+  653|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:08:44[22m [31m[1m[vite][22m[39m [31mInternal server error: Transform failed with 1 error:
+C:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx:653:0: ERROR: Unexpected end of file before a closing fragment tag[39m
+  Plugin: [35mvite:esbuild[39m
+  File: [36mC:/Users/MT UNLOCKER/Desktop/sistemix/src/admin/components/UserInvoices.jsx[39m:653:0
+[33m  
+  [33mUnexpected end of file before a closing fragment tag[33m
+  651|    )
+  652|  }
+  653|  
+     |  ^
+  [39m
+      at failureErrorWithLog (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:1472:15)
+      at C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:755:50
+      at responseCallbacks.<computed> (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:622:9)
+      at handleIncomingPacket (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:677:12)
+      at Socket.readFromStdout (C:\Users\MT UNLOCKER\Desktop\sistemix\node_modules\esbuild\lib\main.js:600:7)
+      at Socket.emit (node:events:508:28)
+      at addChunk (node:internal/streams/readable:559:12)
+      at readableAddChunkPushByteMode (node:internal/streams/readable:510:3)
+      at Readable.push (node:internal/streams/readable:390:5)
+      at Pipe.onStreamRead (node:internal/stream_base_commons:189:23)
+[2m12:09:11[22m [36m[1m[vite][22m[39m [32mpage reload [39m[2msrc/admin/components/UserInvoices.jsx[22m

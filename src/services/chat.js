@@ -55,14 +55,16 @@ export function listenChatMessages(currentUserId, otherUserId, callback) {
 
 // Marcar chat como lido para um usuário específico
 export async function markChatAsRead(currentUserId, otherUserId) {
+    if (!currentUserId || !otherUserId) return
     const chatId = getChatId(currentUserId, otherUserId)
     const chatRef = doc(db, 'chats', chatId)
-    
-    await updateDoc(chatRef, {
-        [`unreadCounts.${currentUserId}`]: 0
-    }).catch(err => {
-        // Se o doc não existir, ignorar
-        console.log('Erro ao marcar como lido (pode ser chat novo):', err)
+
+    await setDoc(chatRef, {
+        unreadCounts: {
+            [currentUserId]: 0
+        }
+    }, { merge: true }).catch(err => {
+        console.log('Erro ao marcar como lido:', err)
     })
 }
 

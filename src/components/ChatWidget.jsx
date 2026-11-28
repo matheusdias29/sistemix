@@ -181,15 +181,16 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
 
   // Mark as read when viewing a user or when new messages arrive for the viewed user
   useEffect(() => {
-    if (selectedUser && isOpen) {
-        const chatId = getChatId(myUid, selectedUser.id)
-        const chat = userChats.find(c => c.id === chatId)
-        const unread = chat?.unreadCounts?.[myUid] || 0
-        if (unread > 0) {
-            markChatAsRead(myUid, selectedUser.id)
+    if (selectedUser && isOpen && myUid) {
+      markChatAsRead(myUid, selectedUser.id)
+      setUserChats(prev => prev.map(c => {
+        if (c.id === getChatId(myUid, selectedUser.id)) {
+          return { ...c, unreadCounts: { ...c.unreadCounts, [myUid]: 0 } }
         }
+        return c
+      }))
     }
-  }, [selectedUser, userChats, myUid, isOpen])
+  }, [selectedUser, isOpen, myUid])
 
   // Listen to messages when a user is selected
   useEffect(() => {
@@ -200,12 +201,15 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
 
     const unsub = listenChatMessages(myUid, selectedUser.id, (msgs) => {
       setMessages(msgs)
+      if (isOpen && myUid) {
+        markChatAsRead(myUid, selectedUser.id)
+      }
       // Scroll to bottom
       setTimeout(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 100)
     })
 
     return () => unsub()
-  }, [selectedUser, myUid])
+  }, [selectedUser, myUid, isOpen])
 
   const handleSend = async (e) => {
     e.preventDefault()
@@ -397,7 +401,18 @@ export default function ChatWidget({ user, open, onOpenChange, hideLauncher = fa
                   return (
                   <div 
                     key={u.id}
-                    onClick={() => setSelectedUser(u)}
+                    onClick={() => {
+                      setSelectedUser(u)
+                      if (myUid && u?.id) {
+                        markChatAsRead(myUid, u.id)
+                        setUserChats(prev => prev.map(c => {
+                          if (c.id === getChatId(myUid, u.id)) {
+                            return { ...c, unreadCounts: { ...c.unreadCounts, [myUid]: 0 } }
+                          }
+                          return c
+                        }))
+                      }
+                    }}
                     className={clsx(
                       "p-3 cursor-pointer flex items-center gap-3 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors",
                       selectedUser?.id === u.id && "bg-white dark:bg-gray-800 border-l-4 border-green-500 shadow-sm"

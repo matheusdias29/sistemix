@@ -33,8 +33,9 @@ import CommissionsPage from './components/CommissionsPage'
 import MarketplacePage from './components/MarketplacePage'
 import { updateUserPresence, listenUser, updateUser } from './services/users'
 import SubscriptionPage from './components/SubscriptionPage'
-import { listenSubscription, computeStatusWithInvoices } from './services/subscriptions'
-import { listenInvoices } from './services/invoices'
+import { AlertTriangle } from 'lucide-react'
+import { listenSubscription, computeStatusWithInvoices, getSubscriptionBillingInfo } from './services/subscriptions'
+import { listenInvoices, ensureOwnerInvoices } from './services/invoices'
 import { isPageAllowed, getFirstAllowedPage } from './lib/permissions'
 
 const labels = {
@@ -158,13 +159,20 @@ export default function App(){
   const [billingStatus, setBillingStatus] = useState('ativo')
   const [overduePromptOpen, setOverduePromptOpen] = useState(false)
   const [overdueRedirected, setOverdueRedirected] = useState(false)
+  const [toleranceNoticeOpen, setToleranceNoticeOpen] = useState(false)
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [chatUnreadCount, setChatUnreadCount] = useState(0)
   const isOwner = user && !user.memberId
   const perms = user?.permissions || {}
 
-  const isOverdue = !!(store && user && (billingStatus === 'em_atraso' || user.status === 'em_atraso'))
+  const billingInfo = React.useMemo(() => {
+    return getSubscriptionBillingInfo(subscriptionState, ownerInvoices, store, user)
+  }, [subscriptionState, ownerInvoices, store, user])
+
+  const isExempt = !!billingInfo.isExempt
+  const isOverdue = !isExempt && !!(store && user && (billingInfo.isBlocked || billingStatus === 'bloqueado' || billingStatus === 'em_atraso' || user.status === 'em_atraso'))
+  const isInTolerance = !isExempt && !isOverdue && !!(store && user && (billingInfo.inTolerance || billingStatus === 'em_tolerancia'))
 
   // Sync Dark Mode with DOM and LocalStorage
   useEffect(() => {
@@ -331,24 +339,42 @@ export default function App(){
     }
   }, [user?.id, user?.memberId])
 
+  // Verificação e geração automática de faturas de 30 dias ao entrar na loja (Item 7)
   useEffect(() => {
-    const status = subscriptionState ? computeStatusWithInvoices(subscriptionState, ownerInvoices) : 'ativo'
+    if (!store?.id || !user) return
+    const ownerId = user?.memberId ? user?.ownerId : user?.id
+    if (!ownerId || isExempt) return
+    ensureOwnerInvoices(ownerId, subscriptionState, store).catch((e) => {
+      console.warn('Erro ao verificar faturas automáticas:', e)
+    })
+  }, [store?.id, user?.id, isExempt, subscriptionState])
+
+  useEffect(() => {
+    const status = isExempt ? 'ativo' : (subscriptionState ? computeStatusWithInvoices(subscriptionState, ownerInvoices, store) : 'ativo')
     setBillingStatus(status)
-    // Popup de fatura próxima do vencimento temporariamente desativado
-    // setInvoiceReminderOpen(status === 'em_atraso')
     setInvoiceReminderOpen(false)
     if (user) {
       const ownerId = user?.memberId ? user?.ownerId : user?.id
       if (ownerId) {
-        if (status === 'em_atraso' && user.status !== 'em_atraso') {
+        if ((status === 'bloqueado' || status === 'em_atraso') && user.status !== 'em_atraso') {
           updateUser(ownerId, { status: 'em_atraso', active: true }).catch(() => {})
         } else if (status === 'ativo' && user.status === 'em_atraso') {
           updateUser(ownerId, { status: 'ativo', active: true }).catch(() => {})
         }
       }
     }
-  }, [subscriptionState, ownerInvoices, user])
+  }, [subscriptionState, ownerInvoices, user, isExempt, store])
 
+  // Mostrar notificação de pagamento pendente sempre que entrar na loja e estiver no período de tolerância (Item 9)
+  useEffect(() => {
+    if (store && isInTolerance) {
+      setToleranceNoticeOpen(true)
+    } else {
+      setToleranceNoticeOpen(false)
+    }
+  }, [store?.id, isInTolerance])
+
+  // Bloqueio após passar o período de tolerância (Item 8)
   useEffect(() => {
     if (!store || !user) {
       setOverduePromptOpen(false)
@@ -606,6 +632,25 @@ export default function App(){
             ) : null}
           />
 
+          {/* Banner de Aviso de Tolerância */}
+          {isInTolerance && (
+            <div className="mt-3 mb-1 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3 text-amber-900 dark:text-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={16} className="text-amber-600 dark:text-amber-400 shrink-0" />
+                <span>
+                  <strong>Aviso de Pagamento:</strong> Sua fatura está pendente ({billingInfo.daysLeftInGrace > 0 ? `${billingInfo.daysLeftInGrace} dia(s) de tolerância restantes` : 'tolerância encerrando hoje'}). Regularize para evitar o bloqueio automático dos recursos da loja.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('assinatura')}
+                className="self-start sm:self-center px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shrink-0 transition-colors shadow-xs"
+              >
+                Pagar Fatura
+              </button>
+            </div>
+          )}
+
           <ErrorBoundary key={view}>
           {view === 'inicio' ? (
             <div className="mt-4 md:mt-6">
@@ -639,7 +684,7 @@ export default function App(){
           ) : view === 'configuracoes' ? (
             <div className="mt-4 md:mt-6"><SettingsPage user={user} store={store} onNavigate={onNavigate} onLogout={handleLogout} darkMode={darkMode} onToggleDark={()=>setDarkMode(v=>!v)} /></div>
           ) : view === 'assinatura' ? (
-            <div className="mt-4 md:mt-6"><SubscriptionPage user={user} onBack={isOverdue ? null : () => onNavigate('configuracoes')} /></div>
+            <div className="mt-4 md:mt-6"><SubscriptionPage user={user} store={store} onBack={isOverdue ? null : () => onNavigate('configuracoes')} /></div>
           ) : view === 'dadosEmpresa' ? (
             <div className="mt-4 md:mt-6"><CompanyPage storeId={store?.id} onBack={() => onNavigate('configuracoes')} /></div>
           ) : view === 'configuracoesFiscais' ? (
@@ -672,39 +717,108 @@ export default function App(){
           </ErrorBoundary>
         </div>
       </div>
-      {overduePromptOpen && (
-        <div className="fixed inset-0 z-[200] bg-black/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl overflow-hidden">
-            <div className="p-5 border-b">
-              <h3 className="text-lg font-bold text-gray-900">Assinatura em atraso</h3>
-              <p className="text-sm text-gray-600 mt-1">
-                Sua conta está com pagamento pendente. Para continuar usando o aplicativo, regularize a assinatura.
-              </p>
+      {/* Modal de Notificação: Período de Tolerância (Item 9) */}
+      {toleranceNoticeOpen && (
+        <div className="fixed inset-0 z-[190] bg-black/50 flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-2xl overflow-hidden border border-amber-200 dark:border-amber-900/50">
+            <div className="p-5 border-b border-amber-100 dark:border-amber-900/30 bg-amber-50 dark:bg-amber-950/30 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                <AlertTriangle size={22} />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Pagamento Pendente</h3>
+                <p className="text-xs text-amber-700 dark:text-amber-300 font-medium">
+                  Sua loja está no período de tolerância de pagamento
+                </p>
+              </div>
             </div>
-            <div className="p-5 space-y-3 text-sm text-gray-700">
-              <div className="rounded-xl bg-gray-50 border border-gray-100 p-4">
-                <div className="font-semibold text-gray-900">Acesso limitado</div>
-                <div className="text-gray-600 mt-1">
-                  Você pode acessar apenas a área de Assinatura para concluir o pagamento.
+            <div className="p-5 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+              <div className="rounded-xl bg-amber-50/60 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-800/40 p-4">
+                <div className="font-semibold text-gray-900 dark:text-white">
+                  {billingInfo.daysLeftInGrace > 0
+                    ? `Restam aproximadamente ${billingInfo.daysLeftInGrace} dia(s) de tolerância antes do bloqueio.`
+                    : 'O período de tolerância está no último dia!'}
+                </div>
+                <div className="text-xs text-gray-600 dark:text-gray-400 mt-1.5 leading-relaxed">
+                  Identificamos uma fatura de mensalidade com vencimento pendente. Seu acesso continua liberado temporariamente, mas para evitar o bloqueio automático dos recursos da loja ({store?.name}), realize o pagamento da fatura.
                 </div>
               </div>
-              <div className="flex items-center justify-between text-xs text-gray-500">
-                <span>Loja selecionada:</span>
-                <span className="font-semibold text-gray-700">{store?.name || '—'}</span>
+              {billingInfo.pendingInvoice && (
+                <div className="flex items-center justify-between text-xs py-2 px-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                  <span className="text-gray-500 dark:text-gray-400">Valor da Fatura:</span>
+                  <span className="font-bold text-gray-900 dark:text-white">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(billingInfo.pendingInvoice.amount || 0)}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="p-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-800 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setToleranceNoticeOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
+              >
+                Continuar na Loja
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setToleranceNoticeOpen(false)
+                  onNavigate('assinatura')
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-amber-600 hover:bg-amber-700 shadow-md shadow-amber-600/20 transition-all flex items-center gap-1.5"
+              >
+                <span>Pagar Fatura Agora</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Bloqueio por Tolerância Expirada (Item 8) */}
+      {overduePromptOpen && (
+        <div className="fixed inset-0 z-[200] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-gray-900 shadow-2xl overflow-hidden border border-red-200 dark:border-red-900/50">
+            <div className="p-5 border-b border-red-100 dark:border-red-900/30 bg-red-50 dark:bg-red-950/30 flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-red-500/20 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
+                <AlertTriangle size={22} />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">Loja Bloqueada por Atraso</h3>
+                <p className="text-xs text-red-700 dark:text-red-300 font-medium">
+                  O período de tolerância de pagamento expirou
+                </p>
               </div>
             </div>
-            <div className="p-4 border-t flex flex-col sm:flex-row gap-3 sm:justify-end">
+            <div className="p-5 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+              <div className="rounded-xl bg-red-50/60 dark:bg-red-950/20 border border-red-200/60 dark:border-red-800/40 p-4">
+                <div className="font-semibold text-gray-900 dark:text-white">Acesso temporariamente bloqueado</div>
+                <div className="text-xs text-gray-600 dark:text-gray-400 mt-1 leading-relaxed">
+                  O prazo limite de tolerância para quitação da sua fatura expirou. Para desbloquear a loja e voltar a realizar vendas e cadastros, realize o pagamento da sua fatura pendente.
+                </div>
+              </div>
+              <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+                <span>Loja bloqueada:</span>
+                <span className="font-semibold text-gray-700 dark:text-gray-200">{store?.name || '—'}</span>
+              </div>
+            </div>
+            <div className="p-4 bg-gray-50 dark:bg-gray-800/50 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row gap-3 sm:justify-end">
               <button
                 onClick={handleLogout}
-                className="px-4 py-2 rounded-xl border border-gray-200 hover:bg-gray-50 font-semibold text-gray-700"
+                className="px-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 font-semibold text-xs text-gray-700 dark:text-gray-300"
               >
                 Sair
               </button>
               <button
-                onClick={() => onNavigate('assinatura')}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 font-semibold text-white"
+                onClick={() => {
+                  setOverduePromptOpen(false)
+                  setOverdueRedirected(true)
+                  setView('assinatura')
+                  setViewParams({})
+                }}
+                className="px-5 py-2.5 rounded-xl font-bold text-xs text-white bg-red-600 hover:bg-red-700 shadow-lg shadow-red-600/20 transition-all"
               >
-                Ir para Assinatura
+                Ir para Pagamento da Assinatura
               </button>
             </div>
           </div>

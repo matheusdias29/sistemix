@@ -3,10 +3,12 @@ import { listenUsers, updateUser } from '../../services/users'
 import { listenAllStores, updateStore } from '../../services/stores'
 import { listenAllSubscriptions, updateSubscription } from '../../services/subscriptions'
 import { deleteInvoice, getInvoicesByOwner } from '../../services/invoices'
+import CreateStoreModal from '../components/CreateStoreModal'
+import CreateUserModal from '../components/CreateUserModal'
 import {
-  Users, Store, User, Clock, Ban, X, ChevronDown, ChevronRight, MoreVertical,
-  DollarSign, Activity, TrendingUp, AlertCircle, CheckCircle, Mail, Package,
-  LayoutDashboard, Menu, LogOut, Search, UserCheck
+  Users, Store, User, Clock, X, ChevronDown, ChevronRight, MoreVertical,
+  DollarSign, Activity, TrendingUp, AlertCircle, CheckCircle,
+  LayoutDashboard, Search, UserCheck, UserPlus
 } from 'lucide-react'
 
 const formatMoney = (v) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v || 0)
@@ -25,7 +27,7 @@ const toDateInputValue = (d) => {
   return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`
 }
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ onNavigate }) {
   const [users, setUsers] = useState([])
   const [stores, setStores] = useState([])
   const [loading, setLoading] = useState(true)
@@ -42,6 +44,8 @@ export default function AdminDashboard() {
   const [savingStoreDate, setSavingStoreDate] = useState({})
   const [expiryEdit, setExpiryEdit] = useState('')
   const [savingExpiry, setSavingExpiry] = useState(false)
+  const [createStoreOpen, setCreateStoreOpen] = useState(false)
+  const [createUserOpen, setCreateUserOpen] = useState(false)
 
   useEffect(() => {
     const unsubUsers = listenUsers((list) => { setUsers(list); setLoading(false) })
@@ -141,72 +145,18 @@ export default function AdminDashboard() {
   }
 
   const statCards = [
-    { label: 'Usuários totais', value: stats.totalUsers, icon: Users, color: 'from-blue-500 to-blue-600', sub: 'Contas cadastradas', trend: '+12%' },
-    { label: 'Ativos', value: stats.activeUsers, icon: UserCheck, color: 'from-green-500 to-green-600', sub: 'Sem restrições', trend: stats.growth + '% ativos' },
-    { label: 'Em teste', value: stats.trialUsers, icon: Clock, color: 'from-amber-400 to-amber-500', sub: 'Período de avaliação', trend: 'Acompanhar' },
-    { label: 'Lojas', value: stats.totalStores, icon: Store, color: 'from-indigo-500 to-indigo-600', sub: 'Lojas na plataforma', trend: stats.activeStores + ' ativas' },
-    { label: 'Receita mensal', value: formatMoney(stats.totalRevenue), icon: DollarSign, color: 'from-emerald-500 to-emerald-600', sub: 'Faturamento estimado', trend: '+8% mês' },
-    { label: 'Pagamentos', icon: Activity, color: 'from-rose-500 to-rose-600', sub: 'Gateway ativo', trend: 'Sem atrasos' },
+    { label: 'Usuários totais', value: stats.totalUsers, icon: Users, color: 'from-blue-500 to-blue-600', sub: 'Contas cadastradas', trend: '+12%', view: 'users' },
+    { label: 'Ativos', value: stats.activeUsers, icon: UserCheck, color: 'from-green-500 to-green-600', sub: 'Sem restrições', trend: stats.growth + '% ativos', view: 'users' },
+    { label: 'Em teste', value: stats.trialUsers, icon: Clock, color: 'from-amber-400 to-amber-500', sub: 'Período de avaliação', trend: 'Acompanhar', view: 'trials' },
+    { label: 'Lojas', value: stats.totalStores, icon: Store, color: 'from-indigo-500 to-indigo-600', sub: 'Lojas na plataforma', trend: stats.activeStores + ' ativas', view: 'stores' },
+    { label: 'Receita mensal', value: formatMoney(stats.totalRevenue), icon: DollarSign, color: 'from-emerald-500 to-emerald-600', sub: 'Faturamento estimado', trend: '+8% mês', view: 'payments' },
+    { label: 'Pagamentos', icon: Activity, color: 'from-rose-500 to-rose-600', sub: 'Gateway ativo', trend: 'Mercado Pago', view: 'payments' },
   ]
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100">
-      <div className="flex flex-col lg:flex-row h-screen overflow-hidden">
-        {/* Sidebar */}
-        <aside className="fixed lg:relative lg:w-64 bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-800 z-20 flex flex-col h-full shadow-lg lg:shadow-none">
-          <div className="flex items-center justify-between px-6 py-6 border-b border-gray-200 dark:border-gray-800">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 shrink-0 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 shadow-lg shadow-blue-900/30 flex items-center justify-center">
-                <LayoutDashboard size={20} className="text-white" />
-              </div>
-              <div>
-                <div className="text-sm font-bold tracking-tight text-gray-900 dark:text-white">Sistemix</div>
-                <div className="text-[10px] font-medium uppercase tracking-widest text-gray-400 dark:text-gray-500">Painel Admin</div>
-              </div>
-            </div>
-            <button type="button" aria-label="Fechar menu" className="lg:hidden p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors">
-              <X size={20} />
-            </button>
-          </div>
-
-          <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-            {[
-              { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Indicadores e faturamento' },
-              { id: 'stores', label: 'Lojas', icon: Store, description: 'Lojas cadastradas' },
-              { id: 'users', label: 'Usuários', icon: Users, description: 'Contas e acessos' },
-              { id: 'plans', label: 'Planos', icon: LayoutDashboard, description: 'Assinaturas e preços' },
-              { id: 'trials', label: 'Em teste', icon: Clock, description: 'Período de avaliação' },
-              { id: 'payments', label: 'Pagamentos', icon: DollarSign, description: 'Gateway e faturas' },
-              { id: 'notifications', label: 'Notificações', icon: Mail, description: 'Avisos às lojas' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`flex items-center gap-3 w-full px-4 py-3 rounded-xl text-left transition-all ${
-                  'bg-gray-100 text-blue-600 shadow-sm shadow-blue-900/20'
-                }`}
-              >
-                <item.icon size={18} className="text-blue-600" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-medium text-gray-900 dark:text-white">{item.label}</div>
-                  <div className="text-[10px] text-gray-400 dark:text-gray-500">{item.description}</div>
-                </div>
-              </button>
-            ))}
-          </nav>
-
-          <div className="p-4 border-t border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-gray-900/50">
-            <button type="button" className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors">
-              <LogOut size={18} className="text-red-600 dark:text-red-400" />
-              Sair
-            </button>
-          </div>
-        </aside>
-
-        {/* Conteúdo principal */}
-        <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-gray-950 p-6 lg:p-8">
-          {/* Header */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-8">
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
               <p className="text-gray-500 dark:text-gray-400 text-sm">Visão geral da plataforma Sistemix</p>
@@ -229,7 +179,12 @@ export default function AdminDashboard() {
           {/* Cards de estatísticas */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-8">
             {statCards.map((card, i) => (
-              <div key={card.label} className="rounded-2xl p-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md transition-shadow relative overflow-hidden group">
+              <button
+                key={card.label}
+                type="button"
+                onClick={() => card.view && onNavigate?.(card.view)}
+                className="rounded-2xl p-5 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 shadow-sm hover:shadow-md hover:border-blue-400 dark:hover:border-blue-600 transition-all relative overflow-hidden group text-left cursor-pointer"
+              >
                 <div className="absolute right-4 top-4 opacity-0 group-hover:opacity-100 transition-opacity">
                   <card.icon size={20} className={card.color === 'from-blue-500 to-blue-600' ? 'text-blue-400' : card.color === 'from-green-500 to-green-600' ? 'text-green-400' : card.color === 'from-amber-400 to-amber-500' ? 'text-amber-400' : card.color === 'from-indigo-500 to-indigo-600' ? 'text-indigo-400' : card.color === 'from-emerald-500 to-emerald-600' ? 'text-emerald-400' : card.color === 'from-rose-500 to-rose-600' ? 'text-rose-400' : 'text-gray-400'} />
                 </div>
@@ -244,7 +199,7 @@ export default function AdminDashboard() {
                     <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{card.trend}</span>
                   </div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
@@ -256,11 +211,21 @@ export default function AdminDashboard() {
                   <h2 className="text-lg font-bold text-gray-900 dark:text-white">Atividade recente</h2>
                   <p className="text-gray-500 dark:text-gray-400 text-sm">Últimos movimentos na plataforma</p>
                 </div>
-                <button type="button" className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:text-blue-500">Ver tudo</button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate?.('stores')}
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:text-blue-500 cursor-pointer"
+                >
+                  Ver tudo
+                </button>
               </div>
               <div className="space-y-3">
                 {recentActivity.map((item, i) => (
-                  <div key={i} className="flex items-center gap-4 p-3 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-transparent hover:border-gray-200 dark:hover:border-gray-800 transition-colors">
+                  <div
+                    key={i}
+                    onClick={() => onNavigate?.('stores')}
+                    className="flex items-center gap-4 p-3 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-transparent hover:border-gray-200 dark:hover:border-gray-800 transition-colors cursor-pointer"
+                  >
                     <div className="h-10 w-10 rounded-xl flex items-center justify-center bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400">
                       <item.icon size={18} />
                     </div>
@@ -282,25 +247,55 @@ export default function AdminDashboard() {
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3">
-                {[ { label: 'Cadastrar loja', icon: Store, action: 'Cadastre uma nova loja na plataforma' },
-                  { label: 'Convidar usuário', icon: UserPlusIcon, action: 'Adicione um novo usuário ao sistema' },
-                  { label: 'Ver planos', icon: LayoutDashboard, action: 'Gerencie planos e preços de assinatura' },
-                  { label: 'Pagamentos', icon: DollarSign, action: 'Acompanhe faturas e pagamentos pendentes' },
+                {[
+                  {
+                    label: 'Cadastrar loja',
+                    icon: Store,
+                    action: 'Cadastre uma nova loja na plataforma',
+                    onClick: () => setCreateStoreOpen(true),
+                  },
+                  {
+                    label: 'Cadastrar usuário',
+                    icon: UserPlus,
+                    action: 'Adicione um novo usuário ao sistema',
+                    onClick: () => setCreateUserOpen(true),
+                  },
+                  {
+                    label: 'Ver planos',
+                    icon: LayoutDashboard,
+                    action: 'Gerencie planos e preços de assinatura',
+                    onClick: () => onNavigate?.('plans'),
+                  },
+                  {
+                    label: 'Pagamentos & Cobrança',
+                    icon: DollarSign,
+                    action: 'Gateway Mercado Pago e mensalidades',
+                    onClick: () => onNavigate?.('payments'),
+                  },
+                  {
+                    label: 'Usuários em teste',
+                    icon: Clock,
+                    action: 'Acompanhar prazos e avaliações',
+                    onClick: () => onNavigate?.('trials'),
+                  },
                 ].map((a, i) => (
-                  <button key={a.label} type="button" className="flex items-center gap-3 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors text-left w-full">
-                    <a.icon size={18} className="text-gray-400" />
+                  <button
+                    key={a.label}
+                    type="button"
+                    onClick={a.onClick}
+                    className="flex items-center gap-3 px-4 py-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900 text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 hover:border-blue-400 dark:hover:border-blue-600 transition-all text-left w-full cursor-pointer group"
+                  >
+                    <a.icon size={18} className="text-blue-500 group-hover:scale-110 transition-transform" />
                     <div className="flex-1 min-w-0">
-                      <div className="text-sm font-medium">{a.label}</div>
+                      <div className="text-sm font-semibold">{a.label}</div>
                       <div className="text-[11px] text-gray-400 dark:text-gray-500">{a.action}</div>
                     </div>
-                    <ChevronRight size={14} className="text-gray-400" />
+                    <ChevronRight size={14} className="text-gray-400 group-hover:translate-x-1 transition-transform" />
                   </button>
                 ))}
               </div>
             </div>
           </div>
-        </main>
-      </div>
 
       {/* Modal de status */}
       {statusModalUser && (
@@ -391,6 +386,16 @@ export default function AdminDashboard() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Modal Criar Loja */}
+      {createStoreOpen && (
+        <CreateStoreModal open={createStoreOpen} onClose={() => setCreateStoreOpen(false)} />
+      )}
+
+      {/* Modal Criar Usuário */}
+      {createUserOpen && (
+        <CreateUserModal open={createUserOpen} onClose={() => setCreateUserOpen(false)} />
       )}
     </div>
   )

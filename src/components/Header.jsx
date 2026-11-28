@@ -11,17 +11,13 @@ export default function Header({user, userData, storeData, title, onUserClick, o
   const storeSwitcherRef = useRef(null)
 
   const storeId = storeData?.id
-  const userId = userData?.memberId || userData?.id || user?.memberId || user?.id || 'anon'
-  const storageKey = storeId ? `notif_read_${storeId}_${userId}` : null
+  const effectiveUserId = user?.uid || user?.id || userData?.id || userData?.memberId || 'anon'
+  const storageKey = storeId ? `notif_read_${storeId}_${effectiveUserId}` : `notif_read_global_${effectiveUserId}`
 
   const [notifications, setNotifications] = useState([])
   const [readIds, setReadIds] = useState([])
 
   useEffect(() => {
-    if (!storageKey) {
-      setReadIds([])
-      return
-    }
     try {
       const raw = localStorage.getItem(storageKey)
       const parsed = raw ? JSON.parse(raw) : []
@@ -42,6 +38,15 @@ export default function Header({user, userData, storeData, title, onUserClick, o
 
   const readSet = useMemo(() => new Set(readIds), [readIds])
   const unreadCount = useMemo(() => notifications.filter(n => !readSet.has(n.id)).length, [notifications, readSet])
+
+  // Ao abrir o painel de notificações, marcar todas as visíveis como lidas
+  useEffect(() => {
+    if (showNotifications && notifications.length > 0) {
+      const all = notifications.map(n => n.id).filter(Boolean)
+      const merged = Array.from(new Set([...readIds, ...all]))
+      persistReadIds(merged)
+    }
+  }, [showNotifications, notifications])
 
   useEffect(() => {
     function handleClickOutside(event) {
