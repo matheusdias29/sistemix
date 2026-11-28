@@ -1,7 +1,7 @@
 import { collection, onSnapshot, query, where } from 'firebase/firestore'
 import { db } from './firebase'
 import { getAllProducts } from '../services/products'
-import { getAllClients } from '../services/clients'
+import { getAllClients, getClientsPageCursor } from '../services/clients'
 
 const productsMap = new Map() // storeId -> array
 const clientsMap = new Map()  // storeId -> array
@@ -242,16 +242,24 @@ export async function warmUpStore(storeId){
   if (!storeId) return () => {}
   // Initial bulk fetch
   try {
-    const [allProds, allClients] = await Promise.all([
-      getAllProducts(storeId),
-      getAllClients(storeId)
+    const [allProds] = await Promise.all([
+      getAllProducts(storeId)
     ])
     const liteProds = allProds.map(doc => pickProductFields(doc))
-    const liteClients = allClients.map(doc => pickClientFields(doc))
     productsMap.set(storeId, liteProds)
-    clientsMap.set(storeId, liteClients)
     notify(productsMap, prodSubs, storeId)
-    notify(clientsMap, cliSubs, storeId)
+
+    // Clientes: carrega só a PRIMEIRA PÁGINA (50) no warm-up para não
+    // ler milhares de clientes de uma vez. O restante é buscado por cursor
+    // quando o usuário realmente precisa (ex: SelectClientModal já faz isso).
+    try {
+      const firstPage = await getClientsPageCursor(storeId, 50, null, true, 'nameLower', 'asc')
+      const liteClients = firstPage.clients.map(doc => pickClientFields(doc))
+      clientsMap.set(storeId, liteClients)
+      notify(clientsMap, cliSubs, storeId)
+    } catch (e) {
+      console.warn('Warm-up clients first page failed:', e?.message)
+    }
   } catch (e) {
     // Non-fatal
     console.warn('Warm-up failed:', e?.message)
