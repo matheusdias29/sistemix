@@ -190,7 +190,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   const [hasMore, setHasMore] = useState(true)
   const cursorRef = useRef(null)  // cursor do servidor (DocumentSnapshot) para paginação por cursor
   const [loading, setLoading] = useState(false)
-  const [totalResults, setTotalResults] = useState(0)
+  const [totalResults, setTotalResults] = useState(0)  // itens na página/resultados da pesquisa (cabeçalho da coluna)
+  const [totalClientes, setTotalClientes] = useState(0) // total geral de clientes ativos (caixinha acima, só muda ao add/remover)
   
   // Menu e Ações
   const [openMenuId, setOpenMenuId] = useState(null)
@@ -439,12 +440,12 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           const cacheEntry = { schemaVersion: CACHE_SCHEMA_VERSION, includesInactive: !!includeInactive, data: all2, savedAt, totalCount: totalCountServer }
           await storageSet(cacheKey(storeId, uid), cacheEntry)
           setCachedClients(all2)
-          setTotalResults(all2.length)
+          setTotalClientes(all2.length)
           setCacheLastUpdate(new Date(savedAt))
           console.log(`[Clientes] 2ª tentativa OK: ${all2.length} (includesInactive=${includeInactive}). Salvando cache schema=${CACHE_SCHEMA_VERSION}.`)
         } else {
           setCachedClients(all2.length > downloaded ? all2 : all)
-          setTotalResults((all2.length > downloaded ? all2.length : downloaded))
+          setTotalClientes(all2.length > downloaded ? all2.length : downloaded)
           setCacheLastUpdate(new Date(savedAt))
           console.warn(`[Clientes] Mesmo na 2ª tentativa ficou incompleto (${all2.length > downloaded ? all2.length : downloaded}). Mostrando em memória, SEM salvar em disco.`)
         }
@@ -502,7 +503,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       // Default: só ativos (economia). Se filtro pedir inativo/todos, o outro useEffect baixa.
       getTotalActiveClientsCount(storeId).then(count => {
         if (cancelled) return
-        if (!query.trim() && !cachedClients) setTotalResults(count)
+        if (!query.trim() && !cachedClients) setTotalClientes(count)
       }).catch(console.error)
 
       if (!cachedClients && !isCaching) {
@@ -514,7 +515,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           console.log(`[Clientes] Smart Cache memória OK (primeira página): ${clients.length} clientes, total=${total}, hasMore=${hasMore}.`)
           setCachedClients(clients)
           setClients(clients)
-          setTotalResults(total != null ? total : clients.length)
+          if (total != null) setTotalClientes(total)
+          setTotalResults(clients.length)
           cursorRef.current = null
           setHasMore(hasMore !== false)
           setPage(1)
@@ -1244,8 +1246,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Total de clientes</span>
         </div>
         <div className="text-right">
-          <div className="text-xl font-bold text-gray-900 dark:text-white">{totalResults}</div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">{filters?.status === 'inactive' ? 'inativos' : filters?.status === '' ? 'todos' : 'ativos'}</div>
+          <div className="text-xl font-bold text-gray-900 dark:text-white">{totalClientes}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">{filters?.status === 'inactive' ? 'total inativos' : filters?.status === '' ? 'todos os clientes' : 'clientes ativos'}</div>
         </div>
       </div>
 
@@ -1253,7 +1255,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
         {/* Cabeçalho (apenas desktop) */}
         <div className="hidden md:grid grid-cols-[1fr_6rem_5.5rem_3.5rem_1fr_12rem_6rem_2rem] gap-x-4 items-center px-4 py-3 text-sm text-gray-600 dark:text-gray-300 font-bold border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
-          <div>Clientes</div>
+          <div>Clientes ({totalResults})</div>
           <div>Código</div>
           <div className="text-center">Atualizado</div>
           <div className="text-center">Hora</div>
