@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { getClientsByPage, searchClientsByPage, getTotalClientsCount, getTotalActiveClientsCount, removeClient, getAllClients, getActiveClients, bulkSyncAllClientsToOwnerStores, listOtherStoresOfOwner, syncClientToTargetStore } from '../services/clients'
+import { getClientsByPage, searchClientsByPage, getTotalClientsCount, getTotalActiveClientsCount, removeClient, getAllClients, getActiveClients, getClientsPageCursor, bulkSyncAllClientsToOwnerStores, listOtherStoresOfOwner, syncClientToTargetStore } from '../services/clients'
 import { getClientOrderHistory } from '../services/orders'
 import NewClientModal from './NewClientModal'
 import ClientsFilterModal from './ClientsFilterModal'
@@ -187,6 +187,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   // Paginação
   const PAGE_SIZE = 50
   const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(true)
+  const cursorRef = useRef(null)  // cursor do servidor (DocumentSnapshot) para paginação por cursor
   const [loading, setLoading] = useState(false)
   const [totalResults, setTotalResults] = useState(0)
   
@@ -506,12 +508,16 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       if (!cachedClients && !isCaching) {
         setIsCaching(true)
         setCacheIncludesInactive(false)
-        console.log('[Clientes] Smart Cache (memória) iniciando SÓ ATIVOS...')
-        getActiveClients(storeId).then(all => {
+        console.log('[Clientes] Smart Cache (memória) iniciando SÓ PRIMEIRA PÁGINA (economia de reads)...')
+        getClientsPageCursor(storeId, PAGE_SIZE, null, true, 'nameLower', 'asc').then(({ clients, total, hasMore }) => {
           if (cancelled) return
-          console.log(`[Clientes] Smart Cache memória OK (SÓ ATIVOS): ${all.length} clientes.`)
-          setCachedClients(all)
-          setTotalResults(all.length)
+          console.log(`[Clientes] Smart Cache memória OK (primeira página): ${clients.length} clientes, total=${total}, hasMore=${hasMore}.`)
+          setCachedClients(clients)
+          setClients(clients)
+          setTotalResults(total != null ? total : clients.length)
+          cursorRef.current = null
+          setHasMore(hasMore !== false)
+          setPage(1)
           setIsCaching(false)
           setCacheLastUpdate(new Date())
         }).catch(err => {
@@ -733,8 +739,11 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     let isMounted = true
 
     const load = async () => {
-      // Se já temos cache, usamos ele (Instantâneo!)
-      if (cachedClients) {
+      // Se temos cache completo (todos os clientes, ex: usuário pediu inativos/todos),
+      // filtra e pagina localmente (instantâneo).
+      const cacheIsFull = cachedClients && cachedClients.length > 0 && (!hasMore || cachedClients.length % PAGE_SIZE !== 0)
+
+      if (cacheIsFull) {
           // Filtra localmente
           let result = cachedClients
           
@@ -760,14 +769,12 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
               return 0
           })
 
-          // Atualiza total
           if (isMounted) setTotalResults(result.length)
 
-          // Pagina localmente
           const start = (page - 1) * PAGE_SIZE
           const end = start + PAGE_SIZE
           const pageData = result.slice(start, end)
-          
+
           if (isMounted) {
               setClients(pageData)
               setLoading(false)
@@ -775,8 +782,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           return
       }
 
-      // Se não temos cache, vai no servidor (Legado/Fallback enquanto carrega)
-      // Mantém loading true para evitar "Nenhum cliente encontrado"
+      // Modo paginação por servidor (primeira página ou páginas seguintes).
+      // Usa cursor (startAfter) para ler apenas PAGE_SIZE documentos por requisição.
       setLoading(true)
       try {
         if (query.trim()) {
@@ -784,16 +791,20 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
            if(isMounted) {
              setClients(newClients)
              setTotalResults(total)
+             setHasMore(page * PAGE_SIZE < total)
            }
         } else {
-           // Modo Paginação Normal
-           const newClients = await getClientsByPage(storeId, page, PAGE_SIZE)
-           
+           // Página 1: sem cursor. Páginas > 1: usa cursorRef (não dispara re-render nem loop).
+           const cursor = page === 1 ? null : cursorRef.current
+           const res = await getClientsPageCursor(storeId, PAGE_SIZE, cursor, true, 'nameLower', 'asc')
+
            if(isMounted) {
-             setClients(newClients)
-             // Atualiza total apenas se for página 1
-             if (page === 1) {
-                getTotalClientsCount(storeId).then(c => isMounted && setTotalResults(c))
+             setClients(res.clients)
+             if (res.lastDoc) cursorRef.current = res.lastDoc
+             setHasMore(res.hasMore !== false)
+             // Atualiza total sempre que vier do servidor
+             if (res.total != null) {
+                setTotalResults(res.total)
              }
            }
         }
@@ -816,7 +827,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       isMounted = false
       clearTimeout(timeoutId)
     }
-  }, [storeId, page, query, cachedClients]) // Re-roda quando cachedClients mudar
+  }, [storeId, page, query, cachedClients]) // Re-roda quando cachedClients mudar (não inclui cursorRef para evitar loop)
 
   // Reset paginação ao mudar query
   useEffect(() => {

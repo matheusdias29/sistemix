@@ -98,13 +98,30 @@ export async function findClientByDocument({ storeId, cpf, cnpj }) {
 }
 
 export function listenClients(callback, storeId, maxDocs = 100){
-  const q = storeId
-    ? query(colRef, where('storeId','==',storeId), orderBy('__name__', 'desc'), limit(maxDocs))
-    : query(colRef, orderBy('__name__', 'desc'), limit(maxDocs))
-  return onSnapshot(q, (snap) => {
+  if (!storeId) return () => {}
+
+  const q = query(colRef, where('storeId','==',storeId), orderBy('__name__', 'desc'), limit(maxDocs))
+
+  // Primeira leitura via getDocs garante que os clientes carreguem logo na
+  // entrada, mesmo que o listener em tempo real demore a estabelecer auth.
+  let cancelled = false
+  getDocs(q).then(snap => {
+    if (cancelled) return
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     callback(items)
+  }).catch(err => {
+    if (cancelled) return
+    console.warn('[listenClients] getDocs inicial falhou:', err?.code || err?.message)
   })
+
+  const unsub = onSnapshot(q, (snap) => {
+    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    callback(items)
+  }, (err) => {
+    console.warn('[listenClients] listener erro:', err?.code || err?.message)
+  })
+
+  return () => { cancelled = true; unsub() }
 }
 
 // Retorna contagem total de clientes da loja
@@ -215,7 +232,76 @@ export async function getClientsByPage(storeId, page, pageSize) {
   return pageDocs.map(d => ({ id: d.id, ...d.data() }))
 }
 
-// Busca rápida de clientes para modais e seleções sob demanda (SelectClientModal, NewSaleModal, etc.)
+/**
+ * Paginação por cursor (startAfter) — lê apenas pageSize documentos do servidor,
+ * independentemente de qual página está sendo solicitada.
+ *
+ * Requer índice composto: storeId + active (se filtrar) + nameLower (ou outro campo de ordenação).
+ *
+ * @param {string} storeId
+ * @param {number} pageSize — quantos documentos retornar (ex: 50)
+ * @param {DocumentSnapshot|null} lastDoc — último doc da página anterior (cursor). null = primeira página.
+ * @param {boolean|null} filterActive — null = todos, true = só ativos, false = só inativos
+ * @param {string} orderField — campo para ordenar (padrão 'nameLower')
+ * @param {'asc'|'desc'} orderDir — direção da ordenação
+ * @returns {{ clients: Array, lastDoc: DocumentSnapshot|null, total: number|null, hasMore: boolean }}
+ */
+export async function getClientsPageCursor(storeId, pageSize = 50, lastDoc = null, filterActive = null, orderField = 'nameLower', orderDir = 'asc') {
+  if (!storeId) return { clients: [], lastDoc: null, total: null, hasMore: false }
+
+  const constraints = [
+    where('storeId', '==', storeId),
+    orderBy(orderField, orderDir),
+  ]
+
+  // Filtro opcional por active — exige índice storeId + active + orderField
+  if (filterActive !== null) {
+    constraints.push(where('active', '==', filterActive))
+  }
+
+  // Cursor: pular para depois do último doc da página anterior
+  if (lastDoc) {
+    constraints.push(startAfter(lastDoc))
+  }
+
+  constraints.push(limit(pageSize + 1)) // pega 1 a mais para saber se tem próxima página
+
+  const q = query(colRef, ...constraints)
+  const snap = await getDocs(q)
+  const docs = snap.docs
+
+  let hasMore = false
+  let clients = docs
+  let cursor = null
+
+  if (docs.length > pageSize) {
+    hasMore = true
+    clients = docs.slice(0, pageSize) // descarta o extra
+    cursor = docs[pageSize - 1]      // último da página real
+  } else if (docs.length > 0) {
+    cursor = docs[docs.length - 1]
+  }
+
+  // Total leve via getCountFromServer (0 reads cobrados, só 1 req HTTP)
+  let total = null
+  try {
+    const countConstraints = [where('storeId', '==', storeId)]
+    if (filterActive !== null) countConstraints.push(where('active', '==', filterActive))
+    const countSnap = await getCountFromServer(query(colRef, ...countConstraints))
+    total = countSnap.data().count
+  } catch {
+    total = null
+  }
+
+  return {
+    clients: clients.map(d => ({ id: d.id, ...d.data() })),
+    lastDoc: cursor,
+    total,
+    hasMore,
+  }
+}
+
+// Busca rápida de clientes para modais e seleçõessob demanda (SelectClientModal, NewSaleModal, etc.)
 // Executa buscas com prefixo indexado (nameLower, phoneDigits, cpfDigits, codeLower) com limite pequeno (ex: 30)
 // SEM carregar 23.000 clientes na memória!
 export async function searchClientsQuick({ storeId, term = '', maxResults = 30 }) {
