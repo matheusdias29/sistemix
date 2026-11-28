@@ -1237,11 +1237,23 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         </div>
       </div>
 
+      {/* Caixinha com total de clientes */}
+      <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700 mb-3 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-600 dark:text-green-400"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0-9.95 9.95l10 10a10 10 0 0 0 9.95-9.95z"/></svg>
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Total de clientes</span>
+        </div>
+        <div className="text-right">
+          <div className="text-xl font-bold text-gray-900 dark:text-white">{totalResults}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">{filters?.status === 'inactive' ? 'inativos' : filters?.status === '' ? 'todos' : 'ativos'}</div>
+        </div>
+      </div>
+
       {/* Lista */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
         {/* Cabeçalho (apenas desktop) */}
         <div className="hidden md:grid grid-cols-[1fr_6rem_5.5rem_3.5rem_1fr_12rem_6rem_2rem] gap-x-4 items-center px-4 py-3 text-sm text-gray-600 dark:text-gray-300 font-bold border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
-          <div>Clientes ({totalResults})</div>
+          <div>Clientes</div>
           <div>Código</div>
           <div className="text-center">Atualizado</div>
           <div className="text-center">Hora</div>
