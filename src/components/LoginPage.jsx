@@ -77,6 +77,9 @@ export default function LoginPage({ onLoggedIn }){
           const billingStatus = await computeOwnerBillingStatus(owner.id)
           if (billingStatus === 'em_atraso') {
             try { await updateUser(owner.id, { status: 'em_atraso', active: true }) } catch {}
+            setError('Sua conta está bloqueada devido a pendências financeiras. Entre em contato com o administrador.')
+            setLoading(false)
+            return
           }
           onLoggedIn(owner)
           setInfo('')
@@ -87,6 +90,9 @@ export default function LoginPage({ onLoggedIn }){
           const billingStatus = await computeOwnerBillingStatus(member.ownerId)
           if (billingStatus === 'em_atraso') {
             try { await updateUser(member.ownerId, { status: 'em_atraso', active: true }) } catch {}
+            setError('Sua conta está bloqueada devido a pendências financeiras. Entre em contato com o administrador.')
+            setLoading(false)
+            return
           }
           onLoggedIn({
             id: member.ownerId,
@@ -136,6 +142,14 @@ export default function LoginPage({ onLoggedIn }){
         setInfo('Link de login enviado para seu e-mail. Abra o link no mesmo dispositivo para finalizar automaticamente.')
       } else {
         const user = await login(emailTrim, password)
+        const billingStatus = await computeOwnerBillingStatus(
+          user?.memberId ? user?.ownerId : user?.id
+        )
+        if (billingStatus === 'em_atraso') {
+          setError('Sua conta está bloqueada devido a pendências financeiras. Entre em contato com o administrador.')
+          setLoading(false)
+          return
+        }
         onLoggedIn(user)
       }
     } catch (err) {

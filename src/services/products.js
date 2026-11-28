@@ -8,9 +8,11 @@ export function listenProducts(callback, storeId){
   // CORREÇÃO CRÍTICA (igual clientes): orderBy('__name__') (ID do documento) NÃO orderBy('createdAt')
   // Motivo: produtos antigos NÃO TEM createdAt → orderBy(createdAt) IGNORA eles completamente!
   // __name__ sempre existe → retorna 100% dos docs da loja
-  const q = storeId 
-    ? query(colRef, where('storeId','==',storeId), orderBy('__name__', 'desc'), limit(50))
-    : query(colRef, orderBy('__name__', 'desc'), limit(50))
+  // Sem limit() para garantir que TODOS os produtos da loja sejam carregados
+  // e a busca por nome/código/reference encontre qualquer produto, não apenas os 50 primeiros.
+  const q = storeId
+    ? query(colRef, where('storeId','==',storeId), orderBy('__name__', 'desc'))
+    : query(colRef, orderBy('__name__', 'desc'))
   return onSnapshot(q, (snap) => {
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))

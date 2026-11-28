@@ -94,6 +94,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   const [store, setStore] = useState(null)
 
   // UI State
+  const [isCaching, setIsCaching] = useState(false)
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('todos')
   const [selectedClient, setSelectedClient] = useState(null)
