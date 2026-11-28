@@ -796,7 +796,11 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         } else {
            // Página 1: sem cursor. Páginas > 1: usa cursorRef (não dispara re-render nem loop).
            const cursor = page === 1 ? null : cursorRef.current
-           const res = await getClientsPageCursor(storeId, PAGE_SIZE, cursor, true, 'nameLower', 'asc')
+           // Respeita o filtro de status do usuário: active=true | false | null(todos)
+           const filterActive = filters?.status === 'active' ? true
+                             : filters?.status === 'inactive' ? false
+                             : null
+           const res = await getClientsPageCursor(storeId, PAGE_SIZE, cursor, filterActive, 'nameLower', 'asc')
 
            if(isMounted) {
              setClients(res.clients)
