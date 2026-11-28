@@ -746,7 +746,14 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       if (cacheIsFull) {
           // Filtra localmente
           let result = cachedClients
-          
+
+          // Aplica filtro de status do usuário (active/inactive/todos)
+          if (filters?.status === 'active') {
+              result = result.filter(c => c.active !== false)
+          } else if (filters?.status === 'inactive') {
+              result = result.filter(c => c.active === false)
+          }
+
           if (query.trim()) {
               const lower = query.trim().toLowerCase()
               result = result.filter(c => 
@@ -787,7 +794,11 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       setLoading(true)
       try {
         if (query.trim()) {
-           const { clients: newClients, total } = await searchClientsByPage(storeId, query, page, PAGE_SIZE)
+           // Respeita o filtro de status do usuário na pesquisa também
+           const filterActive = filters?.status === 'active' ? true
+                             : filters?.status === 'inactive' ? false
+                             : null
+           const { clients: newClients, total } = await searchClientsByPage(storeId, query, page, PAGE_SIZE, filterActive)
            if(isMounted) {
              setClients(newClients)
              setTotalResults(total)
@@ -796,7 +807,6 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         } else {
            // Página 1: sem cursor. Páginas > 1: usa cursorRef (não dispara re-render nem loop).
            const cursor = page === 1 ? null : cursorRef.current
-           // Respeita o filtro de status do usuário: active=true | false | null(todos)
            const filterActive = filters?.status === 'active' ? true
                              : filters?.status === 'inactive' ? false
                              : null

@@ -405,7 +405,7 @@ export async function searchClientsQuick({ storeId, term = '', maxResults = 30 }
 }
 
 // Busca rápida com paginação numérica
-export async function searchClientsByPage(storeId, searchTerm, page, pageSize) {
+export async function searchClientsByPage(storeId, searchTerm, page, pageSize, filterActive = null) {
   const term = searchTerm.trim()
   if (!term) return { clients: [], total: 0 }
   
@@ -416,10 +416,13 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize) {
   // 1. Contagem Total (rápida)
   let total = 0
   let qCount
+  // Constraints base com filtro de active (opcional)
+  const baseConstraints = [where('storeId', '==', storeId)]
+  if (filterActive !== null) baseConstraints.push(where('active', '==', filterActive))
   if (isNumeric) {
     qCount = query(
       colRef,
-      where('storeId', '==', storeId),
+      ...baseConstraints,
       orderBy('phoneDigits'),
       startAt(digitsVal),
       endAt(digitsVal + '\uf8ff')
@@ -427,7 +430,7 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize) {
   } else {
     qCount = query(
       colRef,
-      where('storeId', '==', storeId),
+      ...baseConstraints,
       orderBy('nameLower'),
       startAt(lower),
       endAt(lower + '\uf8ff')
@@ -443,7 +446,7 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize) {
   if (isNumeric) {
     qData = query(
       colRef,
-      where('storeId', '==', storeId),
+      ...baseConstraints,
       orderBy('phoneDigits'),
       startAt(digitsVal),
       endAt(digitsVal + '\uf8ff'),
@@ -452,7 +455,7 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize) {
   } else {
     qData = query(
       colRef,
-      where('storeId', '==', storeId),
+      ...baseConstraints,
       orderBy('nameLower'),
       startAt(lower),
       endAt(lower + '\uf8ff'),
