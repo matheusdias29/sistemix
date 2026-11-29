@@ -420,11 +420,19 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
   const baseConstraints = [where('storeId', '==', storeId)]
   if (filterActive !== null) baseConstraints.push(where('active', '==', filterActive))
   if (isNumeric) {
-    // Pesquisa por n\u00famero: tenta telefone E CPF (duas queries separadas)
+    // Pesquisa por n\u00famero: telefone E WhatsApp E CPF (tr\u00eas queries separadas)
+    // Firestore n\u00e3o permite OR em range queries, ent\u00e3o fazemos 3 queries.
     const qPhone = query(
       colRef,
       ...baseConstraints,
       orderBy('phoneDigits'),
+      startAt(digitsVal),
+      endAt(digitsVal + '\uf8ff')
+    )
+    const qWhatsapp = query(
+      colRef,
+      ...baseConstraints,
+      orderBy('whatsappDigits'),
       startAt(digitsVal),
       endAt(digitsVal + '\uf8ff')
     )
@@ -435,18 +443,27 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
       startAt(digitsVal),
       endAt(digitsVal + '\uf8ff')
     )
-    const [snapPhone, snapCpf] = await Promise.all([
+    const [snapPhone, snapWhatsapp, snapCpf] = await Promise.all([
       getCountFromServer(qPhone),
+      getCountFromServer(qWhatsapp),
       getCountFromServer(qCpf)
     ])
-    total = snapPhone.data().count + snapCpf.data().count
+    total = snapPhone.data().count + snapWhatsapp.data().count + snapCpf.data().count
 
-    // 2. Busca dos dados da p\u00e1gina (telefone + cpf)
+    // 2. Busca dos dados da p\u00e1gina (telefone + whatsapp + cpf)
     const targetIndex = (page - 1) * pageSize
     const qPhoneData = query(
       colRef,
       ...baseConstraints,
       orderBy('phoneDigits'),
+      startAt(digitsVal),
+      endAt(digitsVal + '\uf8ff'),
+      limit(targetIndex + pageSize)
+    )
+    const qWhatsappData = query(
+      colRef,
+      ...baseConstraints,
+      orderBy('whatsappDigits'),
       startAt(digitsVal),
       endAt(digitsVal + '\uf8ff'),
       limit(targetIndex + pageSize)
@@ -459,14 +476,16 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
       endAt(digitsVal + '\uf8ff'),
       limit(targetIndex + pageSize)
     )
-    const [snapPhoneData, snapCpfData] = await Promise.all([
+    const [snapPhoneData, snapWhatsappData, snapCpfData] = await Promise.all([
       getDocs(qPhoneData),
+      getDocs(qWhatsappData),
       getDocs(qCpfData)
     ])
 
-    // Combina e remove duplicados (mesmo cliente pode aparecer em ambos)
+    // Combina e remove duplicados (mesmo cliente pode aparecer em v\u00e1rios campos)
     const byId = new Map()
     snapPhoneData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
+    snapWhatsappData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
     snapCpfData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
     const allDocs = Array.from(byId.values())
     const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)

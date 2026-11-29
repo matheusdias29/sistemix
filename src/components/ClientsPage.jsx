@@ -845,7 +845,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       isMounted = false
       clearTimeout(timeoutId)
     }
-  }, [storeId, page, query, cachedClients, filters?.status]) // Re-roda quando filtro de status mudar (ex: ativo → inativo)
+  }, [storeId, page, query, cachedClients, filters?.status, cacheIncludesInactive]) // Re-roda quando filtro de status mudar ou cache de inativos é baixado
 
   // Reset paginação ao mudar query ou filtro de status
   useEffect(() => {
