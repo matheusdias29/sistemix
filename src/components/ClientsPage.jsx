@@ -743,12 +743,22 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     let isMounted = true
 
     const load = async () => {
-      // Se temos cache completo (todos os clientes, ex: usuário pediu inativos/todos),
-      // filtra e pagina localmente (instantâneo).
-      const hasCache = cachedClients && cachedClients.length > 0
+      const userWantsInactiveOrAll = filters?.status === 'inactive' || !filters?.status
 
-      if (hasCache && !query.trim()) {
-          // Filtra localmente
+      // Só usa cache local quando:
+      //  - Não há pesquisa (query vazio), E
+      //  - O usuário quer só ativos (cache aquecido tem só ativos), OU
+      //  - O usuário quer inativos/todos E o cache já foi carregado com inativos (cacheIncludesInactive === true)
+      // Caso contrário (pesquisa numérica, filtro inativo/todos com cache só-ativos),
+      // ir direto para o servidor — o cache parcial (50 ativos) não tem os dados certos.
+      const hasCache = cachedClients && cachedClients.length > 0
+      const canUseCache = !query.trim()
+        && hasCache
+        && (filters?.status === 'active'
+            || (userWantsInactiveOrAll && cacheIncludesInactive === true))
+
+      if (canUseCache) {
+          // Filtra localmente (cache tem os dados que o usuário precisa)
           let result = cachedClients
 
           // Aplica filtro de status do usuário (active/inactive/todos)
@@ -758,20 +768,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
               result = result.filter(c => c.active === false)
           }
 
-          if (query.trim()) {
-              const lower = query.trim().toLowerCase()
-              result = result.filter(c => 
-                  (c.nameLower && c.nameLower.includes(lower)) ||
-                  (c.phoneDigits && c.phoneDigits.includes(lower)) ||
-                  (c.whatsappDigits && c.whatsappDigits.includes(lower)) ||
-                  (c.cpfDigits && c.cpfDigits.includes(lower)) ||
-                  (String(c.code || '').toLowerCase().includes(lower)) ||
-                  (c.name && c.name.toLowerCase().includes(lower)) // fallback
-              )
-          }
-
           // ORDENAÇÃO LOCAL OBRIGATÓRIA (nameLower ASC)
-          // Isso garante que o cache exiba na ordem correta, independente de como veio do servidor
           result.sort((a, b) => {
               const na = a.nameLower || a.name?.toLowerCase() || ''
               const nb = b.nameLower || b.name?.toLowerCase() || ''
@@ -781,6 +778,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           })
 
           if (isMounted) setTotalResults(result.length)
+          if (isMounted) setHasMore(page * PAGE_SIZE < result.length)
 
           const start = (page - 1) * PAGE_SIZE
           const end = start + PAGE_SIZE
