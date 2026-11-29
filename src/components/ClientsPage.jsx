@@ -462,7 +462,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       }
       await storageSet(cacheKey(storeId, uid), cacheEntry)
       setCachedClients(all)
-      setTotalResults(all.length)
+      setTotalClientes(all.length)  // total geral de clientes (caixinha acima)
       setCacheLastUpdate(new Date(savedAt))
       if (typeof totalCountServer === 'number') {
         console.log(`[Clientes] Cache salvo OK: ${downloaded}/${totalCountServer} (schema=${CACHE_SCHEMA_VERSION}, includesInactive=${includeInactive}).`)
@@ -503,7 +503,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       // Default: só ativos (economia). Se filtro pedir inativo/todos, o outro useEffect baixa.
       getTotalActiveClientsCount(storeId).then(count => {
         if (cancelled) return
-        if (!query.trim() && !cachedClients) setTotalClientes(count)
+        setTotalClientes(count)  // total geral de clientes ativos (caixinha acima)
       }).catch(console.error)
 
       if (!cachedClients && !isCaching) {
@@ -515,8 +515,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           console.log(`[Clientes] Smart Cache memória OK (primeira página): ${clients.length} clientes, total=${total}, hasMore=${hasMore}.`)
           setCachedClients(clients)
           setClients(clients)
-          if (total != null) setTotalClientes(total)
-          setTotalResults(clients.length)
+          setTotalResults(clients.length)  // itens da página atual (cabeçalho da coluna)
           cursorRef.current = null
           setHasMore(hasMore !== false)
           setPage(1)
@@ -575,7 +574,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         console.log(`[Clientes] ✅ DISCO VÁLIDO: ${dataLen} clientes, salvo há ${ageMin}min (schema=${hit.schemaVersion}, includesInactive=${hitIncludesInactive}). Exibindo NA HORA.`)
         if (!cancelled) {
           setCachedClients(hit.data)
-          setTotalResults(dataLen)
+          setTotalClientes(dataLen)  // total geral de clientes (caixinha acima)
           setCacheLastUpdate(new Date(Number(hit.savedAt)))
           setCacheLoadedFromDisk(true)
           setCacheIncludesInactive(!!hitIncludesInactive)
@@ -843,12 +842,12 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       isMounted = false
       clearTimeout(timeoutId)
     }
-  }, [storeId, page, query, cachedClients]) // Re-roda quando cachedClients mudar (não inclui cursorRef para evitar loop)
+  }, [storeId, page, query, cachedClients, filters?.status]) // Re-roda quando filtro de status mudar (ex: ativo → inativo)
 
-  // Reset paginação ao mudar query
+  // Reset paginação ao mudar query ou filtro de status
   useEffect(() => {
      setPage(1)
-  }, [storeId, query])
+  }, [storeId, query, filters?.status])
 
   // Abre modal de novo cliente somente quando o sinal mudar (ignora montagem inicial)
   useEffect(() => {
@@ -943,14 +942,14 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       if (cachedClients) {
           const newCache = cachedClients.filter(c => c.id !== confirmRemoveClient.id)
           setCachedClients(newCache)
-          setTotalResults(prev => Math.max(0, prev - 1))
+          setTotalClientes(prev => Math.max(0, prev - 1))
           // ✅ NOVO: Persiste imediatamente no DISCO (não espera background sync)
           persistCacheToDisk(newCache, cacheIncludesInactive)
       } else {
           // Recarrega do servidor
           const newClients = await getClientsByPage(storeId, page, PAGE_SIZE)
           setClients(newClients)
-          getTotalClientsCount(storeId).then(setTotalResults)
+          getTotalClientsCount(storeId).then(setTotalClientes)
       }
     } catch(e) {
       console.error(e)
@@ -972,14 +971,14 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       } else {
         // New
         newCache = [clientData, ...cachedClients]
-        setTotalResults(prevTotal => prevTotal + 1)
+        setTotalClientes(prevTotal => prevTotal + 1)
       }
       setCachedClients(newCache)
       // ✅ NOVO: Persiste imediatamente no DISCO (não espera background sync 1h/10min)
       persistCacheToDisk(newCache, cacheIncludesInactive)
     } else {
       // Se não tem cache, recarrega a página atual
-      getTotalClientsCount(storeId).then(setTotalResults)
+      getTotalClientsCount(storeId).then(setTotalClientes)
       getClientsByPage(storeId, page, PAGE_SIZE).then(setClients)
     }
   }
@@ -1112,6 +1111,18 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         ></div>
       )}
 
+      {/* Caixinha com total de clientes (acima da pesquisa) */}
+      <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow mb-4 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-600 dark:text-green-400"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0-9.95 9.95l10 10a10 10 0 0 0 9.95-9.95z"/></svg>
+          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Total de clientes</span>
+        </div>
+        <div className="text-right">
+          <div className="text-xl font-bold text-gray-900 dark:text-white">{totalClientes}</div>
+          <div className="text-xs text-gray-500 dark:text-gray-400">somente muda ao adicionar ou remover cliente</div>
+        </div>
+      </div>
+
       {/* Header */}
       <div className="bg-white dark:bg-gray-800 rounded-lg p-4 shadow mb-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1119,11 +1130,11 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
            <div className="flex items-center gap-2 flex-1 max-w-2xl">
               <div className="relative flex-1 max-w-md">
                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
-                 <input 
-                   value={query} 
-                   onChange={e=>setQuery(e.target.value)} 
-                   placeholder="Pesquisar nome, telefone..." 
-                   className="w-full pl-9 pr-3 py-2 border dark:border-gray-700 rounded-md text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:bg-white dark:focus:bg-gray-600 focus:ring-1 focus:ring-green-500 outline-none" 
+                 <input
+                   value={query}
+                   onChange={e=>setQuery(e.target.value)}
+                   placeholder="Pesquisar nome, telefone..."
+                   className="w-full pl-9 pr-3 py-2 border dark:border-gray-700 rounded-md text-sm bg-gray-50 dark:bg-gray-700 dark:text-white focus:bg-white dark:focus:bg-gray-600 focus:ring-1 focus:ring-green-500 outline-none"
                  />
               </div>
               <button 
@@ -1236,18 +1247,6 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
               </button>
               )}
            </div>
-        </div>
-      </div>
-
-      {/* Caixinha com total de clientes */}
-      <div className="px-4 py-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg border border-gray-200 dark:border-gray-700 mb-3 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-green-600 dark:text-green-400"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 0-9.95 9.95l10 10a10 10 0 0 0 9.95-9.95z"/></svg>
-          <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Total de clientes</span>
-        </div>
-        <div className="text-right">
-          <div className="text-xl font-bold text-gray-900 dark:text-white">{totalClientes}</div>
-          <div className="text-xs text-gray-500 dark:text-gray-400">{filters?.status === 'inactive' ? 'total inativos' : filters?.status === '' ? 'todos os clientes' : 'clientes ativos'}</div>
         </div>
       </div>
 
