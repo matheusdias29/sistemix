@@ -698,9 +698,12 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     const normalizedStatus = ('status' in (filters || {})) ? String(statusFilter ?? '') : '__unset__'
     const prevStatus = prevFilterStatusRef.current
 
-    // 2) SÓ DISPARA SE STATUS MUDOU DEPOIS DO BOOT (nao usa o valor inicial default!)
-    if (prevStatus === null || prevStatus === normalizedStatus) {
-      prevFilterStatusRef.current = normalizedStatus
+    // 2) SÓ DISPARA SE STATUS MUDOU DEPOIS DO BOOT
+    //    prevFilterStatusRef começa como null no boot, e é preenchido com o valor atual
+    //    do filtro após o boot. Quando o usuário muda para 'inativo' ou '' (todos),
+    //    e o valor anterior era 'active', DISPARA o download de inativos.
+    if (prevStatus !== null && prevStatus === normalizedStatus) {
+      // Não mudou desde o boot, não faz nada
       return
     }
     prevFilterStatusRef.current = normalizedStatus
@@ -718,7 +721,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     if (isCaching || cacheSyncing) return // não roda duplo
 
     // Usuário MUDOU o filtro DEPOIS do boot para status que pede inativos.
-    console.log(`[Clientes] ⚙️ Usuário MUDOU filtro status='${statusFilter}'. Cache SÓ tem ativos (${cachedClients?.length ?? 0}). Baixando TODOS (incluindo inativos)...`)
+  console.log(`[Clientes] ⚙️ Usuário MUDOU filtro status='${statusFilter}'. Cache SÓ tem ativos (${cachedClients?.length ?? 0}). Baixando TODOS (incluindo inativos)...`)
     // Setamos flag includesInactive=true ANTES para não disparar 2x
     setCacheIncludesInactive(true)
     const run = async () => {

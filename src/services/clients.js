@@ -420,31 +420,30 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
   const baseConstraints = [where('storeId', '==', storeId)]
   if (filterActive !== null) baseConstraints.push(where('active', '==', filterActive))
   if (isNumeric) {
-    qCount = query(
+    // Pesquisa por n\u00famero: tenta telefone E CPF (duas queries separadas)
+    const qPhone = query(
       colRef,
       ...baseConstraints,
       orderBy('phoneDigits'),
       startAt(digitsVal),
       endAt(digitsVal + '\uf8ff')
     )
-  } else {
-    qCount = query(
+    const qCpf = query(
       colRef,
       ...baseConstraints,
-      orderBy('nameLower'),
-      startAt(lower),
-      endAt(lower + '\uf8ff')
+      orderBy('cpfDigits'),
+      startAt(digitsVal),
+      endAt(digitsVal + '\uf8ff')
     )
-  }
-  const countSnap = await getCountFromServer(qCount)
-  total = countSnap.data().count
+    const [snapPhone, snapCpf] = await Promise.all([
+      getCountFromServer(qPhone),
+      getCountFromServer(qCpf)
+    ])
+    total = snapPhone.data().count + snapCpf.data().count
 
-  // 2. Busca dos dados da página
-  // Mesma lógica: para pular para página X, precisamos dos dados anteriores ou limit grande.
-  const targetIndex = (page - 1) * pageSize
-  let qData
-  if (isNumeric) {
-    qData = query(
+    // 2. Busca dos dados da p\u00e1gina (telefone + cpf)
+    const targetIndex = (page - 1) * pageSize
+    const qPhoneData = query(
       colRef,
       ...baseConstraints,
       orderBy('phoneDigits'),
@@ -452,23 +451,57 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
       endAt(digitsVal + '\uf8ff'),
       limit(targetIndex + pageSize)
     )
-  } else {
-    qData = query(
+    const qCpfData = query(
       colRef,
       ...baseConstraints,
-      orderBy('nameLower'),
-      startAt(lower),
-      endAt(lower + '\uf8ff'),
+      orderBy('cpfDigits'),
+      startAt(digitsVal),
+      endAt(digitsVal + '\uf8ff'),
       limit(targetIndex + pageSize)
     )
+    const [snapPhoneData, snapCpfData] = await Promise.all([
+      getDocs(qPhoneData),
+      getDocs(qCpfData)
+    ])
+
+    // Combina e remove duplicados (mesmo cliente pode aparecer em ambos)
+    const byId = new Map()
+    snapPhoneData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
+    snapCpfData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
+    const allDocs = Array.from(byId.values())
+    const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)
+    const clients = pageDocs
+
+    return { clients, total }
+  } else {
+    const countSnap = await getCountFromServer(
+      query(
+        colRef,
+        ...baseConstraints,
+        orderBy('nameLower'),
+        startAt(lower),
+        endAt(lower + '\uf8ff')
+      )
+    )
+    total = countSnap.data().count
+
+    const targetIndex = (page - 1) * pageSize
+    const snap = await getDocs(
+      query(
+        colRef,
+        ...baseConstraints,
+        orderBy('nameLower'),
+        startAt(lower),
+        endAt(lower + '\uf8ff'),
+        limit(targetIndex + pageSize)
+      )
+    )
+    const allDocs = snap.docs
+    const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)
+    const clients = pageDocs.map(d => ({ id: d.id, ...d.data() }))
+
+    return { clients, total }
   }
-  
-  const snap = await getDocs(qData)
-  const allDocs = snap.docs
-  const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)
-  const clients = pageDocs.map(d => ({ id: d.id, ...d.data() }))
-  
-  return { clients, total }
 }
 
 export async function addClient(client, storeId, opts = {}){
