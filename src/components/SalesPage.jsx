@@ -343,6 +343,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   const getSaleFilterDate = (o) => {
     const statusLow = (o?.status || '').toLowerCase()
     const isSale = statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista'
+      || statusLow.includes('pedido') || statusLow.includes('condicional') || statusLow.includes('orçamento')
     const isOS = isOsFinalizadaFaturada(o?.status)
     const isBilled = (isSale || isOS) && !statusLow.includes('cancelad')
 

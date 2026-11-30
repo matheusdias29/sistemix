@@ -116,45 +116,52 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
   }, [clients, today])
 
   useEffect(() => {
-    const unsub = listenOrders(items => setOrders(items), storeId, 20000)
-    const unsubClients = listenClients(items => setClients(items), storeId)
-    let unsubStore = null
-    let unsubCash = null
-    let unsubTeam = null
+    // Pequeno atraso para garantir que o token de ID do Firebase esteja
+    // completamente propagado após o login/restauração de sessão. Sem isso,
+    // os listeners do Firestore são criados sem auth válida e retornam dados zerados.
+    const timer = setTimeout(() => {
+      const unsub = listenOrders(items => setOrders(items), storeId, 20000)
+      const unsubClients = listenClients(items => setClients(items), storeId)
+      let unsubStore = null
+      let unsubCash = null
+      let unsubTeam = null
 
-    if (storeId) {
-        unsubStore = listenStore(storeId, (data) => setStore(data))
-        unsubCash = listenCurrentCash(storeId, (data) => setCurrentCash(data))
-    }
+      if (storeId) {
+          unsubStore = listenStore(storeId, (data) => setStore(data))
+          unsubCash = listenCurrentCash(storeId, (data) => setCurrentCash(data))
+      }
 
-    // Carregar membros da equipe (sub-usuários) e o dono para verificar aniversariantes
-    if (user?.ownerId || user?.id) {
-      const ownerId = user.ownerId || user.id
-      
-      // 1. Escutar sub-usuários
-      unsubTeam = listenSubUsers(ownerId, (members) => {
-        // 2. Buscar dados do dono para incluir na lista de aniversariantes
-        getOwner(ownerId).then(ownerData => {
-          const all = []
-          if (ownerData) all.push({ ...ownerData, isOwner: true })
-          all.push(...members)
-          setTeamMembers(all)
+      // Carregar membros da equipe (sub-usuários) e o dono para verificar aniversariantes
+      if (user?.ownerId || user?.id) {
+        const ownerId = user.ownerId || user.id
+
+        // 1. Escutar sub-usuários
+        unsubTeam = listenSubUsers(ownerId, (members) => {
+          // 2. Buscar dados do dono para incluir na lista de aniversariantes
+          getOwner(ownerId).then(ownerData => {
+            const all = []
+            if (ownerData) all.push({ ...ownerData, isOwner: true })
+            all.push(...members)
+            setTeamMembers(all)
+          })
         })
-      })
-    }
-    // lazy import para evitar dependência circular
-    let unsubGoals = null
-    import('../services/goals').then(({ listenGoals }) => {
-      unsubGoals = listenGoals(items => setGoals(items), storeId)
-    }).catch(() => {})
-    return () => { 
-      unsub && unsub(); 
-      unsubClients && unsubClients(); 
-      unsubGoals && unsubGoals(); 
-      unsubStore && unsubStore(); 
-      unsubCash && unsubCash();
-      unsubTeam && unsubTeam();
-    }
+      }
+      // lazy import para evitar dependência circular
+      let unsubGoals = null
+      import('../services/goals').then(({ listenGoals }) => {
+        unsubGoals = listenGoals(items => setGoals(items), storeId)
+      }).catch(() => {})
+      return () => {
+        unsub && unsub();
+        unsubClients && unsubClients();
+        unsubGoals && unsubGoals();
+        unsubStore && unsubStore();
+        unsubCash && unsubCash();
+        unsubTeam && unsubTeam();
+      }
+    }, 800)
+
+    return () => clearTimeout(timer)
   }, [storeId, user?.id, user?.ownerId])
 
   const toDate = (ts) => {
@@ -181,6 +188,7 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
   const getOrderStatusFlags = (o) => {
     const s = (o?.status || '').toLowerCase()
     const isSale = s === 'venda' || s === 'cliente final' || s === 'cliente lojista'
+      || s.includes('pedido') || s.includes('condicional') || s.includes('orçamento')
     const isOS = isOsFinalizadaFaturada(o?.status)
     const isBilled = (isSale || isOS) && !s.includes('cancelad')
     return { s, isSale, isOS, isBilled }
@@ -327,6 +335,7 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
       if (status.includes('cancelad')) return
 
       const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista'
+        || status.includes('pedido') || status.includes('condicional') || status.includes('orçamento')
       const isOS = isOsFinalizadaFaturada(o.status)
 
       if (!isSale && !isOS) return
@@ -360,6 +369,7 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
       if (status.includes('cancelad')) return
 
       const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista'
+        || status.includes('pedido') || status.includes('condicional') || status.includes('orçamento')
       const isOS = isOsFinalizadaFaturada(o.status)
 
       if (isSale && (o.attendantName || o.attendant)) {
@@ -436,6 +446,7 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
       const currentVal = monthOrders.reduce((acc, o) => {
         const status = (o.status || '').toLowerCase()
         const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista'
+        || status.includes('pedido') || status.includes('condicional') || status.includes('orçamento')
         const isOS = isOsFinalizadaFaturada(o.status)
         
         if (!isSale && !isOS) return acc

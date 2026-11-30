@@ -5,8 +5,8 @@
       "name": "sistemix-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
-      "port": 5177,
-      "url": "http://localhost:5177"
+      "port": 5173,
+      "url": "http://localhost:5173"
     }
   ]
 }

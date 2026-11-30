@@ -411,7 +411,9 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
   
   const lower = term.toLowerCase()
   const digitsVal = term.replace(/\D/g, '')
-  const isNumeric = digitsVal.length === term.length && digitsVal.length > 0
+  // É numérico se conseguiu extrair algum dígito e o termo original
+  // contém apenas dígitos (ou está vazio após remover não-dígitos)
+  const isNumeric = digitsVal.length > 0 && digitsVal !== ''
   
   // 1. Contagem Total (rápida)
   let total = 0
@@ -443,12 +445,16 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
       startAt(digitsVal),
       endAt(digitsVal + '\uf8ff')
     )
-    const [snapPhone, snapWhatsapp, snapCpf] = await Promise.all([
-      getCountFromServer(qPhone),
-      getCountFromServer(qWhatsapp),
-      getCountFromServer(qCpf)
+    // Busca documentos limitados para contar únicos sem duplicatas
+    // getCountFromServer não suporta desduplicação, então buscamos IDs reais
+    const [snapPhoneIds, snapWhatsappIds, snapCpfIds] = await Promise.all([
+      getDocs(query(colRef, ...baseConstraints, orderBy('phoneDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
+      getDocs(query(colRef, ...baseConstraints, orderBy('whatsappDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
+      getDocs(query(colRef, ...baseConstraints, orderBy('cpfDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000)))
     ])
-    total = snapPhone.data().count + snapWhatsapp.data().count + snapCpf.data().count
+    // Une IDs únicos (Set para desduplicar)
+    const uniqueIds = new Set([...snapPhoneIds.docs.map(d => d.id), ...snapWhatsappIds.docs.map(d => d.id), ...snapCpfIds.docs.map(d => d.id)])
+    total = uniqueIds.size
 
     // 2. Busca dos dados da p\u00e1gina (telefone + whatsapp + cpf)
     const targetIndex = (page - 1) * pageSize

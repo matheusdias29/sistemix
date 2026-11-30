@@ -12,14 +12,33 @@ export function listenCurrentCash(storeId, callback) {
     limit(1)
   )
 
-  return onSnapshot(q, (snapshot) => {
+  // Primeira leitura via getDocs garante que o caixa carregue logo na
+  // entrada. O onSnapshot mantém atualizado depois disso.
+  let cancelled = false
+  getDocs(q).then(snapshot => {
+    if (cancelled) return
     if (snapshot.empty) {
       callback(null)
     } else {
       const docData = snapshot.docs[0]
       callback({ id: docData.id, ...docData.data() })
     }
+  }).catch(err => {
+    console.warn('[listenCurrentCash] getDocs inicial falhou:', err?.code || err?.message)
   })
+
+  const unsub = onSnapshot(q, (snapshot) => {
+    if (snapshot.empty) {
+      callback(null)
+    } else {
+      const docData = snapshot.docs[0]
+      callback({ id: docData.id, ...docData.data() })
+    }
+  }, (err) => {
+    console.warn('[listenCurrentCash] listener erro:', err?.code || err?.message)
+  })
+
+  return () => { cancelled = true; unsub() }
 }
 
 // Busca o caixa aberto atual (Promise)

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import { listenSubscription, upsertPlan, computeStatusWithInvoices } from '../services/subscriptions'
-import { listenInvoices, generateInvoicesBatch, requestInfinitePayCheckout } from '../services/invoices'
+import { listenInvoices, requestInfinitePayCheckout } from '../services/invoices'
 import { addInvoice } from '../services/invoices'
 import { updateUser } from '../services/users'
 import { createMercadoPagoPixForInvoice, syncMercadoPagoInvoicePayment } from '../services/mercadopago'
@@ -457,20 +457,6 @@ export default function SubscriptionPage({ user, store, onBack }) {
   const [firstInvoiceMethod] = useState('PIX')
   const needsFirstInvoice = false
 
-  const runBatchGeneration = async () => {
-    setSaving(true)
-    setError('')
-    try {
-      const res = await generateInvoicesBatch({})
-      setBatchLog({ open: true, text: `Geradas: ${res.generated}` })
-    } catch (e) {
-      console.error('generateInvoicesBatch error:', e)
-      setError(`Erro ao gerar faturas automaticamente: ${e?.message || 'sem detalhes'}`)
-    } finally {
-      setSaving(false)
-    }
-  }
-
   return (
     <div className="space-y-6">
       <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-lg">
@@ -663,16 +649,6 @@ export default function SubscriptionPage({ user, store, onBack }) {
       <div className="rounded-2xl bg-white dark:bg-gray-800 p-6 shadow border border-gray-100 dark:border-gray-700">
         <div className="flex items-center justify-between">
           <div className="text-base font-semibold text-gray-800 dark:text-white">Faturas</div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={saving}
-              onClick={runBatchGeneration}
-              className="px-3 py-2 rounded bg-gray-900 dark:bg-gray-700 text-white text-sm hover:bg-black dark:hover:bg-gray-600 disabled:opacity-60"
-            >
-              Gerar automaticamente
-            </button>
-          </div>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <select

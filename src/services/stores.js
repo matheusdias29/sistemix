@@ -90,11 +90,28 @@ export async function getStoreBySlug(slug){
 export function listenStore(storeId, callback){
   if(!storeId) return () => {}
   const ref = doc(db, 'stores', storeId)
-  return onSnapshot(ref, (snap) => {
+
+  // Primeira leitura via getDoc garante que os dados da loja carreguem logo na
+  // entrada. O onSnapshot mantém atualizado depois disso.
+  let cancelled = false
+  getDoc(ref).then(snap => {
+    if (cancelled) return
     if(snap.exists()){
       callback({ id: snap.id, ...snap.data() })
     }
+  }).catch(err => {
+    console.warn('[listenStore] getDoc inicial falhou:', err?.code || err?.message)
   })
+
+  const unsub = onSnapshot(ref, (snap) => {
+    if(snap.exists()){
+      callback({ id: snap.id, ...snap.data() })
+    }
+  }, (err) => {
+    console.warn('[listenStore] listener erro:', err?.code || err?.message)
+  })
+
+  return () => { cancelled = true; unsub() }
 }
 
 // Atualiza dados da loja (dados da empresa)

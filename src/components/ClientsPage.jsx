@@ -190,7 +190,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   const [hasMore, setHasMore] = useState(true)
   const cursorRef = useRef(null)  // cursor do servidor (DocumentSnapshot) para paginação por cursor
   const [loading, setLoading] = useState(false)
-  const [totalResults, setTotalResults] = useState(0)  // itens na página/resultados da pesquisa (cabeçalho da coluna)
+  const [totalResults, setTotalResults] = useState(0)  // total de resultados filtrados (mostrado no header)
   const [totalClientes, setTotalClientes] = useState(0) // total geral de clientes ativos (caixinha acima, só muda ao add/remover)
   
   // Menu e Ações
@@ -411,7 +411,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     try {
       if (!silent) setCacheSyncing(true)
       setIsCaching(true)
-      setCacheIncludesInactive(!!includeInactive)
+      // setCacheIncludesInactive será chamado DEPOIS do download (evita exibir count errado antes)
       // Se ainda não sabemos o total real, busca 1 vez ANTES de baixar tudo
       // (usado para validação de integridade do cache depois)
       let totalCountServer = knownTotal
@@ -440,13 +440,18 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           const cacheEntry = { schemaVersion: CACHE_SCHEMA_VERSION, includesInactive: !!includeInactive, data: all2, savedAt, totalCount: totalCountServer }
           await storageSet(cacheKey(storeId, uid), cacheEntry)
           setCachedClients(all2)
-          setTotalClientes(all2.length)
+          // CORREÇÃO: só atualiza totalClientes se NÃO for includeInactive (caixinha mostra ATIVOS)
+          if (!includeInactive) setTotalClientes(all2.length)
           setCacheLastUpdate(new Date(savedAt))
+          setCacheIncludesInactive(!!includeInactive)
           console.log(`[Clientes] 2ª tentativa OK: ${all2.length} (includesInactive=${includeInactive}). Salvando cache schema=${CACHE_SCHEMA_VERSION}.`)
         } else {
-          setCachedClients(all2.length > downloaded ? all2 : all)
-          setTotalClientes(all2.length > downloaded ? all2.length : downloaded)
+          const finalData = all2.length > downloaded ? all2 : all
+          setCachedClients(finalData)
+          // CORREÇÃO: só atualiza totalClientes se NÃO for includeInactive (caixinha mostra ATIVOS)
+          if (!includeInactive) setTotalClientes(finalData.length)
           setCacheLastUpdate(new Date(savedAt))
+          setCacheIncludesInactive(!!includeInactive)
           console.warn(`[Clientes] Mesmo na 2ª tentativa ficou incompleto (${all2.length > downloaded ? all2.length : downloaded}). Mostrando em memória, SEM salvar em disco.`)
         }
         return
@@ -462,8 +467,10 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       }
       await storageSet(cacheKey(storeId, uid), cacheEntry)
       setCachedClients(all)
-      setTotalClientes(all.length)  // total geral de clientes (caixinha acima)
+      // CORREÇÃO: só atualiza totalClientes se NÃO for includeInactive (caixinha mostra ATIVOS)
+      if (!includeInactive) setTotalClientes(all.length)
       setCacheLastUpdate(new Date(savedAt))
+      setCacheIncludesInactive(!!includeInactive)
       if (typeof totalCountServer === 'number') {
         console.log(`[Clientes] Cache salvo OK: ${downloaded}/${totalCountServer} (schema=${CACHE_SCHEMA_VERSION}, includesInactive=${includeInactive}).`)
       } else {
@@ -515,7 +522,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           console.log(`[Clientes] Smart Cache memória OK (primeira página): ${clients.length} clientes, total=${total}, hasMore=${hasMore}.`)
           setCachedClients(clients)
           setClients(clients)
-          setTotalResults(clients.length)  // itens da página atual (cabeçalho da coluna)
+          setTotalResults(total)  // total de resultados (não itens da página)
           cursorRef.current = null
           setHasMore(hasMore !== false)
           setPage(1)
@@ -574,7 +581,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         console.log(`[Clientes] ✅ DISCO VÁLIDO: ${dataLen} clientes, salvo há ${ageMin}min (schema=${hit.schemaVersion}, includesInactive=${hitIncludesInactive}). Exibindo NA HORA.`)
         if (!cancelled) {
           setCachedClients(hit.data)
-          setTotalClientes(dataLen)  // total geral de clientes (caixinha acima)
+          // CORREÇÃO: só atualiza totalClientes se NÃO for includeInactive (caixinha mostra ATIVOS)
+          if (!hitIncludesInactive) setTotalClientes(dataLen)
           setCacheLastUpdate(new Date(Number(hit.savedAt)))
           setCacheLoadedFromDisk(true)
           setCacheIncludesInactive(!!hitIncludesInactive)
@@ -702,8 +710,14 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     //    prevFilterStatusRef começa como null no boot, e é preenchido com o valor atual
     //    do filtro após o boot. Quando o usuário muda para 'inativo' ou '' (todos),
     //    e o valor anterior era 'active', DISPARA o download de inativos.
-    if (prevStatus !== null && prevStatus === normalizedStatus) {
-      // Não mudou desde o boot, não faz nada
+    //    IMPORTANTE: se prevStatus === null, é a primeira execução (boot), NÃO dispara download.
+    if (prevStatus === null) {
+      // Primeira execução do effect: apenas memoriza o status atual, não baixa nada
+      prevFilterStatusRef.current = normalizedStatus
+      return
+    }
+    if (prevStatus === normalizedStatus) {
+      // Não mudou desde a última vez, não faz nada
       return
     }
     prevFilterStatusRef.current = normalizedStatus
@@ -722,8 +736,6 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
 
     // Usuário MUDOU o filtro DEPOIS do boot para status que pede inativos.
   console.log(`[Clientes] ⚙️ Usuário MUDOU filtro status='${statusFilter}'. Cache SÓ tem ativos (${cachedClients?.length ?? 0}). Baixando TODOS (incluindo inativos)...`)
-    // Setamos flag includesInactive=true ANTES para não disparar 2x
-    setCacheIncludesInactive(true)
     const run = async () => {
       setCacheSyncing(true)
       setIsCaching(true)
@@ -803,8 +815,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
            const { clients: newClients, total } = await searchClientsByPage(storeId, query, page, PAGE_SIZE, filterActive)
            if(isMounted) {
              setClients(newClients)
-             setTotalResults(total)
-             setHasMore(page * PAGE_SIZE < total)
+             setTotalResults(total ?? newClients.length)
+             setHasMore(page * PAGE_SIZE < (total ?? newClients.length))
            }
         } else {
            // Página 1: sem cursor. Páginas > 1: usa cursorRef (não dispara re-render nem loop).
@@ -818,10 +830,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
              setClients(res.clients)
              if (res.lastDoc) cursorRef.current = res.lastDoc
              setHasMore(res.hasMore !== false)
-             // Atualiza total sempre que vier do servidor
-             if (res.total != null) {
-                setTotalResults(res.total)
-             }
+             // Atualiza total: usa o valor do servidor se disponível, senão estima pela página atual
+             setTotalResults(res.total ?? res.clients.length)
            }
         }
       } catch (err) {
@@ -1254,7 +1264,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       {/* Lista */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-visible">
         {/* Cabeçalho (apenas desktop) */}
-        <div className="hidden md:grid grid-cols-[1fr_6rem_5.5rem_3.5rem_1fr_12rem_6rem_2rem] gap-x-4 items-center px-4 py-3 text-sm text-gray-600 dark:text-gray-300 font-bold border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
+        <div className="hidden md:grid grid-cols-[1fr_6rem_5.5rem_3.5rem_1fr_12rem_6rem_2rem] gap-x-4 items-center px-4 py-3 text-sm text-gray-600 dark:text-gray-600 font-bold border-b dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50">
           <div>Clientes ({totalResults})</div>
           <div>Código</div>
           <div className="text-center">Atualizado</div>

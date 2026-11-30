@@ -37,6 +37,7 @@ import { AlertTriangle } from 'lucide-react'
 import { listenSubscription, computeStatusWithInvoices, getSubscriptionBillingInfo } from './services/subscriptions'
 import { listenInvoices, ensureOwnerInvoices } from './services/invoices'
 import { isPageAllowed, getFirstAllowedPage } from './lib/permissions'
+import { waitForAuthToken, ensureFreshToken } from './lib/firebase'
 
 const labels = {
   inicio: 'Início',
@@ -163,8 +164,31 @@ export default function App(){
   const [calculatorOpen, setCalculatorOpen] = useState(false)
   const [chatOpen, setChatOpen] = useState(false)
   const [chatUnreadCount, setChatUnreadCount] = useState(0)
+  // Firebase Auth demora alguns instantes para restaurar a sessão no
+  // carregamento da página e também após o login. Montar as telas antes
+  // disso fazia os listeners do Firestore serem criados sem autenticação
+  // (dados zerados no Início), corrigindo só ao trocar de aba (remontagem).
+  const [authReadyState, setAuthReadyState] = useState(false)
   const isOwner = user && !user.memberId
   const perms = user?.permissions || {}
+
+  // Sempre que o usuário ou a loja mudar, reseta o authReadyState para forçar
+  // a espera pelo token de ID do Firebase antes de montar as telas. Isso evita
+  // que os listeners do Firestore sejam criados sem auth válida (dados zerados
+  // no Início) após login ou troca de loja.
+  useEffect(() => {
+    let cancelled = false
+    setAuthReadyState(false)
+    waitForAuthToken().then(() => { if (!cancelled) setAuthReadyState(true) })
+    return () => { cancelled = true }
+  }, [user, store])
+
+  // Wrapper para onLoggedIn (chamado pelo LoginPage): aguarda o Firebase Auth
+  // estar com token de ID pronto antes de definir o usuário.
+  const handleLoggedIn = async (nextUser) => {
+    await ensureFreshToken() // renova o token anônimo do Firebase para auth válida no Firestore
+    setUser(nextUser)
+  }
 
   const billingInfo = React.useMemo(() => {
     return getSubscriptionBillingInfo(subscriptionState, ownerInvoices, store, user)
@@ -521,11 +545,24 @@ export default function App(){
 
   // Fluxo original: Login -> Selecionar Loja
   if (!user) {
-    return <LoginPage onLoggedIn={setUser} />
+    return <LoginPage onLoggedIn={handleLoggedIn} />
   }
 
   if (!store) {
     return <SelectStorePage user={user} onSelect={(s) => setStore(s)} />
+  }
+
+  // Aguarda o Firebase Auth restaurar a sessão antes de montar as telas que
+  // criam listeners do Firestore (Início, etc). Evita o bug dos dados zerados.
+  if (!authReadyState) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#f7faf9] dark:bg-[#0b1320]">
+        <div className="flex flex-col items-center gap-3">
+          <div className="h-10 w-10 rounded-full border-4 border-green-600 border-t-transparent animate-spin" aria-hidden />
+          <span className="text-sm text-gray-500 dark:text-gray-400">Carregando…</span>
+        </div>
+      </div>
+    )
   }
 
   function onNavigate(next, params){

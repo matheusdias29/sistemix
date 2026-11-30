@@ -735,42 +735,11 @@ const canEditService = isOwner || perms.services?.edit
     return () => { unsubP && unsubP(); unsubSv && unsubSv(); unsubC && unsubC(); unsubS && unsubS(); unsubMembers && unsubMembers(); unsubFees && unsubFees() }
   }, [storeId, ownerId])
 
-  // Product Cache (Background)
-  useEffect(() => {
-    if (!storeId) return
-    if (cachedProducts || isCaching) return
-
-    setIsCaching(true)
-    getAllProducts(storeId).then(all => {
-      const optimized = all.map(p => ({
-        id: p.id,
-        name: p.name,
-        code: p.code,
-        reference: p.reference,
-        barcode: p.barcode,
-        stock: p.stock,
-        salePrice: p.salePrice,
-        promoPrice: p.promoPrice,
-        priceMin: p.priceMin,
-        categoryId: p.categoryId,
-        variations: p.variations,
-        variationsData: p.variationsData,
-        stockInitial: p.stockInitial,
-        active: p.active,
-        image: p.image
-      }))
-      setCachedProducts(optimized)
-    }).catch(err => {
-      console.error('Error loading product cache:', err)
-    }).finally(() => {
-      setIsCaching(false)
-    })
-  }, [storeId, cachedProducts, isCaching])
-
-  useEffect(() => {
-    setCachedProducts(null)
-    setIsCaching(false)
-  }, [storeId])
+  // listenProducts (no useEffect acima) já carrega todos os produtos da loja em
+  // tempo real. O getAllProducts aqui era um download duplicado e pesado
+  // (paginação de 1000/1000) que atrasava o carregamento inicial sem trazer
+  // benefício: todos os usos de cachedProducts já fazem fallback para productsAll (||).
+  // Mantido apenas o estado para não quebrar referências; fica null.
 
   const totalProductsAgg = useMemo(() => {
     return osProducts.reduce((s, p) => s + ((parseFloat(p.price)||0) * (parseFloat(p.quantity)||0)), 0)
@@ -1373,7 +1342,7 @@ const canEditService = isOwner || perms.services?.edit
   }
 
   // ========================================================================
-  // ðŸ’³ Ãcones de Forma de Pagamento (idêntico Ã  página de Vendas)
+  // 📳 Ícones de Forma de Pagamento (idêntico à página de Vendas)
   // ========================================================================
   const paymentIcon = (label) => {
     const m = String(label || '').toLowerCase()
@@ -1381,7 +1350,7 @@ const canEditService = isOwner || perms.services?.edit
       return <img src={pixIcon} alt="PIX" className="w-4 h-4 inline-block" />
     }
     if (m.includes('dinheiro')) {
-      return <span className="inline-block">ðŸ’µ</span>
+      return <span className="inline-block">💵</span>
     }
     if (m.includes('débito') || m.includes('debito') || m.includes('crédito') || m.includes('credito')) {
       return (
@@ -1390,9 +1359,9 @@ const canEditService = isOwner || perms.services?.edit
         </svg>
       )
     }
-    if (m.includes('boleto')) return <span className="inline-block">ðŸ§¾</span>
-    if (m.includes('transfer')) return <span className="inline-block">ðŸ”</span>
-    if (m.includes('voucher')) return <span className="inline-block">ðŸŽŸï¸</span>
+    if (m.includes('boleto')) return <span className="inline-block">🧾</span>
+    if (m.includes('transfer')) return <span className="inline-block">🏦</span>
+    if (m.includes('voucher')) return <span className="inline-block">🏷️</span>
     return (
       <svg className="w-4 h-4 text-gray-700 inline-block" viewBox="0 0 24 24" fill="currentColor">
         <path d="M20,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4M20,8H4V6H20V8Z"/>
@@ -1453,7 +1422,7 @@ const canEditService = isOwner || perms.services?.edit
                   className="px-3 py-2 rounded text-sm border border-gray-200 dark:border-gray-600 bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors"
                   title="Selecionar período"
                 >
-                  ðŸ“… {dateRange.label}
+                  📅 {dateRange.label}
                 </button>
                 <div className="text-sm text-gray-600 dark:text-gray-300 flex items-center gap-2">
                   <span>Formato:</span>
@@ -1698,8 +1667,8 @@ const canEditService = isOwner || perms.services?.edit
               const oldStatus = String(statusTargetOrder.status || '').toLowerCase()
               
               if (newStatus.includes('cancelad') && !oldStatus.includes('cancelad')) {
-                // ðŸ›¡ï¸ IDEMPOTÃŠNCIA: Se estoque já foi devolvido anteriormente (por cancelamento de Venda/PV associada ou cancelamento duplicado),
-                // NÃƒO devolver NOVAMENTE para não gerar entradas falsas e inflar o estoque.
+                // ⚠️ IDEMPOTÊNCIA: Se estoque já foi devolvido anteriormente (por cancelamento de Venda/PV associada ou cancelamento duplicado),
+                // NÃO devolver NOVAMENTE para não gerar entradas falsas e inflar o estoque.
                 const alreadyReturned =
                   statusTargetOrder.stockReturned === true ||
                   statusTargetOrder.stockReversed === true
@@ -1790,7 +1759,7 @@ const canEditService = isOwner || perms.services?.edit
                   })
                 }
 
-                // ðŸ›¡ï¸ PROPAGAÃ‡ÃƒO INVERSA O.S. â†’ P.V.:
+                // ⚠️ PROPAGAÇÃO INVERSA O.S. → P.V.:
                 // Ao cancelar uma O.S., propagar stockReturned=true para TODAS as
                 // Vendas (PV) vinculadas (campos de ligação: originalOrderId,
                 // serviceOrderId ou orderId apontando para a O.S.).
@@ -1815,14 +1784,14 @@ const canEditService = isOwner || perms.services?.edit
                           updatedAt: new Date(),
                           updatedBy: user?.name || attendant || 'Sistema'
                         })
-                        console.warn(`[idempotencia-OSâ†’PV] O.S. ${statusTargetOrder.number || osId} cancelada â†’ propagado stockReturned=true para P.V. ${pv.number || pv.id}`)
+                        console.warn(`[idempotencia-OS→PV] O.S. ${statusTargetOrder.number || osId} cancelada → propagado stockReturned=true para P.V. ${pv.number || pv.id}`)
                       }
                     } catch (pvErr) {
-                      console.warn(`[idempotencia-OSâ†’PV] Falha ao atualizar P.V. ${pv.id} (nao-fatal):`, pvErr)
+                      console.warn(`[idempotencia-OS→PV] Falha ao atualizar P.V. ${pv.id} (nao-fatal):`, pvErr)
                     }
                   }
                 } catch (propagErr) {
-                  console.warn('[idempotencia-OSâ†’PV] Falha geral na propagação OSâ†’PV (nao-fatal):', propagErr)
+                  console.warn('[idempotencia-OS→PV] Falha geral na propagação OS→PV (nao-fatal):', propagErr)
                 }
               } else if (oldStatus.includes('cancelad') && !newStatus.includes('cancelad')) {
                 // Lógica inversa: Cancelado -> status ativo (baixa no estoque novamente)
@@ -1895,7 +1864,7 @@ const canEditService = isOwner || perms.services?.edit
                   await updateOrder(statusTargetOrder.id, { stockReturned: false, stockReversed: false })
                 } catch (e) { console.warn('updateOrder stockReturned=false falhou (nao-fatal):', e) }
 
-                // ðŸ›¡ï¸ PROPAGAÃ‡ÃƒO INVERSA (reabertura): resetar flags nas PVs vinculadas
+                // ⚠️ PROPAGAÇÃO INVERSA (reabertura): resetar flags nas PVs vinculadas
                 // também (senão elas pensam que estoque já voltou mesmo após reabertura).
                 try {
                   const osId = String(statusTargetOrder.id).trim()
@@ -1915,14 +1884,14 @@ const canEditService = isOwner || perms.services?.edit
                           updatedAt: new Date(),
                           updatedBy: user?.name || attendant || 'Sistema'
                         })
-                        console.warn(`[idempotencia-OSâ†’PV-reabrir] O.S. ${statusTargetOrder.number || osId} REABERTA â†’ reset flags em P.V. ${pv.number || pv.id}`)
+                        console.warn(`[idempotencia-OS→PV-reabrir] O.S. ${statusTargetOrder.number || osId} REABERTA → reset flags em P.V. ${pv.number || pv.id}`)
                       }
                     } catch (pvErr) {
-                      console.warn(`[idempotencia-OSâ†’PV-reabrir] Falha PV ${pv.id} (nao-fatal):`, pvErr)
+                      console.warn(`[idempotencia-OS→PV-reabrir] Falha PV ${pv.id} (nao-fatal):`, pvErr)
                     }
                   }
                 } catch (propagErr) {
-                  console.warn('[idempotencia-OSâ†’PV-reabrir] Falha geral (nao-fatal):', propagErr)
+                  console.warn('[idempotencia-OS→PV-reabrir] Falha geral (nao-fatal):', propagErr)
                 }
               }
 
@@ -2208,15 +2177,15 @@ const canEditService = isOwner || perms.services?.edit
                     className="h-9 w-9 border rounded flex items-center justify-center md:h-auto md:w-auto md:px-3 md:py-2 text-sm"
                     aria-label="Período"
                     title="Período">
-                    <span className="md:hidden">ðŸ“…</span>
-                    <span className="hidden md:inline">ðŸ“… {dateRange.label}</span>
+                    <span className="md:hidden">📅</span>
+                    <span className="hidden md:inline">📅 {dateRange.label}</span>
                   </button>
                   <button type="button" onClick={()=>setFiltersOpen(v=>!v)}
                     className="h-9 w-9 border rounded flex items-center justify-center md:h-auto md:w-auto md:px-3 md:py-2 text-sm"
                     aria-label="Filtros"
                     title="Filtros">
-                    <span className="md:hidden">âš™ï¸</span>
-                    <span className="hidden md:inline">âš™ï¸ Filtros</span>
+                    <span className="md:hidden">⚙️</span>
+                    <span className="hidden md:inline">⚙️ Filtros</span>
                   </button>
                 </div>
                 )}
@@ -2290,7 +2259,7 @@ const canEditService = isOwner || perms.services?.edit
           {listTab==='os' ? (
               !canView ? (
                 <div className="mt-8 text-center text-gray-500 dark:text-gray-400">
-                  <div className="text-4xl mb-2">ðŸ”’</div>
+                  <div className="text-4xl mb-2">📄</div>
                   <div>Você não tem permissão para visualizar ordens de serviço.</div>
                 </div>
               ) : (
@@ -2742,7 +2711,7 @@ const canEditService = isOwner || perms.services?.edit
         <div className="mt-2">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
-              <button onClick={()=>setView('list')} className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">â† Voltar</button>
+              <button onClick={()=>setView('list')} className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">← Voltar</button>
             </div>
             <div className="flex items-center gap-2">
               {canChangeStatus && (
@@ -3082,7 +3051,7 @@ const canEditService = isOwner || perms.services?.edit
                       onClick={()=>setFeesModalOpen(true)}
                       className="flex items-center gap-2 text-sm text-green-600 hover:text-green-800 font-medium"
                     >
-                      <span>ðŸ·ï¸</span>Adicionar Taxa
+                      <span>💳</span>Adicionar Taxa
                     </button>
                   </div>
                 )}
@@ -3175,7 +3144,7 @@ const canEditService = isOwner || perms.services?.edit
                   {isOrderLocked && editingOrderId && (
                     <div className="flex-1 text-right">
                       <div className="inline-flex items-center gap-2 px-4 py-2 rounded bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-sm font-medium">
-                        <span>ðŸ”’</span>
+                        <span>📄</span>
                         <span>O.S. faturada/finalizada. Para editar, antes cancele o faturamento / movimento de caixa.</span>
                       </div>
                     </div>
@@ -3526,7 +3495,7 @@ const canEditService = isOwner || perms.services?.edit
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl w-full max-w-sm p-6 relative animate-in fade-in zoom-in duration-200 border dark:border-gray-700">
             <div className="flex flex-col items-center text-center">
               <div className="w-16 h-16 bg-red-50 dark:bg-red-900/20 rounded-full flex items-center justify-center mb-4">
-                <span className="text-3xl text-red-500 dark:text-red-400">âš ï¸</span>
+                <span className="text-3xl text-red-500 dark:text-red-400">⚠️</span>
               </div>
               <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-2">Atenção</h3>
               <p className="text-gray-600 dark:text-gray-300 mb-6">{alertMessage}</p>
@@ -3567,7 +3536,7 @@ const canEditService = isOwner || perms.services?.edit
                 )
               })}
               {availableFees.length === 0 && (
-                <div className="text-sm text-gray-500 dark:text-gray-400">Nenhuma taxa configurada (Configurações â†’ Taxas adicionais).</div>
+                <div className="text-sm text-gray-500 dark:text-gray-400">Nenhuma taxa configurada (Configurações → Taxas adicionais).</div>
               )}
             </div>
             <div className="p-4 border-t dark:border-gray-700 bg-gray-50 dark:bg-gray-700/50 flex items-center gap-3">
@@ -3575,7 +3544,7 @@ const canEditService = isOwner || perms.services?.edit
                 onClick={() => setFeesModalOpen(false)}
                 className="flex-1 py-2 text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-700 rounded text-sm font-medium"
               >
-                â† Voltar
+                ← Voltar
               </button>
               <button
                 onClick={() => setFeesModalOpen(false)}

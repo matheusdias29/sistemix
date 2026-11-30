@@ -38,7 +38,9 @@ function isOsFinalizadaFaturada(status) {
 function getBillingDate(o) {
   if (!o) return null
   const statusLow = (o?.status || '').toLowerCase()
-  const isSale = statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista' || o?.type === 'sale'
+  const isSale = statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista'
+    || statusLow.includes('pedido') || statusLow.includes('condicional') || statusLow.includes('orçamento')
+    || o?.type === 'sale'
   const isOS = isOsFinalizadaFaturada(o?.status) || o?.type === 'service_order'
   const isBilled = (isSale || isOS) && !statusLow.includes('cancelad')
 
@@ -80,7 +82,9 @@ export default function CommissionsPage({ storeId, store, onNavigate }) {
       if (statusLow.includes('cancelad')) return false
 
       const isOS = isOsFinalizadaFaturada(o?.status)
-      const isSale = !isOS && (statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista' || o?.type === 'sale')
+      const isSale = !isOS && (statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista'
+        || statusLow.includes('pedido') || statusLow.includes('condicional') || statusLow.includes('orçamento')
+        || o?.type === 'sale')
 
       if (!isSale && !isOS) return false
 
@@ -106,7 +110,9 @@ export default function CommissionsPage({ storeId, store, onNavigate }) {
       if (statusLow.includes('cancelad')) return
 
       const isOS = isOsFinalizadaFaturada(o.status)
-      const isSale = !isOS && (statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista' || o.type === 'sale')
+      const isSale = !isOS && (statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista'
+        || statusLow.includes('pedido') || statusLow.includes('condicional') || statusLow.includes('orçamento')
+        || o.type === 'sale')
 
       const total = Number(o.total || o.valor || 0)
 

@@ -60,17 +60,50 @@ async function getNextOrderNumber(storeId, type){
 }
 
 export function listenOrders(callback, storeId, maxItems = 5000){
-  const constraints = storeId
-    ? [where('storeId','==',storeId), orderBy('__name__', 'desc')]
-    : [orderBy('__name__', 'desc')]
+  if (!storeId) return () => {}
+
+  // O Firestore rejeita limit > 10000 (invalid-argument). Sem esse teto,
+  // a query inteira falha silenciosamente e a tela mostra dados zerados.
+  if (maxItems && maxItems > 10000) maxItems = 10000
+
+  const constraints = [where('storeId','==',storeId), orderBy('__name__', 'desc')]
   if (maxItems && maxItems > 0) constraints.push(firestoreLimit(maxItems))
   const q = query(colRef, ...constraints)
-  return onSnapshot(q, (snap) => {
+
+  let cancelled = false
+
+  const run = (attempt) => {
+    if (cancelled) return
+    getDocs(q).then(snap => {
+      if (cancelled) return
+      const items = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a,b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0))
+      callback(items)
+    }).catch(err => {
+      if (cancelled) return
+      if (attempt < 5 && (err?.code === 'failed-precondition' || err?.code === 'unauthenticated' || err?.message?.includes('permission'))) {
+        // Token do Firebase Auth ainda não está pronto no primeiro mount;
+        // tenta novamente com atraso antes de desistir e deixar o onSnapshot
+        // assumir quando a sessão estiver estabelecida.
+        setTimeout(() => run(attempt + 1), 600 * attempt)
+      } else {
+        console.warn('[listenOrders] getDocs falhou após tentativas:', err?.code || err?.message, '| detalhe:', err?.message, '| stack:', err?.stack)
+      }
+    })
+  }
+  run(1)
+
+  const unsub = onSnapshot(q, (snap) => {
     const items = snap.docs
       .map(d => ({ id: d.id, ...d.data() }))
       .sort((a,b) => (b.createdAt?.toMillis?.() ?? 0) - (a.createdAt?.toMillis?.() ?? 0))
     callback(items)
+  }, (err) => {
+    console.warn('[listenOrders] listener erro:', err?.code || err?.message, '| detalhe:', err?.message)
   })
+
+  return () => { cancelled = true; unsub() }
 }
 
 export async function addOrder(order, storeId){

@@ -36,6 +36,7 @@ function getBillingDate(o){
   if (!o) return null
   const statusLow = (o.status || '').toLowerCase()
   const isSale = statusLow === 'venda' || statusLow === 'cliente final' || statusLow === 'cliente lojista'
+    || statusLow.includes('pedido') || statusLow.includes('condicional') || statusLow.includes('orçamento')
   const isOS = isOsFinalizadaFaturada(o.status)
   const isBilled = (isSale || isOS) && !statusLow.includes('cancelad')
   if (isBilled) {

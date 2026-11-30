@@ -14,7 +14,8 @@ export default function CommissionsModal({ open, onClose, orders, store }) {
       // Skip cancelled
       if (status.includes('cancelad')) return
 
-      const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista' || o.type === 'sale'
+      const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista'
+        || status.includes('pedido') || status.includes('condicional') || status.includes('orçamento') || o.type === 'sale'
       // Use the same logic as HomePage for "Finished OS"
       const isOS = !isSale && (status.includes('finalizada') || status.includes('finalizado') || status.includes('faturada') || status.includes('faturado'))
 
