@@ -462,13 +462,14 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
     )
     // Busca documentos limitados para contar únicos sem duplicatas
     // getCountFromServer não suporta desduplicação, então buscamos IDs reais
-    const [snapPhoneIds, snapWhatsappIds, snapCpfIds] = await Promise.all([
+    const [snapPhoneIds, snapWhatsappIds, snapCpfIds, snapCodeIds] = await Promise.all([
       getDocs(query(colRef, ...baseConstraints, orderBy('phoneDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
       getDocs(query(colRef, ...baseConstraints, orderBy('whatsappDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
-      getDocs(query(colRef, ...baseConstraints, orderBy('cpfDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000)))
+      getDocs(query(colRef, ...baseConstraints, orderBy('cpfDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
+      getDocs(query(colRef, ...baseConstraints, orderBy('codeLower'), startAt(lower), endAt(lower + ''), limit(10000)))
     ])
     // Une IDs únicos (Set para desduplicar)
-    const uniqueIds = new Set([...snapPhoneIds.docs.map(d => d.id), ...snapWhatsappIds.docs.map(d => d.id), ...snapCpfIds.docs.map(d => d.id)])
+    const uniqueIds = new Set([...snapPhoneIds.docs.map(d => d.id), ...snapWhatsappIds.docs.map(d => d.id), ...snapCpfIds.docs.map(d => d.id), ...snapCodeIds.docs.map(d => d.id)])
     total = uniqueIds.size
 
     // 2. Busca dos dados da p\u00e1gina (telefone + whatsapp + cpf)
@@ -497,10 +498,19 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
       endAt(digitsVal + '\uf8ff'),
       limit(targetIndex + pageSize)
     )
-    const [snapPhoneData, snapWhatsappData, snapCpfData] = await Promise.all([
+    const qCodeData = query(
+      colRef,
+      ...baseConstraints,
+      orderBy('codeLower'),
+      startAt(lower),
+      endAt(lower + '\uf8ff'),
+      limit(targetIndex + pageSize)
+    )
+    const [snapPhoneData, snapWhatsappData, snapCpfData, snapCodeData] = await Promise.all([
       getDocs(qPhoneData),
       getDocs(qWhatsappData),
-      getDocs(qCpfData)
+      getDocs(qCpfData),
+      getDocs(qCodeData)
     ])
 
     // Combina e remove duplicados (mesmo cliente pode aparecer em v\u00e1rios campos)
@@ -508,6 +518,7 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
     snapPhoneData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
     snapWhatsappData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
     snapCpfData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
+    snapCodeData.docs.forEach(d => { if (!byId.has(d.id)) byId.set(d.id, { id: d.id, ...d.data() }) })
     const allDocs = Array.from(byId.values())
     const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)
     const clients = pageDocs
@@ -556,6 +567,15 @@ export async function addClient(client, storeId, opts = {}){
   }
   const ownerClientKey = buildOwnerClientKey(client)
 
+  let finalCode = String(client.code || '').trim()
+  if (!finalCode) {
+    try {
+      finalCode = await getNextClientCode(storeId)
+    } catch {
+      finalCode = ''
+    }
+  }
+
   const data = {
     storeId,
     ownerId: ownerId || '',
@@ -576,14 +596,14 @@ export async function addClient(client, storeId, opts = {}){
     state: client.state ?? '',
     email: client.email ?? '',
     notes: client.notes ?? '',
-    code: client.code ?? '',
+    code: finalCode,
     identity: client.identity ?? '',
     stateRegistrationIndicator: client.stateRegistrationIndicator ?? '',
     motherName: client.motherName ?? '',
     birthDate: client.birthDate ?? '',
     active: client.active === false ? false : true,
-    createdBy: client.createdBy ?? '',
-    lastEditedBy: client.lastEditedBy ?? '',
+    createdBy: client.createdBy ?? client.lastEditedBy ?? 'Admin',
+    lastEditedBy: client.lastEditedBy ?? client.createdBy ?? 'Admin',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }
