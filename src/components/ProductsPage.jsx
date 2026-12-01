@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react'
-import { getProductsByPage, searchProductsByPage, getTotalProductsCount, getTotalActiveProductsCount, updateProduct, addProduct, removeProduct, getAllProducts, getActiveProducts, getAvailableProductReference, syncUnifiedStockAcrossStores, findEquivalentProductInList, adjustProductStockTransactionally } from '../services/products'
+import { getProductsByPage, searchProductsByPage, getTotalProductsCount, getTotalActiveProductsCount, updateProduct, addProduct, removeProduct, getAllProducts, getActiveProducts, getAvailableProductReference, syncUnifiedStockAcrossStores, findEquivalentProductInList, adjustProductStockTransactionally, getProductsPageCursor, searchProductsCursor } from '../services/products'
 import NewProductModal, { ensureSupplierInStore } from './NewProductModal'
 import { listenCategories, updateCategory, addCategory, removeCategory } from '../services/categories'
 import NewCategoryModal from './NewCategoryModal'
@@ -164,14 +164,12 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
       { key: 'categorias', label: 'Categorias' },
       { key: 'movestoque', label: 'Movimento De Estoque' },
       { key: 'fornecedores', label: 'Fornecedores' },
-      { key: 'compras', label: 'Compras' },
     ]
     if (isOwner) return t
     return t.filter(item => {
       if (item.key === 'categorias') return true
       if (item.key === 'movestoque') return perms.products?.edit || perms.products?.create
       if (item.key === 'fornecedores') return perms.suppliers?.view
-      if (item.key === 'compras') return perms.purchases?.view
       return true
     })
   }, [isOwner, perms])
@@ -196,6 +194,16 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
   const [totalResults, setTotalResults] = useState(0)
   const [cachedProducts, setCachedProducts] = useState(null)
   const [isCaching, setIsCaching] = useState(false)
+
+  // --- Paginação por cursor (espelha Clients) ---
+  // Usada APENAS em modo cursor (sem busca, sem filtro avançado). Em modo
+  // "download total" (filtro avançado ativo) o cache cheio assume e estes
+  // cursores não são consultados.
+  const cursorStackRef = useRef([])   // cursorStack[p] = startAfter p/ VAI p/ página p+1
+  const pageDataRef = useRef({})      // pageData[p] = array dos produtos da página p (back instantâneo)
+  const searchCursorRef = useRef(null) // cursor da página atual da busca (nome/barcode)
+  const loadContextRef = useRef(null) // chave do contexto p/ qual os cursores são válidos
+  const [cursorHasMore, setCursorHasMore] = useState(false)
 
   // --- NOVO: Smart Cache Persistente (igual clientes) ---
   const uid = user?.id || user?.uid || user?.memberId || 'anon'
@@ -350,6 +358,22 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
 
   const [showFilters, setShowFilters] = useState(false)
   const [activeFilters, setActiveFilters] = useState({})
+
+  // Filtros avançados exigem a loja inteira em memória → força download total.
+  // (o status ativo/inativo é "básico" e entra no modo cursor, não conta aqui)
+  const ADVANCED_FILTER_KEYS = ['categoryId', 'supplier', 'origin', 'ncm', 'cest', 'validityStart', 'validityEnd', 'lowStock', 'noStock']
+  const hasAdvancedFilter = ADVANCED_FILTER_KEYS.some(k => activeFilters[k] !== undefined && activeFilters[k] !== null && activeFilters[k] !== '')
+  // Resolvidos NO SERVIDOR (índices próprios) → não baixam a loja inteira:
+  //   categoria  → índice storeId+categoryId+nameLower (igualdade)
+  //   ncm / cest → índice storeId+<campo>+nameLower (busca por PREFIXO)
+  // Só os demais avançados (fornecedor/origem/validade/estoque) exigem download.
+  const SERVER_FILTER_KEYS = ['categoryId', 'ncm', 'cest']
+  const hasSearchQuery = !!(query && query.trim().length > 0)
+  const needsFullDownload = hasSearchQuery || ADVANCED_FILTER_KEYS
+    .filter(k => !SERVER_FILTER_KEYS.includes(k))
+    .some(k => activeFilters[k] !== undefined && activeFilters[k] !== null && activeFilters[k] !== '')
+  const hasAnyStatusFilter = !!(activeFilters.filterActive !== undefined || activeFilters.filterInactive !== undefined)
+
   const [modalOpen, setModalOpen] = useState(false)
   const [editModalOpen, setEditModalOpen] = useState(false)
   const [editingProduct, setEditingProduct] = useState(null)
@@ -1236,26 +1260,11 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
     let cancelled = false
 
     if (!PERSISTENT_CACHE_ENABLED) {
-      // --- COMPORTAMENTO ORIGINAL (só em memória) ---
-      getTotalProductsCount(storeId).then(count => {
-        if (cancelled) return
-        if (!query.trim() && !cachedProducts) setTotalResults(count)
-      }).catch(console.error)
-      if (!cachedProducts && !isCaching) {
-        setIsCaching(true)
-        console.log('[Produtos] Smart Cache (memória) iniciando...')
-        getAllProducts(storeId).then(all => {
-          if (cancelled) return
-          console.log(`[Produtos] Smart Cache memória OK: ${all.length} produtos.`)
-          setCachedProducts(all)
-          setTotalResults(all.length)
-          setIsCaching(false)
-          setCacheLastUpdate(new Date())
-        }).catch(err => {
-          console.error('Erro Smart Cache produtos:', err)
-          if (!cancelled) setIsCaching(false)
-        })
-      }
+      // --- MODO MEMÓRIA (atual) ---
+      // O boot de dados agora é delegado a dois efeitos dedicados:
+      //   · cursor (sem filtro avançado) → o useEffect de load() baixa a 1ª página
+      //   · download total (filtro avançado) → o efeito híbrido abaixo
+      // Este efeito não baixa nada em memória, evitando fetch duplicado.
       return
     }
 
@@ -1421,10 +1430,78 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
   useEffect(() => {
     let isMounted = true
 
+    // Chave do contexto p/ o qual a pilha de cursores é válida. Se mudo
+    // (trocar loja / busca / status), reinicio os cursores ANTES de buscar,
+    // para não caminhar com cursor velho (dados errados).
+    const fActive = activeFilters.filterActive ?? true
+    const fInactive = activeFilters.filterInactive ?? false
+    const fCat = activeFilters.categoryId ?? null
+    const fNcm = activeFilters.ncm ?? null
+    const fCest = activeFilters.cest ?? null
+    const ctxKey = `${storeId}|${query}|${fActive}|${fInactive}|${fCat}|${fNcm}|${fCest}`
+    if (loadContextRef.current !== ctxKey) {
+      cursorStackRef.current = [null]
+      pageDataRef.current = {}
+      searchCursorRef.current = null
+      setCursorHasMore(false)
+      loadContextRef.current = ctxKey
+    }
+
+    // Parâmetro de status p/ o modo cursor:
+    // · SEM botão de status apertado → null (mostra todos) → usa o índice
+    //   existente storeId+nameLower (nunca falha por falta de índice).
+    // · Ativo / Inativo → true / false → usa índice composto storeId+active+nameLower.
+    let statusParam = null
+    if (hasAnyStatusFilter) {
+      if (fActive && !fInactive) statusParam = true
+      else if (!fActive && fInactive) statusParam = false
+      else statusParam = null // ambos = todos
+    }
+
+    // Categoria, NCM e CEST rodam no servidor (índices próprios) → não baixam a
+    // loja inteira. Quando um filtro "local" (fornecedor/validade/estoque) está
+    // ativo, needsFullDownload é true e esses vão pro download total + filtro local.
+    const categoryParam = needsFullDownload ? null : (fCat ?? null)
+    const ncmParam = needsFullDownload ? null : (fNcm != null && fNcm !== '' ? String(fNcm) : null)
+    const cestParam = needsFullDownload ? null : (fCest != null && fCest !== '' ? String(fCest) : null)
+
+    // "Frontier" = maior página já baixada (voltar é instantâneo; à frente, caminha)
+    const getMaxFetched = () => {
+      const keys = Object.keys(pageDataRef.current).map(Number)
+      return keys.length ? Math.max(...keys) : 0
+    }
+
+    // Caminha a pilha de cursores até a página alvo. Se já tem a página em
+    // memória, volta instantaneamente; senão busca à frente um a um.
+    const walkToPage = async (target) => {
+      const maxP = getMaxFetched()
+      if (target <= maxP && pageDataRef.current[target]) {
+        setProducts(pageDataRef.current[target])
+        return
+      }
+      let cursor = cursorStackRef.current[maxP] // cursor p/ buscar a página maxP+1
+      for (let p = maxP + 1; p <= target; p++) {
+        const { products: batch, lastDoc, total, hasMore } = await getProductsPageCursor(
+          storeId, PAGE_SIZE, cursor, statusParam, 'nameLower', 'asc', categoryParam
+        )
+        if (!isMounted) return
+        pageDataRef.current[p] = batch
+        cursorStackRef.current[p] = lastDoc // cursor p/ buscar a página p+1
+        cursor = lastDoc
+        if (p === target) {
+          setProducts(batch)
+          setTotalResults(total ?? batch.length)
+          setCursorHasMore(hasMore)
+        }
+        if (!hasMore) break // não tem mais páginas
+      }
+    }
+
     const load = async () => {
-      // Se tiver cache, a busca e paginação são locais via useMemo 'filtered' e 'paginatedResults'
-      // Portanto, não precisamos fazer nada aqui se houver cache.
-      if (cachedProducts) {
+      // Full-download mode (filtro avançado NÃO-resolvido-no-servidor ativo): a
+      // filtragem roda local sobre o cache cheio → não buscamos por cursor.
+      // Só categoria é resolvida no servidor (índice) → cai no cursor abaixo.
+      if (needsFullDownload) {
         setLoading(false)
         return
       }
@@ -1432,23 +1509,22 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
       setLoading(true)
       try {
         if (query.trim()) {
-           // Busca inicial enquanto o cache não carrega (legado/fallback)
-           const { products: newProducts, total } = await searchProductsByPage(storeId, query, page, PAGE_SIZE)
+           // Busca por PALAVRA (array-contains em searchWords), paginada por skip.
+           // A página 4º arg é a própria `page` → p/ qualquer página é só um offset.
+           const { products: newProducts, total, hasMore } = await searchProductsCursor(
+             storeId, query, PAGE_SIZE, page
+           )
            if(isMounted) {
              setProducts(newProducts)
-             setTotalResults(total)
+             setTotalResults(total ?? newProducts.length)
+             setCursorHasMore(hasMore)
            }
         } else {
-           // Carregamento normal por página (sem busca e sem cache ainda)
-           const newProducts = await getProductsByPage(storeId, page, PAGE_SIZE)
-           if(isMounted) {
-             setProducts(newProducts)
-             // O total vem do servidor
-             getTotalProductsCount(storeId).then(c => isMounted && setTotalResults(c))
-           }
+           // Navegação por cursor (sem busca): vai direto à página pedida
+           await walkToPage(page)
         }
       } catch (err) {
-        console.error(err)
+        console.error('Erro carregando produtos por página:', err)
       } finally {
         if(isMounted) setLoading(false)
       }
@@ -1463,12 +1539,44 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
       isMounted = false
       clearTimeout(timeoutId)
     }
-  }, [storeId, page, query, cachedProducts])
+  }, [storeId, page, query, cachedProducts, activeFilters])
 
   // Reset page on query or filter change
   useEffect(() => {
      setPage(1)
   }, [storeId, query, activeFilters])
+
+  // Reinicia a pilha de cursores ao trocar de loja / busca / filtros,
+  // para navegação recomeçar da 1ª página sem cursor velho.
+  useEffect(() => {
+     cursorStackRef.current = [null]
+     pageDataRef.current = {}
+     searchCursorRef.current = null
+     setCursorHasMore(false)
+  }, [storeId, query, activeFilters])
+
+  // HÍBRIDO: filtro avançado que SÓ roda local ATIVADO → baixa a loja inteira
+  // 1× para filtrar localmente. DESLIGADO → volta ao modo cursor (limpa cache).
+  // Categoria NÃO entra aqui: ela é resolvida no servidor, então sozinha não
+  // dispara download.
+  useEffect(() => {
+    if (needsFullDownload && !cachedProducts && !isCaching) {
+      setIsCaching(true)
+      console.log('[Produtos] Filtro avançado (local) ativo → baixando TODOS os produtos (1×)...')
+      getAllProducts(storeId).then(all => {
+        if (!all) return
+        console.log(`[Produtos] Smart Cache memória OK: ${all.length} produtos.`)
+        setCachedProducts(all)
+        setTotalResults(all.length)
+        setCacheLastUpdate(new Date())
+      }).catch(err => {
+        console.error('Erro baixar todos (filtro avançado):', err)
+      }).finally(() => setIsCaching(false))
+      return
+    }
+    // Mantém o cache em memória para buscas futuras ficarem instantâneas
+    // (só limpa se houver troca de loja).
+  }, [needsFullDownload, cachedProducts, isCaching, storeId])
 
   useEffect(() => {
     if (!storeId) return
@@ -1506,7 +1614,8 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
   // Lógica de filtragem (usando cache se disponível)
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    
+    console.log('[DEBUG BUSCA]', { q, hasCache: !!cachedProducts, cacheSize: cachedProducts?.length });
+
     // Se temos cache, filtramos sobre TUDO (Busca Global)
     if (cachedProducts) {
       const arr = cachedProducts.filter(p => {
@@ -1540,7 +1649,8 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
         }
 
         const matchesSearch = nameMatch || refMatch || codeMatch || barcodeMatch || nameLowerMatch
-        const matchesFilters = categoryMatch && supplierMatch && originMatch && ncmMatch && cestMatch && validityMatch && stockMatch
+        // Se há termo de busca digitado, priorizamos o texto/código digitado.
+        const matchesFilters = q ? true : (categoryMatch && supplierMatch && originMatch && ncmMatch && cestMatch && validityMatch && stockMatch)
         
         // Status filter
         let statusMatch = true
@@ -3984,11 +4094,11 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               ) : (
                 <div>
                   {/* Cabeçalho (desktop) */}
-                  <div className="hidden md:grid grid-cols-[9.5rem_1.4fr_5rem_3.5rem_10rem_8rem_1.4fr] items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
+                  <div className="hidden md:grid grid-cols-[9rem_1.3fr_4.5rem_4.5rem_9.5rem_7.5rem_1.3fr] gap-x-3 items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
                     <div>Data</div>
                     <div className="min-w-0">Produto</div>
                     <div>Tipo</div>
-                    <div className="text-right">Qtd</div>
+                    <div className="text-right pr-2">Qtd</div>
                     <div className="min-w-0">Motivo</div>
                     <div className="min-w-0">Usuário</div>
                     <div className="min-w-0">Obs</div>
@@ -3996,7 +4106,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                   {filteredStoreMovements.map((mov) => (
                     <div
                       key={mov.id}
-                      className="md:grid md:grid-cols-[9.5rem_1.4fr_5rem_3.5rem_10rem_8rem_1.4fr] md:items-center px-4 py-3 border-b dark:border-gray-700 last:border-0 text-sm"
+                      className="md:grid md:grid-cols-[9rem_1.3fr_4.5rem_4.5rem_9.5rem_7.5rem_1.3fr] md:gap-x-3 md:items-center px-4 py-3 border-b dark:border-gray-700 last:border-0 text-sm"
                     >
                       <div className="flex items-center justify-between gap-2 md:block">
                         <span className="text-xs text-gray-500 dark:text-gray-400 md:hidden">Data</span>
@@ -4022,7 +4132,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2 md:mt-0 md:block min-w-0 overflow-hidden">
                         <span className="text-xs text-gray-500 dark:text-gray-400 md:hidden">Usuário</span>
-                        <span className="text-gray-500 dark:text-gray-400 truncate">{mov.userName || '-'}</span>
+                        <span className="text-gray-500 dark:text-gray-400 truncate">{mov.userName || 'Automático / Sistema'}</span>
                       </div>
                       <div className="mt-1 flex items-center justify-between gap-2 md:mt-0 md:block min-w-0 overflow-hidden">
                         <span className="text-xs text-gray-500 dark:text-gray-400 md:hidden">Obs</span>

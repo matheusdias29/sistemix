@@ -1,4 +1,4 @@
-import { collection, addDoc, updateDoc, doc, onSnapshot, query, orderBy, serverTimestamp, where, deleteDoc, getDocs, getCountFromServer, limit, startAt, endAt, startAfter, getDoc, setDoc, increment, runTransaction } from 'firebase/firestore'
+import { collection, addDoc, updateDoc, doc, onSnapshot, query, orderBy, serverTimestamp, where, deleteDoc, getDocs, getCountFromServer, limit, getDoc, setDoc, increment, runTransaction, startAfter } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { getStoreById, listStoresByOwner } from './stores'
 
@@ -158,6 +158,226 @@ export async function getProductById(id) {
   const snap = await getDoc(ref)
   if (!snap.exists()) return null
   return { id: snap.id, ...snap.data() }
+}
+
+/**
+ * Paginação por cursor (startAfter) para produtos — lê apenas pageSize docs
+ * do servidor, independente da página. Espelha getClientsPageCursor.
+ *
+ * @param {string} storeId
+ * @param {number} pageSize — quantos docs por página (ex: 50)
+ * @param {DocumentSnapshot|null} lastDoc — cursor (último doc da pág. anterior). null = 1ª página.
+ * @param {boolean|null} filterActive — null = todos, true = ativos, false = inativos
+ * @param {string} orderField — campo de ordenação (padrão 'nameLower')
+ * @param {'asc'|'desc'} orderDir
+ * @returns {{ products: Array, lastDoc: DocumentSnapshot|null, total: number|null, hasMore: boolean }}
+ */
+// Fim do intervalo p/ "começa com" (prefixo): p/ um prefixo P, o intervalo
+// [P, P++) cobre exatamente as strings que começam com P. PUpper = P com o
+// último caractere incrementado em 1.
+const prefixUpper = (p) => {
+  const s = String(p)
+  return s.slice(0, -1) + String.fromCharCode(s.charCodeAt(s.length - 1) + 1)
+}
+
+export async function getProductsPageCursor(storeId, pageSize = 50, lastDoc = null, filterActive = null, orderField = 'nameLower', orderDir = 'asc', filterCategory = null, filterNcm = null, filterCest = null) {
+  if (!storeId) return { products: [], lastDoc: null, total: null, hasMore: false }
+  const hasActive = filterActive !== null
+  const hasCat = filterCategory != null && filterCategory !== ''
+  const ncmP = (filterNcm != null && filterNcm !== '') ? String(filterNcm) : null
+  const cestP = (filterCest != null && filterCest !== '') ? String(filterCest) : null
+
+  const buildQuery = (o) => {
+    const c = [where('storeId', '==', storeId), orderBy(orderField, orderDir)]
+    if (o.cat && hasCat) c.push(where('categoryId', '==', filterCategory))
+    if (o.ncm && ncmP) { c.push(where('ncm', '>=', ncmP)); c.push(where('ncm', '<', prefixUpper(ncmP))) }
+    if (o.cest && cestP) { c.push(where('cest', '>=', cestP)); c.push(where('cest', '<', prefixUpper(cestP))) }
+    if (o.active && hasActive) c.push(where('active', '==', filterActive))
+    if (lastDoc) c.push(startAfter(lastDoc))
+    c.push(limit(pageSize + 1)) // 1 extra p/ detectar hasMore
+    return query(colRef, ...c)
+  }
+
+  // Tenta a query completa; se faltar índice composto, degrada em degraus (solta
+  // na ordem: active → categoria → CEST → NCM) até o índice base storeId+nameLower
+  // (sempre existe) → nunca deixa a tela vazia.
+  const base = { active: hasActive, cat: hasCat, ncm: ncmP != null, cest: cestP != null }
+  const attempts = [
+    base,
+    { ...base, active: false },
+    { ...base, active: false, cat: false },
+    { ...base, active: false, cat: false, cest: false },
+    { ...base, active: false, cat: false, cest: false, ncm: false },
+  ]
+  let snap = null
+  let used = null
+  for (const o of attempts) {
+    try {
+      snap = await getDocs(buildQuery(o))
+      used = o
+      // Só avisa se realmente descartamos um filtro que o usuário pediu
+      // (índice composto não pronto → a query ficou sem active/categoria/etc).
+      if ((hasActive && !o.active) || (hasCat && !o.cat) || (ncmP && !o.ncm) || (cestP && !o.cest)) {
+        console.warn(`[getProductsPageCursor] índice indisponível, degradando (usa active=${o.active}, categoria=${o.cat}, ncm=${o.ncm}, cest=${o.cest})`)
+      }
+      break
+    } catch (e) {
+      console.warn('[getProductsPageCursor] índice composto indisponível, tentando sem esse filtro:', e?.message)
+    }
+  }
+  if (!snap) return { products: [], lastDoc: null, total: null, hasMore: false }
+  const docs = snap.docs
+
+  let hasMore = false
+  let products = docs
+  let cursor = null
+
+  if (docs.length > pageSize) {
+    hasMore = true
+    products = docs.slice(0, pageSize)
+    cursor = docs[pageSize - 1]
+  } else if (docs.length > 0) {
+    cursor = docs[docs.length - 1]
+  }
+
+  // Total leve via getCountFromServer (0 reads, só 1 req HTTP). Best-effort:
+  // se faltar o índice de contagem, vira null e a UI usa a estimativa da página.
+  let total = null
+  try {
+    const countConstraints = [where('storeId', '==', storeId)]
+    if (used && used.active && hasActive) countConstraints.push(where('active', '==', filterActive))
+    if (used && used.cat && hasCat) countConstraints.push(where('categoryId', '==', filterCategory))
+    if (used && used.ncm && ncmP) { countConstraints.push(where('ncm', '>=', ncmP)); countConstraints.push(where('ncm', '<', prefixUpper(ncmP))) }
+    if (used && used.cest && cestP) { countConstraints.push(where('cest', '>=', cestP)); countConstraints.push(where('cest', '<', prefixUpper(cestP))) }
+    const countSnap = await getCountFromServer(query(colRef, ...countConstraints))
+    total = countSnap.data().count
+  } catch {
+    total = null
+  }
+
+  return {
+    products: products.map(d => ({ id: d.id, ...d.data() })),
+    lastDoc: cursor,
+    total,
+    hasMore,
+  }
+}
+
+// Tokeniza o termo em palavras — usado pela busca "por palavra" (casa a palavra
+// inteira em qualquer posição, ex.: 'teste' dentro de 'Produto Teste').
+const tokenizeTerm = (term) =>
+  String(term || '').toLowerCase().split(/[^a-z0-9à-öø-ÿ]+/).map(w => w.trim()).filter(Boolean)
+
+/**
+ * Busca paginada por PALAVRA (barata): array-contains no campo `searchWords`.
+ * Casa a palavra em QUALQUER posição e em todos os campos pesquisáveis
+ * (nome, referência, código, barra, NCM, CEST), SEM baixar a loja.
+ * Firestore só aceita 1 array-contains por campo → usamos a 1ª palavra do termo.
+ * Exige o índice composto `storeId + searchWords` (em firestore.indexes.json).
+ * Se o índice ainda não está pronto, degrada para a busca por prefixo.
+ */
+export async function searchProductsCursor(storeId, term = '', pageSize = 50, page = 1) {
+  const cleanTerm = String(term || '').trim().toLowerCase()
+  if (!storeId || !cleanTerm) return { products: [], lastDoc: null, total: 0, hasMore: false }
+
+  const words = tokenizeTerm(cleanTerm)
+  const token = words[0] || cleanTerm
+  if (!token) return { products: [], lastDoc: null, total: 0, hasMore: false }
+
+  // array-contains não combina bem com cursor/orderBy, então buscamos um teto
+  // (SEARCH_FETCH_CAP) de casamentos em uma query e fatiamos a página localmente.
+  // Custo é bounded (máx SEARCH_FETCH_CAP reads) e o total vem do count (leve).
+  const SEARCH_FETCH_CAP = 500
+
+  let snap
+  try {
+    snap = await getDocs(query(
+      colRef,
+      where('storeId', '==', storeId),
+      where('searchWords', 'array-contains', token),
+      limit(SEARCH_FETCH_CAP),
+    ))
+  } catch (e) {
+    // Índice array-contains ainda não pronto → degrada p/ prefixo (nunca zera).
+    console.warn('[searchProductsCursor] índice array-contains indisponível, degradando p/ prefixo:', e?.message)
+    return await searchProductsCursorPrefix(storeId, cleanTerm, pageSize, page)
+  }
+
+  let total = null
+  try {
+    const countSnap = await getCountFromServer(
+      query(colRef, where('storeId', '==', storeId), where('searchWords', 'array-contains', token))
+    )
+    total = countSnap.data().count
+  } catch {
+    total = null
+  }
+
+  // Fasia a página pedida do resultado (ordenado pelo servidor p/ consistência).
+  const all = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  const start = Math.max(0, (page - 1) * pageSize)
+  const products = all.slice(start, start + pageSize)
+  const reachable = Math.min(all.length, total ?? all.length)
+  const hasMore = start + pageSize < reachable
+
+  return {
+    products,
+    lastDoc: null,
+    total: total ?? all.length,
+    hasMore,
+  }
+}
+
+// Fallback p/ quando o índice de palavras não existe ainda: o antigo "começa com"
+// em um campo só (nome por texto, barra por numérico). Só página 1 de verdade;
+// é o modo degradado então a navegação além da pág 1 fica limitada.
+// Fallback p/ quando o índice de palavras não existe ainda: o antigo "começa com"
+// em um campo só (nome por texto, barra por numérico). Busca um teto e fatiamos a
+// página localmente (é modo degradado, limitado ao teto de leitura).
+async function searchProductsCursorPrefix(storeId, term = '', pageSize = 50, page = 1) {
+  const cleanTerm = String(term || '').trim()
+  if (!cleanTerm) return { products: [], lastDoc: null, total: 0, hasMore: false }
+  const isNumeric = /^\d+$/.test(cleanTerm)
+  const orderField = isNumeric ? 'barcode' : 'nameLower'
+  const termVal = isNumeric ? cleanTerm : cleanTerm.toLowerCase()
+  const highBound = termVal + '￿' // sentinel: cobre qualquer prefixo do termo
+
+  const SEARCH_FETCH_CAP = 500
+  let snap
+  try {
+    snap = await getDocs(query(
+      colRef,
+      where('storeId', '==', storeId),
+      orderBy(orderField, 'asc'),
+      where(orderField, '>=', termVal),
+      where(orderField, '<=', highBound),
+      limit(SEARCH_FETCH_CAP),
+    ))
+  } catch (e) {
+    console.warn('[searchProductsCursorPrefix] erro (índice?):', e?.message)
+    return { products: [], lastDoc: null, total: 0, hasMore: false }
+  }
+  const docs = snap.docs
+  let total = null
+  try {
+    const countSnap = await getCountFromServer(
+      query(colRef, where('storeId', '==', storeId), where(orderField, '>=', termVal), where(orderField, '<=', highBound))
+    )
+    total = countSnap.data().count
+  } catch {
+    total = null
+  }
+  const all = docs.map(d => ({ id: d.id, ...d.data() }))
+  const start = Math.max(0, (page - 1) * pageSize)
+  const products = all.slice(start, start + pageSize)
+  const reachable = Math.min(all.length, total ?? all.length)
+  const hasMore = start + pageSize < reachable
+  return {
+    products,
+    lastDoc: null,
+    total: total ?? all.length,
+    hasMore,
+  }
 }
 
 // Busca rápida de produtos para PDV, Modal de Nova Venda, Ordens de Serviço, etc.
@@ -322,6 +542,39 @@ function normalizeProductData(product) {
   }
 }
 
+// Busca por PALAVRA: guarda as palavras e prefixos dos campos pesquisáveis do produto
+// em um array (searchWords). O índice de array-contains do Firestore permite
+// casar a palavra inteira ou pedaços do código/referência em QUALQUER posição,
+// sem baixar a loja.
+function buildSearchWords(product) {
+  const MAX_WORDS = 80
+  const MAX_WORD = 40
+  const raw = [product.name, product.reference, product.barcode, product.ncm, product.cest]
+  const words = new Set()
+
+  raw.forEach(v => {
+    if (v == null || v === '') return
+    const str = String(v).toLowerCase()
+
+    // Palavras normais (separadas por espaço/pontuação)
+    str.split(/[^a-z0-9à-öø-ÿ]+/i).forEach(w => {
+      w = w.trim()
+      if (w.length === 0) return
+      words.add(w.slice(0, MAX_WORD))
+
+      // Se for código/número/referência, adiciona prefixos progressivos (ex: "15151a" -> "1", "15", "151", ...)
+      // para permitir busca parcial por pedaço do código.
+      if (/^[a-z0-9]+$/i.test(w) && w.length <= 15) {
+        for (let i = 1; i <= w.length; i++) {
+          words.add(w.slice(0, i))
+        }
+      }
+    })
+  })
+
+  return [...words].slice(0, MAX_WORDS)
+}
+
 export async function addProduct(product, storeId){
   if (!storeId) throw new Error('storeId é obrigatório ao criar produto')
   const baseData = {
@@ -331,6 +584,7 @@ export async function addProduct(product, storeId){
     // Básico
     name: product.name ?? 'Novo Produto',
     nameLower: (product.name ?? 'Novo Produto').toLowerCase(),
+    searchWords: buildSearchWords(product),
     active: product.active === false ? false : true,
 
     // Classificação
@@ -403,6 +657,13 @@ export async function updateProduct(id, partial){
   const data = { ...partial, updatedAt: serverTimestamp() }
   if (partial.name) {
     data.nameLower = partial.name.toLowerCase()
+  }
+  // Reindexa a busca por palavra quando muda qualquer campo pesquisável.
+  const SEARCHABLE = ['name', 'reference', 'barcode', 'ncm', 'cest']
+  if (SEARCHABLE.some(k => k in partial)) {
+    // Puxa o doc atual p/ mesclar os campos que o parcial não trouxe.
+    const cur = (await getDoc(ref)).data() || {}
+    data.searchWords = buildSearchWords({ ...cur, ...partial })
   }
   // CORREÇÃO: active SEMPRE gravado como boolean (nunca undefined/null)
   if ('active' in data) {

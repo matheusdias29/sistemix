@@ -32,6 +32,97 @@
         { "fieldPath": "barcode", "order": "ASCENDING" }
       ]
     },
+    // Produtos: filtro de status (Ativo/Inativo) + paginação por cursor ordenando por nameLower
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "nameLower", "order": "ASCENDING" }
+      ]
+    },
+    // Produtos: filtro por categoria + paginação por cursor ordenando por nameLower
+    // (faz a categoria rodar no servidor, sem baixar a loja inteira)
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "categoryId", "order": "ASCENDING" },
+        { "fieldPath": "nameLower", "order": "ASCENDING" }
+      ]
+    },
+    // Produtos: categoria + status (Ativo/Inativo) juntos + paginação por cursor.
+    // O modal de filtro tem "Ativo" marcado por padrão, então categoria sozinha
+    // vira where(storeId)+where(categoryId)+where(active)+orderBy(nameLower).
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "categoryId", "order": "ASCENDING" },
+        { "fieldPath": "nameLower", "order": "ASCENDING" }
+      ]
+    },
+    // Produtos: filtro por NCM (busca por PREFIXO) + paginação por cursor.
+    // O filtro é um range [ncm, ncm++), então precisa do índice storeId+ncm+nameLower.
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "ncm", "order": "ASCENDING" },
+        { "fieldPath": "nameLower", "order": "ASCENDING" }
+      ]
+    },
+    // Produtos: NCM + status (o modal mantém "Ativo" por padrão).
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "ncm", "order": "ASCENDING" },
+        { "fieldPath": "nameLower", "order": "ASCENDING" }
+      ]
+    },
+    // Produtos: filtro por CEST (busca por PREFIXO) + paginação por cursor.
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "cest", "order": "ASCENDING" },
+        { "fieldPath": "nameLower", "order": "ASCENDING" }
+      ]
+    },
+    // Produtos: CEST + status (o modal mantém "Ativo" por padrão).
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "cest", "order": "ASCENDING" },
+        { "fieldPath": "nameLower", "order": "ASCENDING" }
+      ]
+    },
+    // Produtos: BUSCA POR PALAVRA (array-contains em searchWords, campo array).
+    // Permite achar a palavra em QUALQUER posição (ex.: 'teste' em 'Produto Teste'),
+    // em nome/código/referência/barra/ncm/cest, SEM baixar a loja.
+    {
+      "collectionGroup": "products",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        {
+          "fieldPath": "searchWords",
+          "arrayConfig": "CONTAINS"
+        }
+      ]
+    },
     {
       "collectionGroup": "cash_registers",
       "queryScope": "COLLECTION",

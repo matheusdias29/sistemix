@@ -199,37 +199,52 @@ export async function getActiveClients(storeId) {
   return activeOnly
 }
 
-// Busca paginada usando skip/offset manual (simulado com cursor seria melhor, mas para "Jump to Page" precisamos de offset ou carregar tudo)
-// Como Firestore cobra offset, e o usuário quer "Jump", vamos usar uma abordagem híbrida ou array de cursors no front.
-// Mas para simplificar a implementação do "Jump to Page 740", vamos usar a paginação por offset se o SDK permitir, 
-// ou (melhor para performance) buscar apenas os IDs necessários? Não, Firestore não busca só IDs.
-// Vamos usar a estratégia de: se page é alta, infelizmente é lento.
-// POREM, podemos usar uma paginação baseada em "limit" iterativo se não tivermos "offset" importado?
-// Vamos tentar importar 'offset' no topo? O SDK v9 tem? Tem.
-// Vou usar uma lógica de busca sequencial de cursors se o pulo for pequeno, ou offset se for grande.
-// Simplificação: Vamos fazer o "loading" dos itens.
-
-export async function getClientsByPage(storeId, page, pageSize) {
+export async function getClientsByPage(storeId, page, pageSize, lastDoc = null) {
   // CORREÇÃO CRÍTICA: orderBy('__name__') (ID do documento) ao invés de orderBy('createdAt')
   // Motivo: clientes antigos (99% dos 22k) NÃO TEM o campo createdAt (null), e o Firestore
   // SIMPLESMENTE IGNORA esses docs em queries com orderBy. Resultado: só 82 clientes voltavam.
   // 'orderBy(__name__)' existe SEMPRE em TODO documento, não tem exceção → retorna 100% dos docs.
-  let q = query(colRef, where('storeId', '==', storeId), orderBy('__name__', 'desc'))
-  
-  // Se página 1, é simples
-  if (page <= 1) {
-    q = query(q, limit(pageSize))
-    const snap = await getDocs(q)
-    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  //
+  // NOTA: Firebase JS SDK NÃO tem offset(). Usamos cursor-based pagination (startAfter).
+  // Se lastDoc for fornecido, usa cursor direto (eficiente). Se não, busca sequencialmente
+  // até a página desejada (mantém compatibilidade com interface numérica).
+
+  let clients = []
+  let cursor = lastDoc
+
+  // Se não tem cursor mas tem número da página > 1, busca páginas anteriores sequencialmente
+  if (!cursor && page > 1) {
+    for (let p = 1; p < page; p++) {
+      const constraints = [
+        where('storeId', '==', storeId),
+        orderBy('__name__', 'desc'),
+        limit(pageSize)
+      ]
+      if (cursor) constraints.push(startAfter(cursor))
+
+      const q = query(colRef, ...constraints)
+      const snap = await getDocs(q)
+      const docs = snap.docs
+
+      if (docs.length === 0) break // não há mais dados
+      cursor = docs[docs.length - 1] // último doc desta página vira cursor para a próxima
+    }
   }
 
-  const targetIndex = (page - 1) * pageSize
-  const qBig = query(colRef, where('storeId', '==', storeId), orderBy('__name__', 'desc'), limit(targetIndex + pageSize))
-  const snap = await getDocs(qBig)
-  const allDocs = snap.docs
-  const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)
-  console.log(`[getClientsByPage] page=${page}, pageSize=${pageSize}, allDocs=${allDocs.length}, retornados=${pageDocs.length} (orderBy __name__)`)
-  return pageDocs.map(d => ({ id: d.id, ...d.data() }))
+  // Busca a página solicitada
+  const constraints = [
+    where('storeId', '==', storeId),
+    orderBy('__name__', 'desc'),
+    limit(pageSize)
+  ]
+  if (cursor) constraints.push(startAfter(cursor))
+
+  const q = query(colRef, ...constraints)
+  const snap = await getDocs(q)
+  clients = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+
+  console.log(`[getClientsByPage] page=${page}, pageSize=${pageSize}, retornados=${clients.length} (orderBy __name__ + cursor)`)
+  return clients
 }
 
 /**
