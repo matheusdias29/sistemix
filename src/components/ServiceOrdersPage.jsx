@@ -2177,15 +2177,15 @@ const canEditService = isOwner || perms.services?.edit
                     className="h-9 w-9 border rounded flex items-center justify-center md:h-auto md:w-auto md:px-3 md:py-2 text-sm"
                     aria-label="Período"
                     title="Período">
-                    <span className="md:hidden">📅</span>
-                    <span className="hidden md:inline">📅 {dateRange.label}</span>
+                    <span className="md:hidden">Período</span>
+                    <span className="hidden md:inline">{dateRange.label}</span>
                   </button>
                   <button type="button" onClick={()=>setFiltersOpen(v=>!v)}
                     className="h-9 w-9 border rounded flex items-center justify-center md:h-auto md:w-auto md:px-3 md:py-2 text-sm"
                     aria-label="Filtros"
                     title="Filtros">
-                    <span className="md:hidden">⚙️</span>
-                    <span className="hidden md:inline">⚙️ Filtros</span>
+                    <span className="md:hidden">Filtros</span>
+                    <span className="hidden md:inline">Filtros</span>
                   </button>
                 </div>
                 )}
