@@ -1929,7 +1929,9 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
       }
 
       // Filtrar produtos que tenham o código começando com a base
-      const similarProducts = products.filter(p => {
+      // Usa cachedProducts (todos) quando disponível, senão products (página atual)
+      const allProductsForClone = cachedProducts && cachedProducts.length ? cachedProducts : products
+      const similarProducts = allProductsForClone.filter(p => {
         const c = String(p.reference || '').trim()
         // Deve começar com a base E ter tamanho compatível (base + 0 ou 1 char)
         return c.startsWith(baseCode)

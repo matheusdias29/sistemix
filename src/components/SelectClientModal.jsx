@@ -1,5 +1,5 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react'
-import { searchClientsQuick } from '../services/clients'
+import { searchClientsQuick, normalizeNameSearchable } from '../services/clients'
 
 export default function SelectClientModal({
   open,
@@ -60,10 +60,12 @@ export default function SelectClientModal({
   const localFiltered = useMemo(() => {
     if (isServerMode || !open) return []
     const q = query.trim().toLowerCase()
+    const qSearchable = normalizeNameSearchable(query)
     const qDigits = q.replace(/\D/g, '')
 
     return (clients || []).filter(c => {
       const name = String(c.name || '').toLowerCase()
+      const nameSearchable = normalizeNameSearchable(c.name)
       const code = String(c.code || '').toLowerCase()
       const reference = String(c.reference || '').toLowerCase()
       const phone = String(c.phone || '').toLowerCase()
@@ -75,6 +77,7 @@ export default function SelectClientModal({
       const email = String(c.email || '').toLowerCase()
 
       if (name.includes(q)) return true
+      if (qSearchable && nameSearchable.includes(qSearchable)) return true
       if (code.includes(q)) return true
       if (reference.includes(q)) return true
       if (email.includes(q)) return true

@@ -1100,3 +1100,272 @@ exports.focusCheckNoteStatus = focusCheckNoteStatus
 exports.focusCancelNote = focusCancelNote
 exports.focusGetDanfePdf = focusGetDanfePdf
 
+// ============================================================
+// BACKFILL nameSearchable em todos os clientes existentes
+// ============================================================
+const adminMod = require('firebase-admin')
+const { initializeApp } = adminMod
+
+const BACKFILL_BATCH_SIZE = 500
+const SPACE_REMOVAL_NFD_DIACRITICS = /[̀-ͯ]/g
+
+function buildNameSearchable(name) {
+  if (!name || typeof name !== 'string') return ''
+  return name
+    .normalize('NFD')
+    .replace(SPACE_REMOVAL_NFD_DIACRITICS, '')
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .trim()
+}
+
+// Gera os "começos" (prefixos) de cada palavra do nome, separado por espaço.
+// Idêntico ao toPrefixes() do front (src/services/clients.js).
+// Ex.: "EDNILSON DOS SANTOS" → [ed, edn, edni, …, ednilson, do, dos, sa, san, …, santos]
+function buildNamePrefixes(name) {
+  if (!name || typeof name !== 'string') return []
+  const out = new Set()
+  name
+    .normalize('NFD')
+    .replace(SPACE_REMOVAL_NFD_DIACRITICS, '')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(w => w.length > 0)
+    .forEach(w => {
+      for (let i = 2; i <= w.length; i++) out.add(w.slice(0, i))
+    })
+  return Array.from(out)
+}
+
+/**
+ * Backfill: popular o campo nameSearchable em todos os clientes existentes.
+ * Chame via curl ou navegador:
+ *   curl -H "X-Admin-Key: backfill-admin" \
+ *        "https://us-central1-sixtemix.cloudfunctions.net/backfillClientNameSearchable"
+ */
+const BACKFILL_ADMIN_KEY = 'backfill-admin'
+
+exports.backfillClientNameSearchable = onRequest({ cors: true }, async (req, res) => {
+  const key = req.headers['x-admin-key']
+  if (key !== BACKFILL_ADMIN_KEY) {
+    return res.status(403).json({ error: 'Acesso negado.' })
+  }
+  const db = getFirestore('sistemix')
+  let totalProcessed = 0
+  let totalUpdated = 0
+  let errors = 0
+  const storeIds = []
+
+  // Busca todas as lojas
+  const storesSnap = await db.collection('stores').get()
+  storesSnap.forEach(d => storeIds.push(d.id))
+  console.log(`[backfill] Lojas: ${storeIds.length} (${JSON.stringify(storeIds)})`)
+
+  // Processa uma loja por vez para evitar timeout cumulativo
+  for (let si = 0; si < storeIds.length; si++) {
+    const storeId = storeIds[si]
+    let lastDoc = null
+    let batchCount = 0
+    let loopCount = 0
+    let prevLastDocId = null
+    let stuckCounter = 0
+
+    while (true) {
+      let q = db.collection('clients')
+        .where('storeId', '==', storeId)
+        .limit(BACKFILL_BATCH_SIZE)
+      if (lastDoc) q = q.startAfter(lastDoc)
+
+      const snap = await q.get()
+      loopCount++
+      if (snap.empty) break
+
+      const currentLastId = snap.docs[snap.docs.length - 1].id
+      if (currentLastId === prevLastDocId) {
+        // Cursor travou — mais de 4 iterações com o mesmo último documento → parar
+        stuckCounter++
+        if (stuckCounter >= 4) {
+          console.log(`[backfill] Store ${storeId}: cursor travado após ${loopCount} loops. Parando.`)
+          break
+        }
+      } else {
+        stuckCounter = 0
+      }
+      prevLastDocId = currentLastId
+      lastDoc = snap.docs[snap.docs.length - 1]
+
+      const batch = db.batch()
+      let updatesInBatch = 0
+      let skippedNoField = 0
+      for (const docSnap of snap.docs) {
+        const data = docSnap.data()
+        if (!data.name) continue
+        if (!data.nameSearchable) skippedNoField++
+        else {
+          const expected = buildNameSearchable(data.name)
+          if (data.nameSearchable === expected) { totalProcessed++; continue }
+          batch.update(docSnap.ref, { nameSearchable: expected })
+          updatesInBatch++
+        }
+        totalProcessed++
+      }
+
+      console.log(`[backfill] Store ${storeId} loop ${loopCount}: batchSize=${snap.size}, skippedNoField=${skippedNoField}, updates=${updatesInBatch}`)
+
+      if (updatesInBatch > 0) {
+        try {
+          await batch.commit()
+          totalUpdated += updatesInBatch
+          batchCount += updatesInBatch
+        } catch (err) {
+          console.error(`[backfill] Erro no lote (store ${storeId}):`, err.message)
+          errors += updatesInBatch
+        }
+      } else {
+        break
+      }
+      await new Promise(r => setTimeout(r, 30))
+    }
+
+    console.log(`[backfill] Store ${storeId}: totalProcessados=${totalProcessed}, atualizados=${batchCount}, loops=${loopCount}`)
+  }
+
+  console.log(`[backfill] FINAL → Processados=${totalProcessed}, Atualizados=${totalUpdated}, Erros=${errors}`)
+  res.json({ totalProcessed, totalUpdated, errors })
+})
+
+/**
+ * Backfill: popular o campo namePrefixes (array de começos das palavras)
+ * em todos os clientes existentes, para a busca rápida por "começo de cada palavra".
+ * Chame via curl:
+ *   curl -H "X-Admin-Key: backfill-admin" \
+ *        "https://us-central1-sixtemix.cloudfunctions.net/backfillClientNamePrefixes"
+ */
+exports.backfillClientNamePrefixes = onRequest({ cors: true }, async (req, res) => {
+  const key = req.headers['x-admin-key']
+  if (key !== BACKFILL_ADMIN_KEY) {
+    return res.status(403).json({ error: 'Acesso negado.' })
+  }
+  const db = getFirestore('sistemix')
+
+  // ?listStores → só lista as lojas (id + nome) e para. Pra escolher uma.
+  // Obs: "?listStores" sem valor chega como string vazia (''), então testo a
+  // presença da chave em vez do valor (que seria falsy).
+  const query = req.query || {}
+  if (query.listStores !== undefined) {
+    const snap = await db.collection('stores').get()
+    const list = snap.docs.map(d => ({ id: d.id, name: d.data().name || '(sem nome)' }))
+    return res.json({ stores: list, count: list.length })
+  }
+
+  // ?storeId=... → só aquela loja (pra testar). Sem storeId → todas (padrão).
+  const targetStoreId = query.storeId ? String(query.storeId) : null
+
+  // Retomar / limitar por chamada (pra loja GRANDE não estourar o timeout da função):
+  //  ?startAfter=<docId>  → continua de onde parou
+  //  ?maxBatches=<n>      → para depois de n lotes (default 30 ≈ 15 mil docs/chamada)
+  const MAX_BATCHES_DEFAULT = 30
+  const maxBatches =
+    parseInt(query.maxBatches, 10) > 0 ? parseInt(query.maxBatches, 10) : MAX_BATCHES_DEFAULT
+  const startAfterId = query.startAfter ? String(query.startAfter) : null
+  const DRY_RUN = query.dryRun === '1' || query.dryRun === 'true'
+
+  let totalProcessed = 0
+  let totalUpdated = 0
+  let totalBatch = 0
+  let errors = 0
+  const storeIds = []
+
+  const storesSnap = await db.collection('stores').get()
+  storesSnap.forEach(d => storeIds.push(d.id))
+  if (targetStoreId) {
+    if (!storeIds.includes(targetStoreId)) {
+      return res.status(404).json({ error: `Loja não encontrada: ${targetStoreId}. Use ?listStores para ver os ids.` })
+    }
+    storeIds.length = 0
+    storeIds.push(targetStoreId)
+  }
+  console.log(`[backfillPrefixes] Lojas: ${storeIds.length} (${JSON.stringify(storeIds)})`)
+
+  for (let si = 0; si < storeIds.length; si++) {
+    const storeId = storeIds[si]
+    let lastDoc = null
+    let batchCount = 0
+    let loopCount = 0
+    let prevLastDocId = null
+    let stuckCounter = 0
+
+    while (true) {
+      let q = db.collection('clients')
+        .where('storeId', '==', storeId)
+        .limit(BACKFILL_BATCH_SIZE)
+      if (lastDoc) q = q.startAfter(lastDoc)
+
+      const snap = await q.get()
+      loopCount++
+      if (snap.empty) break
+
+      const currentLastId = snap.docs[snap.docs.length - 1].id
+      if (currentLastId === prevLastDocId) {
+        stuckCounter++
+        if (stuckCounter >= 4) {
+          console.log(`[backfillPrefixes] Store ${storeId}: cursor travado após ${loopCount} loops. Parando.`)
+          break
+        }
+      } else {
+        stuckCounter = 0
+      }
+      prevLastDocId = currentLastId
+      lastDoc = snap.docs[snap.docs.length - 1]
+
+      const batch = db.batch()
+      let updatesInBatch = 0
+      for (const docSnap of snap.docs) {
+        const data = docSnap.data()
+        if (!data.name) continue
+        const expected = buildNamePrefixes(data.name)
+        // se o array atual já bate com o esperado, pula
+        if (Array.isArray(data.namePrefixes) && JSON.stringify(data.namePrefixes) === JSON.stringify(expected)) {
+          totalProcessed++
+          continue
+        }
+        batch.update(docSnap.ref, { namePrefixes: expected })
+        updatesInBatch++
+        totalProcessed++
+      }
+
+      console.log(`[backfillPrefixes] Store ${storeId} loop ${loopCount}: batchSize=${snap.size}, updates=${updatesInBatch}`)
+
+      if (updatesInBatch > 0) {
+        if (!DRY_RUN) {
+          try {
+            await batch.commit()
+            totalUpdated += updatesInBatch
+            batchCount += updatesInBatch
+        } else {
+          console.log(`[dryRun] Lote ${batchCount + 1}: ${updatesInBatch} docs atualizados (dry run)`)
+        }
+      }
+      // Se não houver atualização, continuamos — lote já convertido não é motivo pra parar
+      if (updatesInBatch === 0) {
+        // nada — continuamos para o próximo lote
+      } else if (updatesInBatch > 0) {
+        // fez commit → avançar
+      }
+    }
+    // Se não houver lote (nada a fazer), continuamos para o próximo batch
+    if (updatesInBatch === 0) {
+      // nada
+    }
+  }
+      await new Promise(r => setTimeout(r, 30))
+    }
+
+    console.log(`[backfillPrefixes] Store ${storeId}: totalProcessados=${totalProcessed}, atualizados=${batchCount}, loops=${loopCount}`)
+  }
+
+  console.log(`[backfillPrefixes] FINAL → Processados=${totalProcessed}, Atualizados=${totalUpdated}, Erros=${errors}`)
+  res.json({ totalProcessed, totalUpdated, errors })
+})
+

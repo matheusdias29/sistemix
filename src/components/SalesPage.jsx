@@ -293,15 +293,25 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   const [currentPage, setCurrentPage] = useState(1)
   const ITEMS_PER_PAGE = 30
 
+  // Carrega todas as ordens da loja via listenOrders
+  useEffect(() => {
+    if (!storeId) return
+    const unsub = listenOrders(
+      items => setOrders(items),
+      storeId,
+      10000
+    )
+    return () => unsub && unsub()
+  }, [storeId])
+
+  // Reset para página 1 quando filtros mudam
   useEffect(() => {
     setCurrentPage(1)
   }, [query, tab, dateRange, advFilters])
 
   useEffect(() => {
-    const unsub = listenOrders(items => setOrders(items), storeId, 10000)
     const unsubP = listenProducts(items => setProducts(items), storeId)
-    return () => { 
-      unsub && unsub() 
+    return () => {
       unsubP && unsubP()
     }
   }, [storeId])

@@ -8,6 +8,7 @@ import { listenCategories } from '../services/categories'
 import { listenSuppliers } from '../services/suppliers'
 import NewClientModal from './NewClientModal'
 import SelectClientModal from './SelectClientModal'
+import { normalizeNameSearchable } from '../services/clients'
 import SelectVariationModal from './SelectVariationModal'
 import { PaymentMethodsModal, PaymentAmountModal, AboveAmountConfirmModal, PaymentRemainingModal, AfterAboveAdjustedModal } from './PaymentModals'
 import { listenSubUsers, getOwner } from '../services/users'
@@ -332,10 +333,26 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
   })
 
   const [orders, setOrders] = useState([])
+
+  // Paginação
+  const [page, setPage] = useState(1)
+  const pageSize = 50
+
+  // Carrega todas as ordens da loja (listenOrders cuida do realtime)
   useEffect(() => {
-    const unsub = listenOrders(items => setOrders(items), storeId, 10000)
+    if (!storeId) return
+    const unsub = listenOrders(
+      items => setOrders(items),
+      storeId,
+      10000
+    )
     return () => unsub && unsub()
   }, [storeId])
+
+  // Reset para página 1 quando filtros mudam
+  useEffect(() => {
+    setPage(1)
+  }, [query, dateRange, filterClient, filterTechnician, filterAttendant, filterStatuses])
 
   // Abrir formulário Nova OS somente quando o sinal mudar (ignora montagem inicial)
   const initialAddSignal = useRef(addNewSignal)
@@ -372,7 +389,12 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
     }
     if (filterClient) {
       const sel = normalize(filterClient)
-      base = base.filter(o => normalize(o.client).includes(sel))
+      const selSearchable = normalizeNameSearchable(filterClient)
+      base = base.filter(o => {
+        const cNorm = normalize(o.client)
+        const cSearchable = normalizeNameSearchable(o.client)
+        return cNorm.includes(sel) || (selSearchable && cSearchable.includes(selSearchable))
+      })
     }
     if (filterTechnician) {
       const sel = normalize(filterTechnician)
@@ -390,9 +412,11 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
       })
     }
     if(!q) return base
+    const qSearchable = normalizeNameSearchable(q)
     return base.filter(o => {
       const idstr = String(o.id || '').toLowerCase()
       const client = String(o.client || '').toLowerCase()
+      const clientSearchable = normalizeNameSearchable(o.client)
       const tech = String(o.technician || '').toLowerCase()
       const model = String(o.model || '').toLowerCase()
       const numDigits = String(o.number || '').replace(/\D/g, '')
@@ -408,6 +432,7 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
       return (
         idstr.includes(q) ||
         client.includes(q) ||
+        (qSearchable && clientSearchable.includes(qSearchable)) ||
         tech.includes(q) ||
         model.includes(q) ||
         formattedNum.includes(q) ||
@@ -540,16 +565,12 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
   const [chooseFinalStatusOpen, setChooseFinalStatusOpen] = useState(false)
   const [finalStatusTarget, setFinalStatusTarget] = useState(null)
 
-  // Paginação
-  const [page, setPage] = useState(1)
-  const pageSize = 30
-  
   const paginatedOrders = useMemo(() => {
     const start = (page - 1) * pageSize
     return filtered.slice(start, start + pageSize)
   }, [filtered, page])
 
-  const totalPages = Math.ceil(filtered.length / pageSize)
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
 
   const Pagination = () => {
     if (totalPages <= 1) return null
@@ -2401,8 +2422,13 @@ const canEditService = isOwner || perms.services?.edit
               </div>
             </div>
             <div className="min-w-full divide-y divide-gray-200">
+              {paginatedOrders.length === 0 && (
+                <div className="py-12 text-center text-sm text-gray-500 dark:text-gray-400">
+                  Nenhuma O.S. encontrada no período/filtros.
+                </div>
+              )}
               {paginatedOrders.map(o => (
-                <div 
+                <div
                   key={o.id}
                   onClick={()=>openEdit(o)}
                   className="grid items-center px-2 py-2 text-xs cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700/50 gap-1 text-gray-900 dark:text-gray-100"
@@ -2974,7 +3000,7 @@ const canEditService = isOwner || perms.services?.edit
                         </div>
                         <div className="text-right">{(sv.price * (sv.quantity||1)).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</div>
                         {canEditSafe ? (
-                          <button type="button" onClick={()=>removeService(idx)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">âœ•</button>
+                          <button type="button" onClick={()=>removeService(idx)} className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-bold px-1 text-base leading-none" title="Remover serviço">✕</button>
                         ) : <span aria-hidden />}
                       </div>
                     ))}
@@ -2995,14 +3021,14 @@ const canEditService = isOwner || perms.services?.edit
                       <div key={idx} className="grid grid-cols-[1fr_6rem_8rem_auto] items-center gap-3 py-2 border-b dark:border-gray-700 last:border-0 text-sm text-gray-900 dark:text-gray-100">
                         <div>
                           <div className="font-medium">{p.name}</div>
-                          {p.variationName && <div className="text-xs text-gray-600 dark:text-gray-400">â€¢ {p.variationName}</div>}
+                          {p.variationName && <div className="text-xs text-gray-600 dark:text-gray-400">• {p.variationName}</div>}
                         </div>
                         <div className="text-right">{p.quantity}</div>
                         <div className="text-right">{(p.price * p.quantity).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</div>
                         {canEditSafe && (
                           <div className="flex items-center justify-end gap-3">
                             <button type="button" onClick={()=>openEditProduct(idx)} className="text-xs font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300">Editar</button>
-                            <button type="button" onClick={()=>removeProduct(idx)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">âœ•</button>
+                            <button type="button" onClick={()=>removeProduct(idx)} className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 font-bold px-1" title="Remover produto">✕</button>
                           </div>
                         )}
                       </div>

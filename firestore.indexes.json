@@ -171,6 +171,44 @@
         { "fieldPath": "active", "order": "ASCENDING" },
         { "fieldPath": "cpfDigits", "order": "ASCENDING" }
       ]
+    },
+    // Clientes: pesquisa textual por nome (substring, sem acento) — sem filtro de status
+    {
+      "collectionGroup": "clients",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "nameSearchable", "order": "ASCENDING" }
+      ]
+    },
+    // Clientes: pesquisa textual por nome (substring, sem acento) — com filtro de status
+    {
+      "collectionGroup": "clients",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "nameSearchable", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "clients",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "namePrefixes", "order": "ASCENDING", "arrayConfig": "CONTAINS" }
+      ]
+    },
+    // Clientes: busca por nome (array-contains-any em namePrefixes) + filtro de
+    // status ativo/inativo — usado pela contagem total da paginação.
+    {
+      "collectionGroup": "clients",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "storeId", "order": "ASCENDING" },
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "namePrefixes", "order": "ASCENDING", "arrayConfig": "CONTAINS" }
+      ]
     }
   ],
   "fieldOverrides": [

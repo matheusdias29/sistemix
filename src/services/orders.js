@@ -1,4 +1,4 @@
-import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, getDocs, where, getDoc, setDoc, increment, limit as firestoreLimit } from 'firebase/firestore'
+import { collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp, getDocs, where, getDoc, setDoc, increment, limit } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 
 const colRef = collection(db, 'orders')
@@ -67,7 +67,7 @@ export function listenOrders(callback, storeId, maxItems = 5000){
   if (maxItems && maxItems > 10000) maxItems = 10000
 
   const constraints = [where('storeId','==',storeId), orderBy('__name__', 'desc')]
-  if (maxItems && maxItems > 0) constraints.push(firestoreLimit(maxItems))
+  if (maxItems && maxItems > 0) constraints.push(limit(maxItems))
   const q = query(colRef, ...constraints)
 
   let cancelled = false
@@ -229,12 +229,96 @@ export async function getClientOrderHistory(storeId, client){
     })
 }
 
-export async function updateOrder(id, partial){
+export async function updateOrder(id, data){
+  if (!id) throw new Error('id é obrigatório para atualizar ordem')
   const ref = doc(db, 'orders', id)
-  await updateDoc(ref, { ...partial, updatedAt: serverTimestamp() })
+  const updateData = {
+    ...data,
+    updatedAt: serverTimestamp(),
+  }
+  await setDoc(ref, updateData, { merge: true })
+  return { id }
 }
 
 export async function deleteOrder(id){
-  const ref = doc(db, 'orders', id)
-  await deleteDoc(ref)
+  if (!id) throw new Error('id é obrigatório para excluir ordem')
+  await deleteDoc(doc(db, 'orders', id))
+  return { id }
 }
+
+export async function getOrdersPageCursor(storeId, page, pageSize, lastDoc = null) {
+  let orders = []
+  let cursor = lastDoc
+
+  if (!cursor && page > 1) {
+    for (let p = 1; p < page; p++) {
+      const constraints = [
+        where('storeId', '==', storeId),
+        orderBy('__name__', 'desc'),
+        firestoreLimit(pageSize)
+      ]
+      if (cursor) constraints.push(startAfter(cursor))
+      const q = query(colRef, ...constraints)
+      const snap = await getDocs(q)
+      const docs = snap.docs
+      if (docs.length === 0) break
+      cursor = docs[docs.length - 1]
+    }
+  }
+
+  const constraints = [
+    where('storeId', '==', storeId),
+    orderBy('__name__', 'desc')
+  ]
+  if (cursor) {
+    constraints.push(startAfter(cursor))
+  }
+  constraints.push(firestoreLimit(pageSize + 1))
+
+  const q = query(colRef, ...constraints)
+  const snap = await getDocs(q)
+  const docs = snap.docs
+
+  let hasMore = false
+  let rawDocs = docs
+  let nextCursor = null
+
+  if (docs.length > pageSize) {
+    hasMore = true
+    rawDocs = docs.slice(0, pageSize)
+    nextCursor = docs[pageSize - 1]
+  } else if (docs.length > 0) {
+    nextCursor = docs[docs.length - 1]
+  }
+
+  orders = rawDocs.map(d => ({ id: d.id, ...d.data() }))
+
+  return {
+    orders,
+    lastDoc: nextCursor,
+    hasMore
+  }
+}
+
+export async function searchOrders(storeId, searchTerm) {
+  const normalizedTerm = normalizeClientText(searchTerm).replace(/\s+/g, '');
+  if (!normalizedTerm) return [];
+  const q = query(colRef, where('storeId', '==', storeId), orderBy('__name__', 'desc'), firestoreLimit(1000));
+  const snap = await getDocs(q);
+  const all = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return all.filter(o => {
+    const clientNameNorm = normalizeClientText(o.client || '');
+    const numberNorm = normalizeClientText(o.number || '');
+    const phoneDigitsNorm = normalizeClientText(o.clientPhone || o.phone || '');
+    const cpfNorm = normalizeClientText(o.clientCpf || o.cpf || '');
+    const imeiNorm = normalizeClientText(o.imei1 || o.imei2 || o.serialNumber || '');
+
+    if (clientNameNorm.includes(normalizedTerm)) return true;
+    if (numberNorm.includes(normalizedTerm)) return true;
+    if (phoneDigitsNorm.includes(normalizedTerm)) return true;
+    if (cpfNorm.includes(normalizedTerm)) return true;
+    if (imeiNorm.includes(normalizedTerm)) return true;
+    return false;
+  });
+}
+

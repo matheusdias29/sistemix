@@ -4,3 +4,8 @@ dist-ssr
 *.local
 .DS_Store
 .env
+
+# ECC (plugin affaan-m/ECC) — artefatos de "continuous learning" criados na raiz do repo
+# (o hook observe.sh grava aqui; não deve ser commitado)
+/observations.jsonl
+/observations.archive/

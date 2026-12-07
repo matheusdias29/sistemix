@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { getClientsByPage, searchClientsByPage, getTotalClientsCount, getTotalActiveClientsCount, removeClient, getAllClients, getActiveClients, getClientsPageCursor, bulkSyncAllClientsToOwnerStores, listOtherStoresOfOwner, syncClientToTargetStore } from '../services/clients'
 import { getClientOrderHistory } from '../services/orders'
 import NewClientModal from './NewClientModal'
@@ -195,6 +196,9 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   
   // Menu e Ações
   const [openMenuId, setOpenMenuId] = useState(null)
+  // Âncora do menu (posição em tela, via Portal) — o menu é renderizado no
+  // document.body com position:fixed, escapando de qualquer overflow/scroll.
+  const [menuAnchor, setMenuAnchor] = useState(null)
   const [confirmRemoveOpen, setConfirmRemoveOpen] = useState(false)
   const [confirmRemoveClient, setConfirmRemoveClient] = useState(null)
   const [savingAction, setSavingAction] = useState(false)
@@ -331,6 +335,52 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       .catch(() => { if (active) setOtherStores([]) })
     return () => { active = false }
   }, [storeId])
+
+  // ============================================================
+  // Handler: abre/fecha o menu de ações da linha (via Portal)
+  // ============================================================
+  const toggleRowMenu = (e, c, isLast) => {
+    e.stopPropagation()
+    if (openMenuId === c.id) {
+      setOpenMenuId(null)
+      setMenuAnchor(null)
+      return
+    }
+    const btn = e.currentTarget
+    const r = btn.getBoundingClientRect()
+    const MENU_W = 280   // ~ w-64 (256px) + folga
+    const MENU_H = 150   // altura estimada (até 4-5 itens)
+    const margin = 8
+    // Abre para cima se o botão estiver perto da BORDA INFERIOR da tela
+    const openUp = r.bottom + MENU_H > window.innerHeight - margin
+    // Abre para baixo se o botão estiver perto da BORDA SUPERIOR
+    const openDown = r.top - MENU_H < margin
+    let top
+    if (openUp || (isLast && openUp)) {
+      top = r.top - 4                       // menu sobe (bottom alinhado ao topo do botão)
+      top = Math.max(margin, top)
+    } else {
+      top = r.bottom + 4
+      // se não couber para baixo, sobe para cima
+      if (top + MENU_H > window.innerHeight - margin) top = r.top - MENU_H - 4
+    }
+    let left = r.right - MENU_W
+    left = Math.max(margin, Math.min(left, window.innerWidth - MENU_W - margin))
+    setOpenMenuId(c.id)
+    setMenuAnchor({ client: c, top, left, openUp })
+  }
+
+  // Fecha o menu quando a janela muda de tamanho/rolagem (a âncora fica defasada)
+  useEffect(() => {
+    if (!openMenuId) return
+    const onReflow = () => { setOpenMenuId(null); setMenuAnchor(null) }
+    window.addEventListener('scroll', onReflow, true)
+    window.addEventListener('resize', onReflow)
+    return () => {
+      window.removeEventListener('scroll', onReflow, true)
+      window.removeEventListener('resize', onReflow)
+    }
+  }, [openMenuId])
 
   // ============================================================
   // Handler: Sincronizar 1 cliente -> 1 loja selecionada do dono
@@ -764,7 +814,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       // Caso contrário (pesquisa numérica, filtro inativo/todos com cache só-ativos),
       // ir direto para o servidor — o cache parcial (50 ativos) não tem os dados certos.
       const hasCache = cachedClients && cachedClients.length > 0
-      const canUseCache = !query.trim()
+      const hasQuery = !!query.trim()
+      const canUseCache = !hasQuery
         && hasCache
         && (filters?.status === 'active'
             || (userWantsInactiveOrAll && cacheIncludesInactive === true))
@@ -803,6 +854,68 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
           return
       }
 
+      // Se tiver termo de busca mas cache disponível, filtra localmente pelo nome
+      if (hasQuery && hasCache) {
+          const normalizedTerm = query.trim().toLowerCase().replace(/[̀-ͯ]/g,'').replace(/\s+/g,'')
+          let filtered = cachedClients.filter(c => {
+              const nameLower = (c.nameLower || c.name || '').toLowerCase().replace(/\s+/g,'')
+              const nameSearchable = (c.nameSearchable || '').toLowerCase()
+              return nameLower.includes(normalizedTerm) || nameSearchable.includes(normalizedTerm)
+          })
+
+          // Aplica filtro de status também
+          if (filters?.status === 'active') {
+              filtered = filtered.filter(c => c.active !== false)
+          } else if (filters?.status === 'inactive') {
+              filtered = filtered.filter(c => c.active === false)
+          }
+
+          filtered.sort((a, b) => {
+              const na = a.nameLower || a.name?.toLowerCase() || ''
+              const nb = b.nameLower || b.name?.toLowerCase() || ''
+              if (na < nb) return -1
+              if (na > nb) return 1
+              return 0
+          })
+
+          if (isMounted) setTotalResults(filtered.length)
+          if (isMounted) setHasMore(page * PAGE_SIZE < filtered.length)
+
+          const start = (page - 1) * PAGE_SIZE
+          const end = start + PAGE_SIZE
+          const pageData = filtered.slice(start, end)
+
+          if (isMounted) {
+              setClients(pageData)
+              setLoading(false)
+          }
+
+          // Se o cache local não tem nenhum resultado para este termo,
+          // busca no servidor para garantir que encontramos clientes
+          // que não estão nos primeiros 50 do cache.
+          if (filtered.length === 0 && isMounted) {
+              setLoading(true)
+              try {
+                 const filterActive = filters?.status === 'active' ? true
+                                   : filters?.status === 'inactive' ? false
+                                   : null
+                 const { clients: newClients, total } = await searchClientsByPage(storeId, query, page, PAGE_SIZE, filterActive)
+                 if(isMounted) {
+                   setClients(newClients)
+                   setTotalResults(total ?? newClients.length)
+                   setHasMore(page * PAGE_SIZE < (total ?? newClients.length))
+                   setLoading(false)
+                 }
+              } catch (err) {
+                 console.error('[search local fallback] error:', err?.message || err)
+                 if(isMounted) setLoading(false)
+              }
+              return
+          }
+
+          return
+      }
+
       // Modo paginação por servidor (primeira página ou páginas seguintes).
       // Usa cursor (startAfter) para ler apenas PAGE_SIZE documentos por requisição.
       setLoading(true)
@@ -835,7 +948,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
            }
         }
       } catch (err) {
-        console.error(err)
+        console.error('[search] error:', err?.message || err)
       } finally {
         if(isMounted) setLoading(false)
       }
@@ -1116,10 +1229,45 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     <div>
       {/* Overlay para fechar menu ao clicar fora */}
       {openMenuId && (
-        <div 
-          className="fixed inset-0 z-10" 
-          onClick={()=>setOpenMenuId(null)}
+        <div
+          className="fixed inset-0 z-40"
+          onClick={()=>{ setOpenMenuId(null); setMenuAnchor(null) }}
         ></div>
+      )}
+
+      {/* Menu de ações da linha (⋯) via PORTAL em document.body.
+          Renderiza FORA da tabela/lista, com position:fixed e z-50, então
+          nenhum overflow, scroll ou linha vizinha consegue cobrir ou cortar.
+          A posição (menuAnchor) é calculada a partir do botão ao abrir. */}
+      {menuAnchor && createPortal(
+        <div
+          className="fixed z-50 w-60 bg-white dark:bg-gray-800 rounded-md shadow-2xl border dark:border-gray-700 py-1 text-left"
+          style={{ top: menuAnchor.top, left: menuAnchor.left }}
+        >
+          <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> openHistory(menuAnchor.client)}>
+            <span>🕘</span>
+            <span>Historico</span>
+          </button>
+          {otherStores.length > 0 && (
+          <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> openSyncClient(menuAnchor.client)}>
+            <span>🔁</span>
+            <span>Sincronizar cliente</span>
+          </button>
+          )}
+          {(isOwner || perms.clients?.edit) && (
+          <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> startEdit(menuAnchor.client)}>
+            <span>✏️</span>
+            <span>Editar</span>
+          </button>
+          )}
+          {(isOwner || perms.clients?.delete) && (
+          <button type="button" className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-red-600 dark:text-red-400" onClick={()=> openConfirmRemove(menuAnchor.client)}>
+            <span>🗑️</span>
+            <span>Remover cliente</span>
+          </button>
+          )}
+        </div>,
+        document.body
       )}
 
       {/* Caixinha com total de clientes (acima da pesquisa) */}
@@ -1291,38 +1439,13 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                 </div>
                 
                 <div className="relative">
-                   <button 
+                   <button
                      className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 relative z-20"
-                     onClick={(e)=>{ e.stopPropagation(); setOpenMenuId(openMenuId === c.id ? null : c.id) }}
+                     onClick={(e)=> toggleRowMenu(e, c, isLast)}
+                     aria-label="Ações do cliente"
                    >
                      <span className="text-gray-500 text-lg font-bold px-2">⋯</span>
                    </button>
-                   {openMenuId === c.id && (
-                     <div className={`absolute right-0 ${isLast ? 'bottom-full mb-1' : 'top-full mt-1'} w-48 bg-white dark:bg-gray-800 rounded shadow-xl border dark:border-gray-700 z-30 py-1`}>
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> openHistory(c)}>
-                        <span>🕘</span>
-                        <span>Historico</span>
-                      </button>
-                      {otherStores.length > 0 && (
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> openSyncClient(c)}>
-                        <span>🔁</span>
-                        <span>Sincronizar cliente</span>
-                      </button>
-                      )}
-                      {(isOwner || perms.clients?.edit) && (
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> startEdit(c)}>
-                        <span>✏️</span>
-                        <span>Editar</span>
-                      </button>
-                      )}
-                      {(isOwner || perms.clients?.delete) && (
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-red-600 dark:text-red-400" onClick={()=> openConfirmRemove(c)}>
-                         <span>🗑️</span>
-                         <span>Remover cliente</span>
-                       </button>
-                      )}
-                     </div>
-                   )}
                 </div>
               </div>
             </div>
@@ -1384,38 +1507,13 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                 </span>
               </div>
               <div className="relative text-right">
-                   <button 
+                   <button
                      className="p-1 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 relative z-20"
-                     onClick={(e)=>{ e.stopPropagation(); setOpenMenuId(openMenuId === c.id ? null : c.id) }}
+                     onClick={(e)=> toggleRowMenu(e, c, isLast)}
+                     aria-label="Ações do cliente"
                    >
                      <span className="text-gray-500 text-lg font-bold px-2">⋯</span>
                    </button>
-                   {openMenuId === c.id && (
-                     <div className={`absolute right-0 ${isLast ? 'bottom-full mb-1' : 'top-full mt-1'} w-48 bg-white dark:bg-gray-800 rounded shadow-xl border dark:border-gray-700 z-30 py-1 text-left`}>
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> openHistory(c)}>
-                        <span>🕘</span>
-                        <span>Historico</span>
-                      </button>
-                      {otherStores.length > 0 && (
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> openSyncClient(c)}>
-                        <span>🔁</span>
-                        <span>Sincronizar cliente</span>
-                      </button>
-                      )}
-                      {(isOwner || perms.clients?.edit) && (
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2" onClick={()=> startEdit(c)}>
-                        <span>✏️</span>
-                        <span>Editar</span>
-                      </button>
-                      )}
-                      {(isOwner || perms.clients?.delete) && (
-                      <button type="button" className="w-full px-4 py-2 text-left text-sm hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-red-600 dark:text-red-400" onClick={()=> openConfirmRemove(c)}>
-                         <span>🗑️</span>
-                         <span>Remover cliente</span>
-                       </button>
-                      )}
-                     </div>
-                   )}
               </div>
             </div>
           </React.Fragment>

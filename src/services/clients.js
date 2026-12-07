@@ -11,6 +11,67 @@ function digits(val) {
   return String(val || '').replace(/\D/g, '')
 }
 
+// Remove acentos e espaços para busca flexível por qualquer parte do nome.
+// Ex.: "TESTE DE INFORMAÇÕES" → "testedeinformacoes"
+function normalizeDiacritics(val) {
+  return String(val || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .trim()
+}
+export function normalizeNameSearchable(name) {
+  return normalizeDiacritics(name)
+}
+
+// Extrai os tokens (palavras) individuais de um nome, normalizados (sem acento, minúsculas).
+// Ex: "TESTE DE INFORMAÇÕES" → ["teste", "de", "informacoes"]
+export function extractNameTokens(name) {
+  if (!name) return []
+  return String(name || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(t => t.length > 0)
+}
+
+// Gera os "começos" (prefixos) de cada palavra do nome, separado por espaço.
+// Ex.: "EDNILSON DOS SANTOS" →
+//   [ed, edn, edni, ednil, ednils, ednilso, ednilson, do, dos, sa, san, sant, santo, santos]
+// A busca casa se o termo digitado (normalizado) está nesse array.
+// Como o array é indexado, a query é instantânea e NÃO baixa a loja inteira.
+export function toPrefixes(name) {
+  const out = new Set()
+  String(name || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(w => w.length > 0)
+    .forEach(w => {
+      // prefixos a partir de 2 letras (evita ruído de 1 letra) até a palavra inteira
+      for (let i = 2; i <= w.length; i++) out.add(w.slice(0, i))
+    })
+  return [...out]
+}
+
+// Normaliza o TERMO DIGITADO por palavra (tira acento, minúsculas, separa por espaço),
+// no MESMO formato que toPrefixes() grava no array. Assim "INFORMAÇÕES" → "informacoes"
+// e casa com o prefixo guardado; e "EDNILSON SANTOS" → ["ednilson","santos"] casa por palavra.
+export function normalizeSearchTermWords(term) {
+  return String(term || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(w => w.length > 0)
+}
+
 // ============================================================
 // SINCRONIZAÇÃO CLIENTES ENTRE LOJAS DO MESMO DONO
 // ============================================================
@@ -199,6 +260,25 @@ export async function getActiveClients(storeId) {
   return activeOnly
 }
 
+// Carrega TODOS os clientes de uma loja (independe do status active)
+// Usado na busca por nome com substring local.
+export async function getAllStoreClients(storeId) {
+  const BATCH = 1000
+  const all = []
+  let lastDoc = null
+  while (true) {
+    const q = lastDoc
+      ? query(colRef, where('storeId', '==', storeId), orderBy('__name__', 'asc'), startAfter(lastDoc), limit(BATCH))
+      : query(colRef, where('storeId', '==', storeId), orderBy('__name__', 'asc'), limit(BATCH))
+    const snap = await getDocs(q)
+    snap.docs.forEach(d => all.push({ id: d.id, ...d.data() }))
+    if (snap.docs.length < BATCH) break
+    lastDoc = snap.docs[snap.docs.length - 1]
+    if (all.length >= 100000) { console.warn('[getAllStoreClients] Limite de 100k atingido'); break }
+  }
+  return all
+}
+
 export async function getClientsByPage(storeId, page, pageSize, lastDoc = null) {
   // CORREÇÃO CRÍTICA: orderBy('__name__') (ID do documento) ao invés de orderBy('createdAt')
   // Motivo: clientes antigos (99% dos 22k) NÃO TEM o campo createdAt (null), e o Firestore
@@ -286,16 +366,22 @@ export async function getClientsPageCursor(storeId, pageSize = 50, lastDoc = nul
   const docs = snap.docs
 
   let hasMore = false
-  let clients = docs
+  let rawClients = docs
   let cursor = null
 
   if (docs.length > pageSize) {
     hasMore = true
-    clients = docs.slice(0, pageSize) // descarta o extra
+    rawClients = docs.slice(0, pageSize) // descarta o extra
     cursor = docs[pageSize - 1]      // último da página real
   } else if (docs.length > 0) {
     cursor = docs[docs.length - 1]
   }
+
+  const clients = rawClients.map(d => ({
+    id: d.id,
+    ...d.data(),
+    active: d.data().active === false ? false : true
+  }))
 
   // Total leve via getCountFromServer (0 reads cobrados, só 1 req HTTP)
   let total = null
@@ -309,7 +395,7 @@ export async function getClientsPageCursor(storeId, pageSize = 50, lastDoc = nul
   }
 
   return {
-    clients: clients.map(d => ({ id: d.id, ...d.data() })),
+    clients,
     lastDoc: cursor,
     total,
     hasMore,
@@ -353,21 +439,29 @@ export async function searchClientsQuick({ storeId, term = '', maxResults = 30 }
 
   const resultsMap = new Map()
 
-  // 1. Busca por nome com prefix range (nameLower)
-  if (lower.length >= 1) {
+  // 1. Busca por nome usando namePrefixes (mesmo comportamento da página de Clientes)
+  const termWords = normalizeSearchTermWords(cleanTerm)
+  if (termWords.length > 0) {
     try {
-      const qName = query(
+      const qPrefix = query(
         colRef,
         where('storeId', '==', storeId),
-        orderBy('nameLower'),
-        startAt(lower),
-        endAt(lower + ''),
-        limit(maxResults)
+        where('namePrefixes', 'array-contains-any', termWords),
+        limit(Math.max(maxResults * 2, 50))
       )
-      const snapName = await getDocs(qName)
-      snapName.docs.forEach(d => resultsMap.set(d.id, { id: d.id, ...d.data() }))
+      const snapPrefix = await getDocs(qPrefix)
+      const phrase = normalizeNameSearchable(cleanTerm)
+      snapPrefix.forEach(d => {
+        const clientData = d.data()
+        const clientSearchable = normalizeNameSearchable(clientData.name)
+        if (!phrase || clientSearchable.includes(phrase)) {
+          if (!resultsMap.has(d.id) && resultsMap.size < maxResults) {
+            resultsMap.set(d.id, { id: d.id, ...clientData })
+          }
+        }
+      })
     } catch (e) {
-      console.warn('[searchClientsQuick] Erro busca nameLower:', e)
+      console.warn('[searchClientsQuick] busca namePrefixes falhou:', e?.message)
     }
   }
 
@@ -466,7 +560,7 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
       getDocs(query(colRef, ...baseConstraints, orderBy('phoneDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
       getDocs(query(colRef, ...baseConstraints, orderBy('whatsappDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
       getDocs(query(colRef, ...baseConstraints, orderBy('cpfDigits'), startAt(digitsVal), endAt(digitsVal + ''), limit(10000))),
-      getDocs(query(colRef, ...baseConstraints, orderBy('codeLower'), startAt(lower), endAt(lower + ''), limit(10000)))
+      getDocs(query(colRef, ...baseConstraints, where('code', '==', term), limit(50))).catch(() => ({ docs: [] }))
     ])
     // Une IDs únicos (Set para desduplicar)
     const uniqueIds = new Set([...snapPhoneIds.docs.map(d => d.id), ...snapWhatsappIds.docs.map(d => d.id), ...snapCpfIds.docs.map(d => d.id), ...snapCodeIds.docs.map(d => d.id)])
@@ -501,10 +595,8 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
     const qCodeData = query(
       colRef,
       ...baseConstraints,
-      orderBy('codeLower'),
-      startAt(lower),
-      endAt(lower + '\uf8ff'),
-      limit(targetIndex + pageSize)
+      where('code', '==', term),
+      limit(50)
     )
     const [snapPhoneData, snapWhatsappData, snapCpfData, snapCodeData] = await Promise.all([
       getDocs(qPhoneData),
@@ -525,32 +617,100 @@ export async function searchClientsByPage(storeId, searchTerm, page, pageSize, f
 
     return { clients, total }
   } else {
-    const countSnap = await getCountFromServer(
-      query(
-        colRef,
-        ...baseConstraints,
-        orderBy('nameLower'),
-        startAt(lower),
-        endAt(lower + '\uf8ff')
-      )
-    )
-    total = countSnap.data().count
+    // Pré-filtro INDEXADO por namePrefixes ("começo de cada palavra").
+    // "pedro jose" → palavras [pedro, jose]. Usamos array-contains-any (qualquer
+    // palavra) porque é o único campo indexado que faz prefix-match; depois
+    // refinamos localmente pela frase contígua (abaixo).
+    const termWords = normalizeSearchTermWords(term)
+    if (termWords.length === 0) return { clients: [], total: 0 }
+
+    // FRASE CONTÍGUA: nome colado (sem acento/espaço). "pedro jose" → "pedrojose".
+    // Com 2+ palavras queremos a SEQUÊNCIA ("PEDRO JOSE …"), não "pedro OU jose".
+    const phrase = normalizeNameSearchable(term)
+    const isPhrase = termWords.length > 1 && !!phrase
+
+    // Contagem TOTAL no servidor, só para busca de PALAVRA ÚNICA (caso simples em
+    // que o pré-filtro é exato). Para FRASE, o total é calculado localmente
+    // a seguir — porque "pedro OU jose" (pré-filtro) ≠ "pedro jose" (frase exata).
+    let serverTotal = null
+    if (!isPhrase) {
+      try {
+        const countConstraints = [
+          where('storeId', '==', storeId),
+          where('namePrefixes', 'array-contains-any', termWords),
+        ]
+        if (filterActive !== null) countConstraints.push(where('active', '==', filterActive))
+        const countSnap = await getCountFromServer(query(colRef, ...countConstraints))
+        serverTotal = countSnap.data().count
+      } catch (e) {
+        console.warn('[searchClientsByPage] count namePrefixes falhou (falta índice composto?):', e?.message)
+        serverTotal = null
+      }
+    }
 
     const targetIndex = (page - 1) * pageSize
-    const snap = await getDocs(
-      query(
-        colRef,
-        ...baseConstraints,
-        orderBy('nameLower'),
-        startAt(lower),
-        endAt(lower + '\uf8ff'),
-        limit(targetIndex + pageSize)
-      )
-    )
-    const allDocs = snap.docs
-    const pageDocs = allDocs.slice(targetIndex, targetIndex + pageSize)
-    const clients = pageDocs.map(d => ({ id: d.id, ...d.data() }))
 
+    let allClients
+    if (isPhrase) {
+      // Busca de FRASE: o pré-filtro (array-contains-any) é "pedro OU jose", um
+      // SUPERCONJUNTO de "pedro jose". Para NÃO cortar candidatos (ex.: "PEDRO
+      // JOSE SCHNEIDER" fica além do 50º match), trazemos TODOS os candidatos
+      // (sem limit, ordenados por nameSearchable) e refinamos em memória pela
+      // frase contígua. Nome que casa com "pedro OU jose" é pequeno na prática;
+      // o refino final é exato. Se o pré-filtro falhar, cai no total da loja.
+      try {
+        const snap = await getDocs(
+          query(
+            colRef,
+            where('storeId', '==', storeId),
+            where('namePrefixes', 'array-contains-any', termWords),
+            orderBy('nameSearchable'),
+          )
+        )
+        allClients = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      } catch (e) {
+        console.warn('[searchClientsByPage] pré-filtro namePrefixes falhou, tentando total:', e?.message)
+        try {
+          const snapAll = await getDocs(query(colRef, where('storeId', '==', storeId), orderBy('nameSearchable')))
+          allClients = snapAll.docs.map(d => ({ id: d.id, ...d.data() }))
+        } catch (e2) {
+          console.error('[searchClientsByPage] busca total falhou:', e2?.message)
+          allClients = []
+        }
+      }
+      // Refino exato: mantém só quem tem a frase colada contígua (usa c.name,
+      // robusto mesmo em cliente antigo sem o campo nameSearchable).
+      allClients = allClients.filter(c => normalizeNameSearchable(c.name).includes(phrase))
+    } else {
+      // Busca de PALAVRA ÚNICA: pré-filtro exato + paginação por limit.
+      const dataConstraints = [
+        where('storeId', '==', storeId),
+        where('namePrefixes', 'array-contains-any', termWords),
+      ]
+      const dataFetchSize = Math.min(pageSize * page, 10000)
+      try {
+        const snap = await getDocs(query(colRef, ...dataConstraints, limit(dataFetchSize)))
+        allClients = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      } catch (e) {
+        console.error('[searchClientsByPage] busca namePrefixes falhou:', e?.message)
+        allClients = []
+      }
+    }
+
+    // Filtra status localmente (resultado já é pequeno por causa do nome)
+    if (filterActive === true) {
+      allClients = allClients.filter(c => c.active !== false)
+    } else if (filterActive === false) {
+      allClients = allClients.filter(c => c.active === false)
+    }
+
+    // Total p/ paginação:
+    // - frase (2+ palavras): total local exato (conjunto contíguo).
+    // - palavra única: total do servidor (contagem exata), fallback local.
+    total = isPhrase ? allClients.length : (serverTotal !== null ? serverTotal : allClients.length)
+
+    const pageClients = allClients.slice(targetIndex, targetIndex + pageSize)
+    const clients = pageClients.map(c => ({ id: c.id, ...c }))
     return { clients, total }
   }
 }
@@ -613,6 +773,8 @@ export async function addClient(client, storeId, opts = {}){
   data.whatsappDigits = digits(data.whatsapp)
   data.cpfDigits = digits(data.cpf)
   data.cnpjDigits = digits(data.cnpj)
+  data.nameSearchable = normalizeNameSearchable(data.name)
+  data.namePrefixes = toPrefixes(data.name)
   const res = await addDoc(colRef, data)
   const createdClient = { id: res.id, ...data, createdAt: new Date(), updatedAt: new Date() }
 
@@ -704,6 +866,8 @@ export async function syncClientToOwnerStores(client, currentStoreId, ownerId, o
       copyData.whatsappDigits = digits(copyData.whatsapp)
       copyData.cpfDigits = digits(copyData.cpf)
       copyData.cnpjDigits = digits(copyData.cnpj)
+      copyData.nameSearchable = normalizeNameSearchable(copyData.name)
+      copyData.namePrefixes = toPrefixes(copyData.name)
       await addDoc(colRef, copyData)
       copied++
     } catch { skipped++ }
@@ -849,6 +1013,8 @@ export async function bulkSyncAllClientsToOwnerStores(currentStoreId, onProgress
             copyData.whatsappDigits = digits(copyData.whatsapp)
             copyData.cpfDigits = digits(copyData.cpf)
             copyData.cnpjDigits = digits(copyData.cnpj)
+            copyData.nameSearchable = normalizeNameSearchable(copyData.name)
+            copyData.namePrefixes = toPrefixes(copyData.name)
             await addDoc(colRef, copyData)
             copied++
           } catch { errors++ }
@@ -882,6 +1048,8 @@ export async function updateClient(id, partial){
       whatsappDigits: digits(merged.whatsapp),
       cpfDigits: digits(merged.cpf),
       cnpjDigits: digits(merged.cnpj),
+      nameSearchable: normalizeNameSearchable(merged.name),
+      namePrefixes: toPrefixes(merged.name),
     }
     await updateDoc(ref, { ...finalPartial, ...normalized, updatedAt: serverTimestamp() })
   } catch {

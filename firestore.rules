@@ -1,0 +1,9 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Permite leitura/escrita se o usuário estiver autenticado via Firebase Auth
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
