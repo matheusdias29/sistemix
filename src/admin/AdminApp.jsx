@@ -9,7 +9,8 @@ import AdminTrialUsers from './pages/AdminTrialUsers'
 import AdminStoreSettings from './pages/AdminStoreSettings'
 import AdminPlans from './pages/AdminPlans'
 import AdminPayments from './pages/AdminPayments'
-import AdminInvoices from './pages/AdminInvoices'
+import BillingDashboard from './pages/BillingDashboard'
+import BillingDetails from './pages/BillingDetails'
 import { listenAllStores } from '../services/stores'
 import { getGlobalStoreId, listenAllNotifications, sendNotificationToAllStores, sendNotificationToStore } from '../services/notifications'
 import { Bell, CheckCircle, AlertTriangle, AlertCircle, Info, Send, Sparkles, Store, Globe, Building2, Search } from 'lucide-react'
@@ -554,7 +555,7 @@ export default function AdminApp() {
       {view === 'notifications' && <AdminNotificationsPage adminUser={user} />}
       {view === 'trials' && <AdminTrialUsers />}
       {view === 'payments' && <AdminPayments />}
-      {view === 'invoices' && <AdminInvoices />}
+      {view === 'billing' && <BillingDashboard />}
     </AdminLayout>
   )
 }

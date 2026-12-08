@@ -12,6 +12,7 @@ import {
   ChevronRight,
   X,
   FileText,
+  Clipboard,
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -21,7 +22,7 @@ const NAV_ITEMS = [
   { key: 'plans', label: 'Planos', icon: CreditCard, description: 'Assinaturas e preços' },
   { key: 'trials', label: 'Em teste', icon: UserCheck, description: 'Período de avaliação' },
   { key: 'payments', label: 'Pagamentos', icon: DollarSign, description: 'Gateway e faturas' },
-  { key: 'invoices', label: 'Faturas', icon: FileText, description: 'Gerencie faturas e pagamentos' },
+  { key: 'billing', label: 'Faturamento', icon: Clipboard, description: 'Relatórios e análises de faturamento' },
   { key: 'notifications', label: 'Notificações', icon: Bell, description: 'Avisos às lojas' },
 ]
 

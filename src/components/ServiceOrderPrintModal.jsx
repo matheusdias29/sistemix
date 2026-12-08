@@ -607,6 +607,23 @@ export default function ServiceOrderPrintModal({ open, onClose, order, store }) 
                 </div>
               )}
 
+              {/* Agreed Payment Info / Pre-established Payment Method */}
+              {printConfig.payments.showSection && (order.paymentInfo || (Array.isArray(order.paymentInfo) && order.paymentInfo.length > 0)) && (
+                <>
+                  <div className="border-b border-black my-2"></div>
+                  <div className="mb-2 text-xs">
+                    <span className="font-bold">TIPO DE PAGAMENTO: </span>
+                    <span>
+                      {Array.isArray(order.paymentInfo)
+                        ? order.paymentInfo.join(', ')
+                        : typeof order.paymentInfo === 'string'
+                        ? order.paymentInfo
+                        : ''}
+                    </span>
+                  </div>
+                </>
+              )}
+
               {/* Payments */}
               {printConfig.payments.showSection && (order.payments && order.payments.length > 0) && (
                 <>

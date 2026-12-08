@@ -529,7 +529,7 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
   const [unlockPattern, setUnlockPattern] = useState([])
   const [unlockPin, setUnlockPin] = useState('')
   const [unlockPassword, setUnlockPassword] = useState('')
-  const [paymentInfo, setPaymentInfo] = useState('')
+  const [paymentInfo, setPaymentInfo] = useState([])
   const [checklistSelectOpen, setChecklistSelectOpen] = useState(false)
   const [selectedChecklist, setSelectedChecklist] = useState(null)
   const [checklistQuestionsOpen, setChecklistQuestionsOpen] = useState(false)
@@ -877,7 +877,7 @@ const canEditService = isOwner || perms.services?.edit
     setOriginalOsProducts([])
     setOsServices([])
     setOsPayments([])
-    setPaymentInfo('')
+    setPaymentInfo([])
     setDiscount(''); setAddition('')
     setAppliedFees([])
     setEditingOrderId(null)
@@ -934,7 +934,7 @@ const canEditService = isOwner || perms.services?.edit
     setOriginalOsProducts(Array.isArray(o.products) ? o.products : [])
     setOsServices(Array.isArray(o.services) ? o.services : [])
     setOsPayments(Array.isArray(o.payments) ? o.payments : [])
-    setPaymentInfo(o.paymentInfo || '')
+    setPaymentInfo(Array.isArray(o.paymentInfo) ? o.paymentInfo : (o.paymentInfo ? [o.paymentInfo] : []))
     setDiscount(o.discount ? String(o.discount) : '')
     setAddition(o.addition ? String(o.addition) : '')
     setAppliedFees(Array.isArray(o.feesApplied) ? o.feesApplied : [])
@@ -3134,15 +3134,40 @@ const canEditService = isOwner || perms.services?.edit
               <div className="rounded-lg bg-white dark:bg-gray-800 p-6 shadow dark:shadow-none border dark:border-gray-700">
                 <div className="font-semibold text-lg text-gray-900 dark:text-white">Pagamento</div>
                 <div className="mt-4">
-                  <label className="text-sm text-gray-600 dark:text-gray-400 block mb-1">Método de pagamento pré estabelecido com cliente</label>
-                  <textarea
-                    value={paymentInfo}
-                    onChange={e => setPaymentInfo(e.target.value)}
-                    rows={3}
-                    disabled={!canEditSafe}
-                    className="w-full border rounded px-3 py-2 text-sm bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400"
-                    placeholder="Descreva o método de pagamento acordado..."
-                  />
+                  <label className="text-sm text-gray-600 dark:text-gray-400 block mb-2">Método de pagamento pré estabelecido com cliente</label>
+                  <div className="flex flex-wrap gap-2">
+                    {['Dinheiro', 'Cartão', 'Pix'].map(method => {
+                      const isSelected = Array.isArray(paymentInfo) && paymentInfo.includes(method)
+                      return (
+                        <button
+                          key={method}
+                          type="button"
+                          disabled={!canEditSafe}
+                          onClick={() => {
+                            if (!canEditSafe) return
+                            setPaymentInfo(prev => {
+                              const arr = Array.isArray(prev) ? prev : []
+                              if (arr.includes(method)) {
+                                return arr.filter(m => m !== method)
+                              } else {
+                                return [...arr, method]
+                              }
+                            })
+                          }}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors border ${
+                            isSelected
+                              ? 'bg-green-600 text-white border-green-600 shadow-sm'
+                              : 'bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-600'
+                          } ${!canEditSafe ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}
+                        >
+                          {method === 'Dinheiro' && '💵 '}
+                          {method === 'Cartão' && '💳 '}
+                          {method === 'Pix' && '💠 '}
+                          {method}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               </div>
 
