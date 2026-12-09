@@ -21,7 +21,6 @@ import {
   listenUsers,
 } from '../../services/users'
 import {
-  listenInvoices,
   getInvoicesByOwner,
 } from '../../services/invoices'
 import {
@@ -71,20 +70,63 @@ export default function BillingDashboard() {
 
   // Load all data
   useEffect(() => {
+    const startTime = Date.now()
+
+    // Load stores
     const unsubStores = listenAllStores((data) => setStores(data || []))
+
+    // Load users
     const unsubUsers = listenUsers((data) => setUsers(data || []))
 
-    // Load invoices - this listens to all invoices across stores
-    const unsubInvoices = listenInvoices(null, (data) => {
-      setInvoices(data || [])
-    })
+    // Load all invoices
+    const loadAllInvoices = async () => {
+      const allInvoices = []
 
+      // Get invoices for each store
+      for (const store of stores) {
+        const storeId = store.id || store.storeId
+        if (!storeId) continue
+
+        try {
+          const storeInvoices = await getInvoicesByOwner(storeId)
+          allInvoices.push(...storeInvoices)
+        } catch (error) {
+          console.error(`Error loading invoices for store ${storeId}:`, error)
+        }
+      }
+
+      setInvoices(allInvoices)
+      setLoading(false)
+    }
+
+    // Load all data
+    const loadData = async () => {
+      try {
+        // Wait for stores and users to load
+        await new Promise((resolve) => {
+          const check = setInterval(() => {
+            if (stores.length > 0 && users.length > 0) {
+              clearInterval(check)
+              resolve()
+            }
+          }, 100)
+        })
+
+        loadAllInvoices()
+      } catch (error) {
+        console.error('Error loading data:', error)
+        setLoading(false)
+      }
+    }
+
+    loadData()
+
+    // Cleanup
     return () => {
       unsubStores()
       unsubUsers()
-      unsubInvoices()
     }
-  }, [])
+  }, [stores, users])
 
   // Compute billing summary for each store/user
   useEffect(() => {
@@ -94,7 +136,7 @@ export default function BillingDashboard() {
 
     stores.forEach((store) => {
       const storeUsers = users.filter((u) => u.storeId === store.id || u.store === store.id)
-      const storeInvoices = invoices.filter((inv) => inv.ownerId === store.id)
+      const storeInvoices = invoices.filter((inv) => inv.ownerId === store.id || inv.store === store.id)
 
       // Get subscription for this store
       const storeInvoicesPaid = storeInvoices.filter(
@@ -104,14 +146,12 @@ export default function BillingDashboard() {
         (inv) => String(inv.status || inv.paymentStatus || '').toLowerCase() !== 'paid'
           && !String(inv.status || inv.paymentStatus || '').toLowerCase().includes('cancel')
       )
-      const storeInvoicesOverdue = storeInvoices.filter(
-        (inv) => {
-          const due = toDate(inv.dueDate)
-          const now = new Date()
-          if (!due) return false
-          return now > due && !storeInvoicesPaid.some((p) => p.id === inv.id)
-        }
-      )
+      const storeInvoicesOverdue = storeInvoices.filter((inv) => {
+        const due = toDate(inv.dueDate)
+        const now = new Date()
+        if (!due) return false
+        return now > due && !storeInvoicesPaid.some((p) => p.id === inv.id)
+      })
 
       summary.push({
         storeId: store.id,
@@ -135,248 +175,178 @@ export default function BillingDashboard() {
     setBillingData(summary)
   }, [stores, users, invoices])
 
-  // Filtered data
-  const filteredData = useMemo(() => {
-    if (!billingData) return []
+  // Calculate summaries for display
+  const totalRevenue = billingData
+    ? billingData.reduce((sum, item) => sum + item.totalRevenue, 0)
+    : 0
+  const paidRevenue = billingData
+    ? billingData.reduce((sum, item) => sum + item.paidRevenue, 0)
+    : 0
+  const totalPending = billingData
+    ? billingData.reduce((sum, item) => sum + item.pendingInvoices, 0)
+    : 0
+  const totalOverdue = billingData
+    ? billingData.reduce((sum, item) => sum + item.totalOverdue, 0)
+    : 0
+  const totalStores = billingData ? billingData.length : 0
+  const totalUsers = billingData
+    ? billingData.reduce((sum, item) => sum + item.totalUsers, 0)
+    : 0
+  const pendingRate = totalRevenue > 0 ? ((totalPending / totalRevenue) * 100).toFixed(1) : 0
+  const collectionRate = totalRevenue > 0 ? ((paidRevenue / totalRevenue) * 100).toFixed(1) : 0
 
-    return billingData.filter((item) => {
-      // Apply status filter
-      if (filterStatus !== 'all') {
-        const hasPending = item.pendingInvoices > 0
-        const hasOverdue = item.overdueInvoices > 0
-        const hasPaid = item.paidInvoices > 0
+  if (loading) {
+    return (
+      <div className="py-8 text-center">
+        <Loader2 className="inline-block mr-2 animate-spin h-8 w-8" />
+        <span>Carregando dados de faturamento...</span>
+      </div>
+    )
+  }
 
-        let matches = false
-        switch (filterStatus) {
-          case 'pendente':
-            matches = hasPending && !hasOverdue
-            break
-          case 'pago':
-            matches = hasPaid > 0
-            break
-          case 'atraso':
-            matches = hasOverdue
-            break
-          case 'tolerancia':
-            // Would need tolerance logic
-            matches = false
-            break
-          case 'cancelado':
-            // Not directly available, skip
-            matches = false
-            break
-          default:
-            matches = true
-        }
-
-        if (!matches) return false
-      }
-
-      // Apply search filter
-      if (searchQuery && searchQuery.trim()) {
-        const lower = searchQuery.trim().toLowerCase()
-        const matches = item.storeName.toLowerCase().includes(lower) ||
-          item.storeId.toLowerCase().includes(lower)
-        if (!matches) return false
-      }
-
-      return true
-    })
-  }, [billingData, filterStatus, searchQuery])
-
-  const stats = useMemo(() => {
-    if (!billingData || billingData.length === 0) {
-      return {
-        totalRevenue: 0,
-        paidRevenue: 0,
-        totalPending: 0,
-        totalOverdue: 0,
-        totalStores: 0,
-        totalUsers: 0,
-        pendingRate: 0,
-        collectionRate: 0,
-      }
-    }
-
-    const totalRevenue = billingData.reduce((sum, item) => sum + item.totalRevenue, 0)
-    const paidRevenue = billingData.reduce((sum, item) => sum + item.paidRevenue, 0)
-    const totalPending = billingData.reduce((sum, item) => sum + item.pendingInvoices, 0)
-    const totalOverdue = billingData.reduce((sum, item) => sum + item.overdueInvoices, 0)
-    const totalStores = billingData.length
-    const totalUsers = billingData.reduce((sum, item) => sum + item.userCount, 0)
-
-    return {
-      totalRevenue,
-      paidRevenue,
-      totalPending,
-      totalOverdue,
-      totalStores,
-      totalUsers,
-      pendingRate: totalRevenue > 0 ? ((totalPending / totalRevenue) * 100).toFixed(1) : 0,
-      collectionRate: totalRevenue > 0 ? ((paidRevenue / totalRevenue) * 100).toFixed(1) : 0,
-    }
-  }, [billingData])
+  if (!store) {
+    return (
+      <div className="py-8 text-center">
+        <Loader2 className="inline-block mr-2 animate-spin h-8 w-8" />
+        <span>Selecionando loja...</span>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
-      {/* Summary Stats */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="rounded-xl border p-4 bg-white dark:bg-gray-800">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Faturamento Total</span>
-            <span className="text-xl font-bold text-green-600">${stats.totalRevenue
-              .toFixed(2)}</span>
+      {/* Store Header */}
+      <div className="rounded-xl border p-6 bg-white dark:bg-gray-800">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+              Faturamento - {store?.name || store?.nome || 'Loja'}
+            </h1>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              ID: {store?.id || 'N/A'}
+            </p>
           </div>
-          <p className="text-sm text-gray-400 dark:text-gray-500">R$ {stats.paidRevenue.toFixed(2)} pagos</p>
-        </div>
-
-        <div className="rounded-xl border p-4 bg-white dark:bg-gray-800">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Total Pendente</span>
-            <span className="text-xl font-bold text-amber-600">${stats.totalPending
-              .toFixed(2)}</span>
-          </div>
-          <p className="text-sm text-gray-400 dark:text-gray-500">({stats.totalStores} lojas)</p>
-        </div>
-
-        <div className="rounded-xl border p-4 bg-white dark:bg-gray-800">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Em Atraso</span>
-            <span className="text-xl font-bold text-red-600">${stats.totalOverdue
-              .toFixed(2)}</span>
-          </div>
-          <p className="text-sm text-gray-400 dark:text-gray-500">({Math.round(stats.pendingRate)}% de pendência)</p>
-        </div>
-
-        <div className="rounded-xl border p-4 bg-white dark:bg-gray-800">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Taxa de Coleta</span>
-            <span className="text-xl font-bold text-emerald-600">{stats.collectionRate}%</span>
-          </div>
-          <p className="text-sm text-gray-400 dark:text-gray-500">({stats.paidRevenue}/${stats.totalRevenue})</p>
-        </div>
-
-        <div className="rounded-xl border p-4 bg-white dark:bg-gray-800">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm text-gray-500 dark:text-gray-400">Total de Usuários</span>
-            <span className="text-xl font-bold text-blue-600">{stats.totalUsers}</span>
-          </div>
-          <p className="text-sm text-gray-400 dark:text-gray-500">({stats.totalStores} lojas)</p>
-        </div>
-      </div>
-
-      {/* Filters */}
-      <div className="rounded-xl border p-4 bg-white dark:bg-gray-800 margin-top-4">
-        <div className="flex flex-wrap gap-2">
           <select
             value={filterStatus}
             onChange={(e) => setFilterStatus(e.target.value)}
             className="rounded border px-3 py-2 dark:bg-gray-700 dark:text-white"
           >
             <option value="all">Todos</option>
-            <option value="pendente">Pendente</option>
             <option value="pago">Pago</option>
+            <option value="pendente">Pendente</option>
             <option value="atraso">Em Atraso</option>
             <option value="tolerancia">Em Tolerância</option>
-            <option value="cancelado">Cancelado</option>
           </select>
+        </div>
 
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Pesquisar loja/usuário..."
-            className="rounded border px-3 py-2 dark:bg-gray-700 dark:text-white flex-1"
-          />
+        {/* Summary Stats */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="rounded-xl border p-3 bg-gray-50 dark:bg-gray-800">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm text-gray-500 dark:text-gray-400">Faturamento Total</span>
+              <span className="text-xl font-bold text-green-600">${totalRevenue.toFixed(2)}</span>
+            </div>
+            <div className="text-sm text-gray-400 dark:text-gray-500">R$ {paidRevenue.toFixed(2)} pagos</div>
+          </div>
+
+          <div className="rounded-xl border p-3 bg-gray-50 dark:bg-gray-800">
+            <div className="text-amber-600 font-medium">Total Pendente</div>
+            <div className="text-2xl font-bold text-amber-600">${totalPending.toFixed(2)}</div>
+            <div className="text-sm text-gray-400 dark:text-gray-500">({store?.totalStores || 'N/A'} lojas)</div>
+          </div>
+
+          <div className="rounded-xl border p-4 bg-white dark:bg-gray-800">
+            <div className="text-amber-600 font-medium">Em Atraso</div>
+            <div className="text-2xl font-bold text-red-600">${totalOverdue.toFixed(2)}</div>
+            <div className="text-sm text-gray-400 dark:text-gray-500">({Math.round(pendingRate)}% de pendência)</div>
+          </div>
+
+          <div className="rounded-xl border p-4 bg-white dark:bg-gray-800">
+            <div className="text-green-600 font-medium">Coletado</div>
+            <div className="text-2xl font-bold text-green-700">R$ {collectionRate > 0 ? collectionRate : '0,0'}%</div>
+            <div className="text-xs text-gray-500">R$</div>
+          </div>
         </div>
       </div>
 
       {/* Invoices Table */}
-      {loading ? (
-        <div className="py-8 text-center">
-          <Loader2 className="inline-block mr-2 animate-spin" />
-          Carregando dados de faturamento...
-        </div>
-      ) : !billingData || billingData.length === 0 ? (
-        <div className="py-8 text-center text-gray-500 dark:text-gray-400">
-          <X className="inline-block mr-2 h-5 w-5" />
-          <span>Nenhum dado de faturamento encontrado.</span>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-lg border dark:border-gray-700">
-          <table className="min-w-full">
-            <thead>
-              <tr className="border-b dark:border-gray-700">
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Loja
-                </th>
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Usuário
-                </th>
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Total Faturas
-                </th>
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Pagas
-                </th>
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Pendentes
-                </th>
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Em Atraso
-                </th>
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                    Faturamento (R$)
-                </th>
-                <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                  Ação
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredData.map((item) => (
-                <tr key={item.storeId} className="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-900">
+      <div className="overflow-x-auto rounded-lg border dark:border-gray-700">
+        <table className="min-w-full">
+          <thead>
+            <tr className="border-b dark:border-gray-700">
+              <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                ID Fatura
+              </th>
+              <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Usuário
+              </th>
+              <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Status
+              </th>
+              <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Data Vencimento
+              </th>
+              <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Valor (R$)
+              </th>
+              <th className="p-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">
+                Ação
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {invoices.map((inv) => {
+              const paid = String(inv.status || inv.paymentStatus || '').toLowerCase() === 'paid'
+              const due = toDate(inv.dueDate)
+              const now = new Date()
+              const isOverdue = !paid && due && now > due
+
+              const statusClass =
+                paid
+                  ? 'bg-green-100 dark:bg-green-900 text-green-800'
+                  : isOverdue
+                    ? 'bg-red-100 dark:bg-red-900 text-red-800'
+                    : 'bg-yellow-100 dark:bg-yellow-900 text-yellow-800'
+
+              const statusText =
+                paid ? 'Pago' : isOverdue ? 'Em Atraso' : 'Pendente'
+
+              return (
+                <tr
+                  key={inv.id}
+                  className={`border-b dark:border-gray-700 ${statusClass}`}
+                >
                   <td className="p-3 font-medium text-gray-900 dark:text-gray-100">
-                    {item.storeName.substring(0, 20)}
+                    {inv.id?.substring(0, 8) || 'N/A'}
                   </td>
                   <td className="p-3 text-gray-600 dark:text-gray-300">
-                    {item.userCount} usuário(s)
-                  </td>
-                  <td className="p-3 text-gray-600 dark:text-gray-300">
-                    {item.totalInvoices}
+                    {inv.clientName || inv.userName || 'N/A'}
                   </td>
                   <td className="p-3">
-                    <span className={STATUS_COLORS.pago}>
-                      {item.paidInvoices}
+                    <span className={statusClass}>
+                      {statusText}
                     </span>
                   </td>
-                  <td className="p-3">
-                    <span className={STATUS_COLORS.pendente}>
-                      {item.pendingInvoices}
-                    </span>
-                  </td>
-                  <td className="p-3">
-                    <span className={STATUS_COLORS['em_atraso']}>
-                      {item.overdueInvoices}
-                    </span>
+                  <td className="p-3 text-gray-500 dark:text-gray-400 text-sm">
+                    {due ? `${due.getDate()}/${due.getMonth() + 1}/${due.getFullYear()}` : 'N/A'}
                   </td>
                   <td className="p-3 font-medium text-gray-900 dark:text-gray-100">
-                    R$ {item.totalRevenue.toFixed(2)}
+                    R$ {formatMoney(inv.amount || 0)}
                   </td>
                   <td className="p-3">
                     <button
-                      onClick={() => window.open(`/admin/store/${item.storeId}/billing`, '_blank')}
-                      className="text-blue-600 dark:text-blue-400 underline underline-offset-2"
+                      onClick={() => window.open(`/admin/billing/${store?.id}/details/${inv.id}`, '_blank')}
+                      className="text-blue-600 dark:text-blue-400 underline underline-offset-2 text-sm"
                     >
-                      Ver Detalhes
+                      Ver Mais
                     </button>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }
