@@ -29,6 +29,16 @@ const LOCALSTORAGE_MAX_BYTES = 4 * 1024 * 1024 // 4 MB
 
 // Prefixo único da chave por (USUÁRIO + loja) — evita cache compartilhado entre contas
 // Importante: usuário A NÃO PODE ver o cache do usuário B, mesmo na mesma loja (permissões diferentes, segurança).
+
+// ==================================================================
+// INSTRUMENTAÇÃO (dev) do disparo automático de ~30s
+// Buffer em nível de MÓDULO (sobrevive a desmontagens) para medir a
+// cadência de (re)montagem da página Clientes. Se a página está sendo
+// re-montada por um componente pai a cada ~30s, os timestamps abaixo
+// revelam o intervalo exato. Tag [Clientes][debug] — remover após diagnóstico.
+// ==================================================================
+const __mountLog = [] // { at, seq, formOpenAtTeardown }
+let __mountSeq = 0
 const cacheKey = (storeId, userId) => `sistemix:clients:u${String(userId || 'anon')}:s${String(storeId || 'default')}`
 
 // Helper GLOBAL para limpar TODO o cache de clientes de um usuário (usado no logout / troca de conta)
@@ -175,6 +185,9 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   // Smart Cache
   const [cachedClients, setCachedClients] = useState(null)
   const [isCaching, setIsCaching] = useState(false)
+  // Contador que força a re-aplicação visual da lista quando ela foi adiada
+  // porque o formulário de cadastro/edição estava aberto (update silencioso).
+  const [syncTick, setSyncTick] = useState(0)
 
   // Cache Persistente UI state
   const [cacheLoadedFromDisk, setCacheLoadedFromDisk] = useState(false)
@@ -225,6 +238,120 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   const initialAddSignal = useRef(addNewSignal)
   const uid = user?.id || user?.uid || user?.memberId || 'anon'
   const prevContextRef = useRef(null) // { storeId, uid } — contexto anterior para invalidar cache
+
+  // ==================================================================
+  // GUARDA-CHUVE DO FORMULÁRIO (cadastro/edição de cliente)
+  //
+  // Enquanto o modal de "Novo Cliente" (modalOpen) ou "Editar Cliente"
+  // (editOpen) estiver aberto, QUALQUER atualização de fundo da lista
+  // deve ser: SILENCIOSA (sem skeleton, sem zerar lista/total), NÃO
+  // destrutiva e com a aplicação visual ADIADA até o modal fechar.
+  // Isso impede que o disparo automático (~30s) interrompa o cadastro
+  // em QUALQUER intervalo (não é "aumentar o intervalo").
+  // ==================================================================
+  const clientFormOpenRef = useRef(false)          // espelho de (modalOpen || editOpen)
+  const lastModalCloseRef = useRef({ at: 0, reason: 'initial' })
+  // Marca para re-aplicar a atualização adiada quando o formulário fecha.
+  const applyBgOnFormCloseRef = useRef(false)
+
+  const draftKey = `sistemix:client-draft:${uid}:${storeId || ''}`
+  const editDraftKey = `sistemix:client-edit-draft:${uid}:${storeId || ''}`
+
+  const hasFormContent = (data) => Boolean(
+    (data?.name && data.name.trim()) ||
+    (data?.whatsapp && data.whatsapp.trim()) ||
+    (data?.phone && data.phone.trim()) ||
+    (data?.cpf && data.cpf.trim()) ||
+    (data?.cnpj && data.cnpj.trim()) ||
+    (data?.address && data.address.trim())
+  )
+
+  const saveDraft = (data) => {
+    if (!hasFormContent(data)) {
+      clearDraft()
+      return
+    }
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), ...data })) } catch {}
+  }
+  const readDraft = () => {
+    try { const raw = sessionStorage.getItem(draftKey); return raw ? JSON.parse(raw) : null } catch { return null }
+  }
+  const clearDraft = () => { try { sessionStorage.removeItem(draftKey) } catch {} }
+
+  const saveEditDraft = (clientData, formData) => {
+    if (!clientData?.id || !hasFormContent(formData)) {
+      clearEditDraft()
+      return
+    }
+    try {
+      sessionStorage.setItem(editDraftKey, JSON.stringify({
+        at: Date.now(),
+        client: clientData,
+        formData
+      }))
+    } catch {}
+  }
+  const readEditDraft = () => {
+    try { const raw = sessionStorage.getItem(editDraftKey); return raw ? JSON.parse(raw) : null } catch { return null }
+  }
+  const clearEditDraft = () => { try { sessionStorage.removeItem(editDraftKey) } catch {} }
+
+  // Instrumentação para identificar o disparo automático de ~30s:
+  //  - cada MONTAGEM/DIDESMONTAGEM da página (com a data de quando o
+  //    formulário estava aberto no momento da desmontagem)
+  //  - cada FECHAMENTO do modal que NÃO foi pedido pelo usuário
+  //  - cada SKELETON que aparece com o formulário aberto
+  // Tag [Clientes][debug] — manter para evidência dos testes.
+  // Espelho em ref do estado do formulário para o cleanup de unmount abaixo
+  const modalOpenRef = useRef(modalOpen)
+  const editOpenRef = useRef(editOpen)
+  useEffect(() => {
+    modalOpenRef.current = modalOpen
+    editOpenRef.current = editOpen
+    clientFormOpenRef.current = !!(modalOpen || editOpen)
+  }, [modalOpen, editOpen])
+
+  // (Re)montagem: mede a cadência de desmontagem/re-montagem da página
+  // (evidência do disparo automático ~30s) e restaura o rascunho de
+  // "novo cliente" ou "edição de cliente" para que o cadastro não se
+  // perca caso ocorra qualquer desmontagem cíclica da página.
+  useEffect(() => {
+    __mountSeq += 1
+    const now = Date.now()
+    const prev = __mountLog[__mountLog.length - 1] || null
+    const gapMs = prev ? now - prev.at : null
+    __mountLog.push({ at: now, seq: __mountSeq, gapMs, formOpen: false })
+    if (__mountLog.length > 40) __mountLog.shift()
+    if (prev) {
+      console.warn(`[Clientes][debug] MONTAGEM nº ${__mountSeq} após ${gapMs}ms. ${prev.formOpen ? '⚠️ HAVIA FORMULÁRIO ABERTO NA DESMONTAGEM → risco de perda de cadastro evitado pelo rascunho' : ''} (se gap≈30000ms, o disparo está confirmado)` )
+    }
+    // Restaura rascunho de "novo cliente"
+    const d = readDraft()
+    if (d && !modalOpenRef.current && !editOpenRef.current) {
+      setModalOpen(true)
+      console.log(`[Clientes][debug] rascunho de novo cliente restaurado ao reabrir a página`)
+    } else {
+      // Restaura rascunho de "edição de cliente"
+      const ed = readEditDraft()
+      if (ed && ed.client && !modalOpenRef.current && !editOpenRef.current) {
+        setEditingClient(ed.client)
+        setEditOpen(true)
+        console.log(`[Clientes][debug] rascunho de EDIÇÃO restaurado ao reabrir a página (cliente=${ed.client.name || ed.client.id})`)
+      }
+    }
+    return () => {
+      const last = __mountLog[__mountLog.length - 1]
+      if (last) last.formOpen = !!(modalOpenRef.current || editOpenRef.current)
+    }
+  }, [])
+
+  // Detecção de fechamento não-licitado (auto-close): se o modal era aberto
+  // e ficou fechado sem o Salvar/Cancelar ter sido o responsável, marca o motivo.
+  useEffect(() => {
+    if (!modalOpen && !editOpen && lastModalCloseRef.current.at && Date.now() - lastModalCloseRef.current.at < 60000) {
+      console.warn(`[Clientes][debug] modal fechado sozinha? motivo=${lastModalCloseRef.current.reason} (verifique se foi Salvar/Cancelar)`)
+    }
+  }, [modalOpen, editOpen])
 
   // Refs para evitar que useEffect de on-demand (baixar inativos) dispare
   // PREMATURAMENTE (antes de ler o disco / terminar boot).
@@ -567,15 +694,19 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         setIsCaching(true)
         setCacheIncludesInactive(false)
         console.log('[Clientes] Smart Cache (memória) iniciando SÓ PRIMEIRA PÁGINA (economia de reads)...')
-        getClientsPageCursor(storeId, PAGE_SIZE, null, true, 'nameLower', 'asc').then(({ clients, total, hasMore }) => {
+        getClientsPageCursor(storeId, PAGE_SIZE, null, true, 'nameLower', 'asc').then(({ clients: fetched, total, hasMore: more }) => {
           if (cancelled) return
-          console.log(`[Clientes] Smart Cache memória OK (primeira página): ${clients.length} clientes, total=${total}, hasMore=${hasMore}.`)
-          setCachedClients(clients)
-          setClients(clients)
-          setTotalResults(total)  // total de resultados (não itens da página)
-          cursorRef.current = null
-          setHasMore(hasMore !== false)
-          setPage(1)
+          console.log(`[Clientes] Smart Cache memória OK (primeira página): ${fetched.length} clientes, total=${total}, hasMore=${more}.`)
+          setCachedClients(fetched)
+          if (!clientFormOpenRef.current) {
+            setClients(fetched)
+            setTotalResults(total)  // total de resultados (não itens da página)
+            cursorRef.current = null
+            setHasMore(more !== false)
+            setPage(1)
+          } else {
+            applyBgOnFormCloseRef.current = true
+          }
           setIsCaching(false)
           setCacheLastUpdate(new Date())
         }).catch(err => {
@@ -805,6 +936,24 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     let isMounted = true
 
     const load = async () => {
+      // ===== GUARDA SILENCIOSA DO FORMULÁRIO DE CADASTRO/EDIÇÃO =====
+      // Enquanto o modal de "Novo"/"Editar" estiver ABERTO, nenhuma atualização
+      // de fundo pode mostrar skeleton, zerar lista/total ou puxar foco/rolagem.
+      // Se já existe conteúdo exibido, PENCAMOS o fetch/skeleton (não tocamos a
+      // lista). Quando o modal fecha, syncTick sobe e esta função re-roda com o
+      // formulário fechado — como já há dados, aplica SILENCIOSAMENTE.
+      // Isso impede o disparo automático (~30s) de interromper o cadastro em
+      // QUALQUER intervalo (não é "aumentar o intervalo").
+      if (clientFormOpenRef.current) {
+        const nothingLoadedYet = !cachedClients && clients.length === 0 && totalResults === 0
+        if (!nothingLoadedYet) {
+          applyBgOnFormCloseRef.current = true
+          console.log(`[Clientes] atualização de fundo PAUSADA (formulário de cliente aberto, syncTick=${syncTick})`)
+          return
+        }
+        // Primeira execução ainda sem conteúdo → segue para exibir (abaixo).
+      }
+
       const userWantsInactiveOrAll = filters?.status === 'inactive' || !filters?.status
 
       // Só usa cache local quando:
@@ -918,7 +1067,10 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
 
       // Modo paginação por servidor (primeira página ou páginas seguintes).
       // Usa cursor (startAfter) para ler apenas PAGE_SIZE documentos por requisição.
-      setLoading(true)
+      // Carregamento INICIAL (ainda sem dados) mostra skeleton; atualização em
+      // SEGUNDO PLANO (já há dados) é SILENCIOSA — sem skeleton e sem zerar a lista.
+      const firstLoad = clients.length === 0 && totalResults === 0 && !cachedClients
+      if (firstLoad) setLoading(true)
       try {
         if (query.trim()) {
            // Respeita o filtro de status do usuário na pesquisa também
@@ -966,7 +1118,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       isMounted = false
       clearTimeout(timeoutId)
     }
-  }, [storeId, page, query, cachedClients, filters?.status, cacheIncludesInactive]) // Re-roda quando filtro de status mudar ou cache de inativos é baixado
+  }, [storeId, page, query, cachedClients, filters?.status, cacheIncludesInactive, syncTick]) // Re-roda quando filtro de status mudar, cache de inativos baixado, ou sync adiada pelo modal fechar
 
   // Reset paginação ao mudar query ou filtro de status
   useEffect(() => {
@@ -1756,26 +1908,34 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
         </div>
       )}
 
-      <NewClientModal 
-        open={modalOpen} 
-        onClose={()=>setModalOpen(false)} 
+      <NewClientModal
+        open={modalOpen}
+        onClose={()=>{ lastModalCloseRef.current = { at: Date.now(), reason: 'cancel' }; clearDraft(); setModalOpen(false) }}
         storeId={storeId}
         user={user}
+        saveDraft={saveDraft}
+        initialValues={readDraft()}
         onSuccess={(newClient) => {
+            lastModalCloseRef.current = { at: Date.now(), reason: 'saved' }
+            clearDraft()
             setModalOpen(false)
             handleClientSave(newClient)
         }}
       />
 
       {editOpen && editingClient && (
-        <NewClientModal 
-          open={editOpen} 
-          onClose={()=>{setEditOpen(false); setEditingClient(null)}} 
+        <NewClientModal
+          open={editOpen}
+          onClose={()=>{ lastModalCloseRef.current = { at: Date.now(), reason: 'cancel' }; clearEditDraft(); setEditOpen(false); setEditingClient(null) }}
           storeId={storeId}
           isEdit={true}
           client={editingClient}
+          initialValues={readEditDraft()?.formData}
+          saveDraft={(form) => saveEditDraft(editingClient, form)}
           user={user}
           onSuccess={(updatedClient) => {
+              lastModalCloseRef.current = { at: Date.now(), reason: 'saved' }
+              clearEditDraft()
               setEditOpen(false)
               setEditingClient(null)
               handleClientSave(updatedClient)

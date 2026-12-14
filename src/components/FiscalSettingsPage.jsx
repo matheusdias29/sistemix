@@ -24,7 +24,8 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
 
-  // Ambiente de emissão — sempre produção (sem escolha do usuário)
+  // Ambiente de emissão — padrão produção
+  const [environment, setEnvironment] = useState('producao')
 
   // Certificado
   const [certificateFile, setCertificateFile] = useState(null)
@@ -66,6 +67,8 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
   const [bairro, setBairro] = useState('')
   const [cidade, setCidade] = useState('')
   const [estado, setEstado] = useState('')
+
+  const emitenteLabel = razaoSocial || nomeFantasia || store?.name || 'Sua Empresa'
 
   useEffect(() => {
     async function load() {

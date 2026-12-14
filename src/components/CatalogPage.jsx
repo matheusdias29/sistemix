@@ -285,6 +285,36 @@ export default function CatalogPage({ storeId, store, onNavigate }) {
           )}
         </div>
       </div>
+      <div className="bg-white rounded-lg shadow p-4 mt-6">
+        <div className="text-sm font-semibold">Salvar alterações</div>
+        <div className="mt-3">
+          <button
+            className="w-full py-2 rounded bg-green-600 text-white text-sm"
+            onClick={() => {
+              if (window.confirm('Tem certeza que deseja salvar as alterações do catálogo online?')) {
+                if (storeId) {
+                  const partial = {
+                    catalogEnabled: catalogEnabled,
+                    catalogSlug: slug,
+                    catalogOutOfStock: outOfStock,
+                    catalogBanners: banners.length > 0 ? banners : undefined,
+                    catalogOpeningHours: openingHours,
+                    catalogOpeningDays: openingDays,
+                    catalogWhatsapp: catalogWhatsapp,
+                    catalogMessage: catalogMessage,
+                    catalogShowWarranty: showWarranty,
+                    catalogShowCondition: showCondition,
+                  }
+                  save(partial)
+                  window.alert('Alterações salvas com sucesso!')
+                }
+              }
+            }}
+          >
+            Salvar alterações
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

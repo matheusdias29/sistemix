@@ -49,52 +49,9 @@ export default function SubscriptionPage({ user, store, onBack }) {
   const [invoices, setInvoices] = useState([])
   const [filters, setFilters] = useState({ status: 'all', start: '', end: '', min: '', max: '', search: '' })
   const [batchLog, setBatchLog] = useState({ open: false, text: '' })
+  const [firstInvoiceMethod] = useState('PIX')
 
   const isExempt = !!(store?.isentoMensalidade || store?.isento || sub?.isentoMensalidade || sub?.isento)
-
-  // Bloqueio de acesso a faturas para funcionários (não donos)
-  if (!isOwner) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 text-center border border-gray-200 dark:border-gray-700">
-          <ShieldCheck size={48} className="mx-auto mb-4 text-gray-400 dark:text-gray-500" />
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Acesso restrito</h2>
-          <p className="text-gray-600 dark:text-gray-300 mb-6">
-            A gestão de faturas e assinaturas está disponível apenas para o proprietário da conta.
-          </p>
-          <button
-            type="button"
-            onClick={() => onBack?.()}
-            className="w-full px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors"
-          >
-            Voltar ao painel
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  // Conta isenta de mensalidade: não exibe faturas
-  if (isExempt) {
-    return (
-      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 text-center border border-gray-200 dark:border-gray-700">
-          <ShieldCheck size={48} className="mx-auto mb-4 text-emerald-500 dark:text-emerald-400" />
-          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Conta isenta</h2>
-          <p className="text-gray-600 dark:text-gray-300 mb-6">
-            Esta loja está isenta de mensalidades e não possui faturas para pagamento.
-          </p>
-          <button
-            type="button"
-            onClick={() => onBack?.()}
-            className="w-full px-4 py-2 rounded-xl bg-emerald-600 text-white font-medium hover:bg-emerald-700 transition-colors"
-          >
-            Voltar ao painel
-          </button>
-        </div>
-      </div>
-    )
-  }
 
   useEffect(() => {
     if (!ownerId) return
@@ -454,8 +411,51 @@ export default function SubscriptionPage({ user, store, onBack }) {
     }
   }
 
-  const [firstInvoiceMethod] = useState('PIX')
   const needsFirstInvoice = false
+
+  // Bloqueio de acesso a faturas para funcionários (não donos) - renderizado após todos os hooks
+  if (!isOwner) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 text-center border border-gray-200 dark:border-gray-700">
+          <ShieldCheck size={48} className="mx-auto mb-4 text-gray-400 dark:text-gray-500" />
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Acesso restrito</h2>
+          <p className="text-gray-600 dark:text-gray-300 mb-6">
+            A gestão de faturas e assinaturas está disponível apenas para o proprietário da conta.
+          </p>
+          <button
+            type="button"
+            onClick={() => onBack?.()}
+            className="w-full px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors"
+          >
+            Voltar ao painel
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  // Conta isenta de mensalidade: não exibe faturas - renderizado após todos os hooks
+  if (isExempt) {
+    return (
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-900 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-8 text-center border border-gray-200 dark:border-gray-700">
+          <ShieldCheck size={48} className="mx-auto mb-4 text-emerald-500 dark:text-emerald-400" />
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">Conta isenta</h2>
+          <p className="text-gray-600 dark:text-gray-300 mb-6">
+            Esta loja está isenta de mensalidades e não possui faturas para pagamento.
+          </p>
+          <button
+            type="button"
+            onClick={() => onBack?.()}
+            className="w-full px-4 py-2 rounded-xl bg-emerald-600 text-white font-medium hover:bg-emerald-700 transition-colors"
+          >
+            Voltar ao painel
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-6">

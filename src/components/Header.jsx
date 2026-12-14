@@ -157,7 +157,8 @@ export default function Header({user, userData, storeData, title, onUserClick, o
           </div>
         ) : null}
 
-        {typeof onToggleChat === 'function' ? (
+        {/* Chat interno temporariamente oculto no topo (código mantido intacto para reativação futura) */}
+        {false && typeof onToggleChat === 'function' ? (
           <div className="flex flex-col items-center leading-none">
             <button
               onClick={onToggleChat}

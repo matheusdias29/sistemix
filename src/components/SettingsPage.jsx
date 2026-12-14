@@ -65,10 +65,11 @@ export default function SettingsPage({ user, store, onNavigate, onLogout, darkMo
         {(isOwner || perms.settings?.taxes) && (
           <Item label="Taxas adicionais" onClick={() => onNavigate && onNavigate('taxas')} />
         )}
-        {isOwner && (
+        {/* Recibo e Crediário temporariamente ocultos da interface (código preservado para retorno futuro) */}
+        {false && isOwner && (
           <Item label="Recibo" onClick={handleSoon('Recibo')} />
         )}
-        {isOwner && (
+        {false && isOwner && (
           <Item label="Crediário" onClick={handleSoon('Crediário')} />
         )}
         {(isOwner || perms.settings?.commissions) && (

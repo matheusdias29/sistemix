@@ -926,9 +926,9 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                 }
 
                 const sourceStockData = {
-                  stock: Number(stockFinalPatch.stock ?? finalStock),
-                  stockInitial: Number(stockFinalPatch.stockInitial ?? finalStock),
-                  stockMin: Number(stockFinalPatch.stockMin ?? finalStockMin),
+                  stock: Number(finalPatchFromTx?.stock ?? finalStock),
+                  stockInitial: Number(finalPatchFromTx?.stockInitial ?? finalStock),
+                  stockMin: Number(finalPatchFromTx?.stockMin ?? finalStockMin),
                 }
 
                 for (const store of otherStores) {
@@ -1302,7 +1302,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
         </div>
         <div className="px-4 pt-3 border-b dark:border-gray-700 flex items-center gap-6 text-sm">
           <button onClick={()=>setTab('cadastro')} className={`pb-2 ${tab==='cadastro' ? 'text-green-600 border-b-2 border-green-600 dark:text-green-400 dark:border-green-400 font-semibold' : 'text-gray-600 dark:text-gray-400'}`}>Cadastro</button>
-          <button onClick={isEdit ? ()=>setTab('estoque') : undefined} className={`pb-2 ${tab==='estoque' ? 'text-green-600 border-b-2 border-green-600 dark:text-green-400 dark:border-green-400 font-semibold' : 'text-gray-600 dark:text-gray-400'} ${isEdit ? '' : 'opacity-50 cursor-not-allowed'}`}>Estoque</button>
+          <button onClick={()=>setTab('estoque')} className={`pb-2 ${tab==='estoque' ? 'text-green-600 border-b-2 border-green-600 dark:text-green-400 dark:border-green-400 font-semibold' : 'text-gray-600 dark:text-gray-400'}`}>Estoque</button>
         </div>
         <form onSubmit={handleSubmit} className="flex-1 flex flex-col min-h-0">
           <div className="p-4 flex-1 min-h-0 overflow-y-auto space-y-4 pr-1">

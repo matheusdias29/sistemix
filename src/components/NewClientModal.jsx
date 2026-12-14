@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { addClient, updateClient, getNextClientCode, findClientByDocument } from '../services/clients'
 import { searchCep } from '../services/cep'
 
-export default function NewClientModal({ open, onClose, isEdit=false, client=null, storeId, onSuccess, user }){
+export default function NewClientModal({ open, onClose, isEdit=false, client=null, storeId, onSuccess, user, initialValues, saveDraft }){
   const [name, setName] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [phone, setPhone] = useState('')
@@ -39,31 +39,79 @@ export default function NewClientModal({ open, onClose, isEdit=false, client=nul
 
   useEffect(() => {
     if (open && isEdit && client){
-      setName(client.name || '')
-      setWhatsapp(client.whatsapp || '')
-      setPhone(client.phone || '')
-      setCpf(client.cpf || '')
-      setCnpj(client.cnpj || '')
-      setAllowCredit(!!client.allowCredit)
-      setIsCompany(!!client.isCompany)
-      setCep(client.cep || '')
-      setAddress(client.address || '')
-      setNumber(client.number || '')
-      setComplement(client.complement || '')
-      setNeighborhood(client.neighborhood || '')
-      setCity(client.city || '')
-      setState(client.state || '')
-      setEmail(client.email || '')
-      setNotes(client.notes || '')
-      setCode(client.code || '')
-      setIdentity(client.identity || '')
-      setStateRegistrationIndicator(client.stateRegistrationIndicator || '')
-      setMotherName(client.motherName || '')
-      setBirthDate(client.birthDate || '')
-      setActive(client.active !== false)
+      const src = (initialValues && Object.keys(initialValues).length > 0) ? { ...client, ...initialValues } : client
+      setName(src.name || '')
+      setWhatsapp(src.whatsapp || '')
+      setPhone(src.phone || '')
+      setCpf(src.cpf || '')
+      setCnpj(src.cnpj || '')
+      setAllowCredit(!!src.allowCredit)
+      setIsCompany(!!src.isCompany)
+      setCep(src.cep || '')
+      setAddress(src.address || '')
+      setNumber(src.number || '')
+      setComplement(src.complement || '')
+      setNeighborhood(src.neighborhood || '')
+      setCity(src.city || '')
+      setState(src.state || '')
+      setEmail(src.email || '')
+      setNotes(src.notes || '')
+      setCode(src.code || '')
+      setIdentity(src.identity || '')
+      setStateRegistrationIndicator(src.stateRegistrationIndicator || '')
+      setMotherName(src.motherName || '')
+      setBirthDate(src.birthDate || '')
+      setActive(src.active !== false)
       setError('')
     }
-  }, [open, isEdit, client])
+  }, [open, isEdit, client, initialValues])
+
+  // Rascunho (NOVO): ao ABRIR o cadastro vazio, restaura um rascunho em aberto
+  // (ex.: se a página foi re-montada e o modal reaberto). Não altera campos,
+  // validações nem o comportamento de salvar — apenas re-semeia o que estava
+  // digitado antes de uma re-montagem. Edição (isEdit) não usa rascunho.
+  const seededDraftRef = useRef(false)
+  useEffect(() => {
+    if (!open || isEdit) return
+    if (seededDraftRef.current) return
+    if (initialValues && Object.keys(initialValues).length) {
+      seededDraftRef.current = true
+      setName(initialValues.name || '')
+      setWhatsapp(initialValues.whatsapp || '')
+      setPhone(initialValues.phone || '')
+      setCpf(initialValues.cpf || '')
+      setCnpj(initialValues.cnpj || '')
+      setAllowCredit(!!initialValues.allowCredit)
+      setIsCompany(!!initialValues.isCompany)
+      setCep(initialValues.cep || '')
+      setAddress(initialValues.address || '')
+      setNumber(initialValues.number || '')
+      setComplement(initialValues.complement || '')
+      setNeighborhood(initialValues.neighborhood || '')
+      setCity(initialValues.city || '')
+      setState(initialValues.state || '')
+      setEmail(initialValues.email || '')
+      setNotes(initialValues.notes || '')
+      setCode(initialValues.code || '')
+      setIdentity(initialValues.identity || '')
+      setStateRegistrationIndicator(initialValues.stateRegistrationIndicator || '')
+      setMotherName(initialValues.motherName || '')
+      setBirthDate(initialValues.birthDate || '')
+      setActive(initialValues.active !== false ? !!initialValues.active : true)
+    }
+  }, [open, isEdit, initialValues])
+
+  // Rascunho: salva o rascunho a cada digitação (cadastro novo ou edição),
+  // com debounce leve, para sobreviver caso a página seja re-montada.
+  const draftTimerRef = useRef(null)
+  useEffect(() => {
+    if (!saveDraft) return
+    clearTimeout(draftTimerRef.current)
+    draftTimerRef.current = setTimeout(() => {
+      saveDraft({ name, whatsapp, phone, cpf, cnpj, allowCredit, isCompany, cep, address, number, complement, neighborhood, city, state, email, notes, code, identity, stateRegistrationIndicator, motherName, birthDate, active })
+    }, 400)
+    return () => clearTimeout(draftTimerRef.current)
+  })
 
   if(!open) return null
 
