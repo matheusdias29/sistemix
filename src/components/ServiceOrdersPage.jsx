@@ -3816,6 +3816,7 @@ const canEditService = isOwner || perms.services?.edit
           onClose={() => setPrintModalOpen(false)}
           order={printTargetOrder}
           store={activeStore}
+          products={cachedProducts || productsAll}
         />
       )}
     </div>

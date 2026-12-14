@@ -129,6 +129,19 @@ function readSessionFromLocalStorage() {
   }
 }
 
+// Serialização determinística com chaves ordenadas para comparação imutável
+function stableSerialize(obj) {
+  if (obj === null || typeof obj !== 'object') return obj
+  if (Array.isArray(obj)) return obj.map(stableSerialize)
+  const sorted = {}
+  for (const key of Object.keys(obj).sort()) {
+    if (obj[key] !== undefined) {
+      sorted[key] = stableSerialize(obj[key])
+    }
+  }
+  return sorted
+}
+
 export default function App(){
   const [view, setView] = useState('inicio')
   const [viewParams, setViewParams] = useState({})
@@ -172,16 +185,15 @@ export default function App(){
   const isOwner = user && !user.memberId
   const perms = user?.permissions || {}
 
-  // Sempre que o usuário ou a loja mudar, reseta o authReadyState para forçar
-  // a espera pelo token de ID do Firebase antes de montar as telas. Isso evita
-  // que os listeners do Firestore sejam criados sem auth válida (dados zerados
-  // no Início) após login ou troca de loja.
+  // Aguarda o token de ID do Firebase antes de montar as telas pela primeira vez.
+  // Evita que os listeners do Firestore sejam criados sem auth válida (dados zerados).
+  // NÃO reseta authReadyState para false caso já esteja pronto, prevenindo desmontagens
+  // de tela que causavam recarregamentos cíclicos (ex.: página de Clientes para funcionários).
   useEffect(() => {
     let cancelled = false
-    setAuthReadyState(false)
     waitForAuthToken().then(() => { if (!cancelled) setAuthReadyState(true) })
     return () => { cancelled = true }
-  }, [user, store])
+  }, [user?.id, user?.memberId, store?.id])
 
   // Wrapper para onLoggedIn (chamado pelo LoginPage): aguarda o Firebase Auth
   // estar com token de ID pronto antes de definir o usuário.
@@ -294,8 +306,14 @@ export default function App(){
     if (!store?.id) return
     const unsub = listenStore(store.id, (updated) => {
       setStore(prev => {
-        if (JSON.stringify(prev) === JSON.stringify(updated)) return prev
-        return updated
+        if (!prev || !updated) return updated
+        const relevant = (s) => {
+          if (!s) return ''
+          const { updatedAt, createdAt, ...rest } = s
+          return JSON.stringify(stableSerialize(rest))
+        }
+        if (relevant(prev) === relevant(updated)) return prev
+        return { ...prev, ...updated }
       })
     })
     return () => unsub()
@@ -307,15 +325,23 @@ export default function App(){
     // Usa listenUser para ouvir mudanças no doc do usuário (dono ou membro)
     const unsub = listenUser(user, (updated) => {
       setUser(prev => {
-        // Ignora mudanças que são APENAS de presença (lastSeen), gravadas pelo
-        // próprio app a cada ~60s. Sem isso, o app inteiro re-renderizava de
-        // minuto em minuto sem nenhuma mudança real de dados.
+        if (!prev || !updated) return updated
+        // Ignora mudanças voláteis de presença (lastSeen, lastActivity, lastPresenceUpdate)
+        // e timestamps do Firestore (updatedAt, createdAt) gravadas periodicamente.
+        // Sem isso, o app inteiro e o componente de Clientes sofriam re-renders cíclicos.
         const relevant = (u) => {
-          if (!u) return u
-          const { lastSeen, ...rest } = u
-          return rest
+          if (!u) return ''
+          const {
+            lastSeen,
+            lastActivity,
+            lastPresenceUpdate,
+            updatedAt,
+            createdAt,
+            ...meaningful
+          } = u
+          return JSON.stringify(stableSerialize(meaningful))
         }
-        if (JSON.stringify(relevant(prev)) === JSON.stringify(relevant(updated))) return prev
+        if (relevant(prev) === relevant(updated)) return prev
         return { ...prev, ...updated }
       })
     })

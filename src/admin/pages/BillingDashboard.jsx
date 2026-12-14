@@ -96,35 +96,25 @@ export default function BillingDashboard() {
       }
 
       setInvoices(allInvoices)
-      setLoading(false)
+      setLoading(false)  // Set loading to false after all data is loaded
     }
 
-    // Load all data
-    const loadData = async () => {
-      try {
-        // Wait for stores and users to load
-        await new Promise((resolve) => {
-          const check = setInterval(() => {
-            if (stores.length > 0 && users.length > 0) {
-              clearInterval(check)
-              resolve()
-            }
-          }, 100)
-        })
-
+    // Run after stores and users are loaded
+    const checkReady = setInterval(() => {
+      if (stores.length > 0 && users.length > 0) {
+        clearInterval(check)
         loadAllInvoices()
-      } catch (error) {
-        console.error('Error loading data:', error)
-        setLoading(false)
+      } else if (Date.now() - startTime > 5000) {  // 5 second timeout
+        console.warn("Timeout waiting for stores/users to load, proceeding with available data")
+        loadAllInvoices()
       }
-    }
-
-    loadData()
+    }, 100)
 
     // Cleanup
     return () => {
       unsubStores()
       unsubUsers()
+      clearInterval(check)
     }
   }, [stores, users])
 

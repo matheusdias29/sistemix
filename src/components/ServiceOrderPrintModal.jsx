@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { collection, query, where, getDocs } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { getCleanItemName } from '../lib/productNameUtils'
 
-export default function ServiceOrderPrintModal({ open, onClose, order, store }) {
+export default function ServiceOrderPrintModal({ open, onClose, order, store, products = [] }) {
   const [format, setFormat] = useState('thermal') // 'thermal' | 'a4'
   const [width, setWidth] = useState('80mm') // '58mm' | '80mm'
   const contentRef = useRef(null)
@@ -524,14 +525,14 @@ export default function ServiceOrderPrintModal({ open, onClose, order, store }) 
                           ;(order.products || []).forEach((p) => {
                             const qty = Number(p.quantity || 0)
                             const totalLine = Number(p.price || 0) * qty
-                            all.push({ name: p.name, quantity: qty, total: totalLine })
+                            all.push({ ...p, name: p.name, quantity: qty, total: totalLine })
                           })
                         }
                         if (printConfig.items.showServices) {
                           ;(order.services || []).forEach((s) => {
                             const qty = Number(s.quantity || 1)
                             const totalLine = Number(s.price || 0) * qty
-                            all.push({ name: s.name, quantity: qty, total: totalLine })
+                            all.push({ ...s, name: s.name, quantity: qty, total: totalLine })
                           })
                         }
                         const colSpan = 1 + (printConfig.items.showQty ? 1 : 0) + (printConfig.items.showTotal ? 1 : 0)
@@ -540,7 +541,7 @@ export default function ServiceOrderPrintModal({ open, onClose, order, store }) 
                             <tr>
                               <td className="pr-1 pt-1 pb-0.5 print-items-cell-item" colSpan={colSpan}>
                                 <div className="whitespace-pre-wrap break-words leading-tight" style={{ fontWeight: 'inherit', fontSize: 'inherit' }}>
-                                  {it.name}
+                                  {getCleanItemName(it, products, store)}
                                 </div>
                               </td>
                             </tr>

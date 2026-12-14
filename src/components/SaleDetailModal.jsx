@@ -10,6 +10,7 @@ import { functions } from '../lib/firebase'
 import { printDanfePdf, downloadDanfePdf } from '../services/fiscal'
 import ShareSaleModal from './ShareSaleModal'
 import ServiceOrderPrintModal from './ServiceOrderPrintModal'
+import { getCleanItemName } from '../lib/productNameUtils'
 
 export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, storeId, store, products = [], user }) {
   const [shareModalOpen, setShareModalOpen] = useState(false)
@@ -617,15 +618,15 @@ export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, s
         store={store}
       />
       {isOS ? (
-        <ServiceOrderPrintModal open={receiptModalOpen} onClose={() => setReceiptModalOpen(false)} order={sale} store={store} />
+        <ServiceOrderPrintModal open={receiptModalOpen} onClose={() => setReceiptModalOpen(false)} order={sale} store={store} products={products} />
       ) : (
-        <SaleReceiptPrintModal open={receiptModalOpen} onClose={() => setReceiptModalOpen(false)} sale={sale} store={store} storeId={storeId} />
+        <SaleReceiptPrintModal open={receiptModalOpen} onClose={() => setReceiptModalOpen(false)} sale={sale} store={store} storeId={storeId} products={products} />
       )}
     </div>
   )
 }
 
-function SaleReceiptPrintModal({ open, onClose, sale, store, storeId }) {
+function SaleReceiptPrintModal({ open, onClose, sale, store, storeId, products = [] }) {
   const [format, setFormat] = useState('thermal')
   const [width, setWidth] = useState('80mm')
   const contentRef = useRef(null)
@@ -1039,7 +1040,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                             <tr>
                               <td className="pr-1 pt-1 pb-0.5 print-items-cell-item" colSpan={colSpan}>
                                 <div className="whitespace-pre-wrap break-words leading-tight" style={{ fontWeight: 'inherit', fontSize: 'inherit' }}>
-                                  {p.name}
+                                  {getCleanItemName(p, products, store)}
                                 </div>
                               </td>
                             </tr>

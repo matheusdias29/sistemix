@@ -1,0 +1,3 @@
+- [ServiceOrderPrintModal-fix](ServiceOrderPrintModal-fix.md) — Resolved 6 errors: missing closing brace and 5 HTML tag mismatch errors in ServiceOrderPrintModal.jsx QR code section
+- [admin-overview](admin-overview.md) — Visão geral completa do sistema /admin
+- [admin-sidebar-refactor](admin-sidebar-refactor.md) — Resumo definitivo da unificação da sidebar do admin

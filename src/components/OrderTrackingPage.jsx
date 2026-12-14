@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { getOrderById } from '../services/orders'
 import { getStoreById } from '../services/stores'
+import { getCleanItemName } from '../lib/productNameUtils'
 
 const DEFAULT_WARRANTY = `Garantia de produtos e serviços. 
 90 dias para defeito de fabricação. 
@@ -137,7 +138,7 @@ export default function OrderTrackingPage({ orderId, isSale = false }) {
                 {order.products.map((p, i) => (
                   <div key={i} className="flex py-2 border-b border-gray-50 last:border-0">
                     <div className="w-12 text-gray-600">{p.quantity}</div>
-                    <div className="flex-1 text-gray-800">{p.name}</div>
+                    <div className="flex-1 text-gray-800">{getCleanItemName(p, [], store)}</div>
                     <div className="w-24 text-right text-gray-600">{formatCurrency(p.price)}</div>
                     <div className="w-24 text-right font-medium text-gray-800">{formatCurrency(p.total || (p.price * p.quantity))}</div>
                   </div>
