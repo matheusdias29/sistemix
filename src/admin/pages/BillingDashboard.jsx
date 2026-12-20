@@ -102,9 +102,10 @@ export default function BillingDashboard() {
     // Run after stores and users are loaded
     const checkReady = setInterval(() => {
       if (stores.length > 0 && users.length > 0) {
-        clearInterval(check)
+        clearInterval(checkReady)
         loadAllInvoices()
       } else if (Date.now() - startTime > 5000) {  // 5 second timeout
+        clearInterval(checkReady)
         console.warn("Timeout waiting for stores/users to load, proceeding with available data")
         loadAllInvoices()
       }
@@ -114,7 +115,7 @@ export default function BillingDashboard() {
     return () => {
       unsubStores()
       unsubUsers()
-      clearInterval(check)
+      clearInterval(checkReady)
     }
   }, [stores, users])
 
