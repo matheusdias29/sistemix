@@ -310,7 +310,11 @@ function verifyMpWebhookSignature({ secret, xSignature, xRequestId, dataId }) {
 
   const tsNum = Number(ts)
   if (!Number.isFinite(tsNum)) return { ok: false, reason: 'invalid_ts' }
-  const drift = Math.abs(Date.now() - tsNum)
+  // O Mercado Pago pode mandar o ts em SEGUNDOS (10 dígitos); Date.now()
+  // é em milissegundos. Sem normalizar, toda assinatura válida parecia
+  // velha demais e era recusada. O manifest continua com o ts original.
+  const tsMs = tsNum < 1e12 ? tsNum * 1000 : tsNum
+  const drift = Math.abs(Date.now() - tsMs)
   if (drift > 10 * 60 * 1000) return { ok: false, reason: 'ts_out_of_range' }
 
   const manifest = `id:${id};request-id:${reqId};ts:${ts};`
@@ -513,7 +517,7 @@ exports.mpCreatePixForInvoice = onCall({ secrets: ['MERCADOPAGO_ACCESS_TOKEN'] }
     paymentProvider: 'mercadopago',
     paymentMethod: 'PIX',
     paymentStatus: 'pending',
-    pixAmount: Number(forcedAmount.toFixed(2)),
+    pixAmount: Number(amount.toFixed(2)),
     paymentUrl: ticket_url || invoice.paymentUrl || '',
     ticketUrl: ticket_url || '',
     pixCopyPaste: qr_code || '',
@@ -658,7 +662,7 @@ exports.mpPixJobProcessor = onDocumentCreated({ document: 'mp_pix_jobs/{jobId}',
     paymentProvider: 'mercadopago',
     paymentMethod: 'PIX',
     paymentStatus: 'pending',
-    pixAmount: Number(forcedAmount.toFixed(2)),
+    pixAmount: Number(amount.toFixed(2)),
     paymentUrl: ticket_url || invoice.paymentUrl || '',
     ticketUrl: ticket_url || '',
     pixCopyPaste: qr_code || '',
@@ -1343,22 +1347,16 @@ exports.backfillClientNamePrefixes = onRequest({ cors: true }, async (req, res) 
             await batch.commit()
             totalUpdated += updatesInBatch
             batchCount += updatesInBatch
+          } catch (e) {
+            errors++
+            console.error(`[backfillPrefixes] Store ${storeId} loop ${loopCount}: erro no commit`, e)
+          }
         } else {
-          console.log(`[dryRun] Lote ${batchCount + 1}: ${updatesInBatch} docs atualizados (dry run)`)
+          console.log(`[dryRun] Store ${storeId} loop ${loopCount}: ${updatesInBatch} docs seriam atualizados (dry run)`)
         }
       }
-      // Se não houver atualização, continuamos — lote já convertido não é motivo pra parar
-      if (updatesInBatch === 0) {
-        // nada — continuamos para o próximo lote
-      } else if (updatesInBatch > 0) {
-        // fez commit → avançar
-      }
-    }
-    // Se não houver lote (nada a fazer), continuamos para o próximo batch
-    if (updatesInBatch === 0) {
-      // nada
-    }
-  }
+      // Lote já convertido (updatesInBatch === 0) não é motivo pra parar:
+      // continua para o próximo lote até a consulta vir vazia.
       await new Promise(r => setTimeout(r, 30))
     }
 
