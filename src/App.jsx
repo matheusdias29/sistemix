@@ -130,13 +130,27 @@ function readSessionFromLocalStorage() {
 }
 
 // Serialização determinística com chaves ordenadas para comparação imutável
-function stableSerialize(obj) {
+function stableSerialize(obj, seen = new WeakSet()) {
   if (obj === null || typeof obj !== 'object') return obj
-  if (Array.isArray(obj)) return obj.map(stableSerialize)
+  // Referências circulares (ex.: DocumentReference/Timestamp do Firestore
+  // dentro do doc da loja) estouravam a pilha e deixavam a tela azul vazia.
+  if (seen.has(obj)) return '[circular]'
+  if (obj instanceof Date) return obj.toISOString()
+  if (typeof obj.toMillis === 'function') {
+    try { return obj.toMillis() } catch { /* segue genérico */ }
+  }
+  seen.add(obj)
+  if (Array.isArray(obj)) return obj.map((item) => stableSerialize(item, seen))
+  const proto = Object.getPrototypeOf(obj)
+  if (proto !== Object.prototype && proto !== null) {
+    // Objeto de classe (Firestore etc.): compara pela representação segura,
+    // sem recursão nos internos.
+    try { return String(obj) } catch { return '[objeto]' }
+  }
   const sorted = {}
   for (const key of Object.keys(obj).sort()) {
     if (obj[key] !== undefined) {
-      sorted[key] = stableSerialize(obj[key])
+      sorted[key] = stableSerialize(obj[key], seen)
     }
   }
   return sorted
