@@ -188,22 +188,23 @@ export default function BillingDashboard() {
       return byOwner.get(id)
     }
 
-    // União de usuários, planos, lojas e faturas — ninguém some da lista
-    // só porque falta um dos cadastros.
+    // Cliente aqui é SÓ dono de loja existente (com ou sem assinatura),
+    // pedido do MT: funcionário/membro não conta, e assinatura/fatura
+    // órfã de cadastro já excluído não conta nem aparece. Loja sem
+    // ownerId fica fora do painel (não inventa cliente).
+    ;(stores || []).forEach((store) => {
+      if (!store?.ownerId) return
+      ensure(store.ownerId).stores.push(store)
+    })
     ;(users || []).forEach((u) => {
-      if (u?.id) ensure(u.id).user = u
+      if (u?.id && byOwner.has(u.id)) byOwner.get(u.id).user = u
     })
     ;(subs || []).forEach((s) => {
       const ownerId = s?.ownerId || s?.id
-      if (ownerId) ensure(ownerId).sub = s
-    })
-    ;(stores || []).forEach((store) => {
-      if (!store) return
-      // Loja sem dono entra pelo próprio id, para não sumir do painel.
-      ensure(store.ownerId || store.id).stores.push(store)
+      if (ownerId && byOwner.has(ownerId)) byOwner.get(ownerId).sub = s
     })
     ;(invoices || []).forEach((inv) => {
-      if (inv?.ownerId) ensure(inv.ownerId).invoices.push(inv)
+      if (inv?.ownerId && byOwner.has(inv.ownerId)) byOwner.get(inv.ownerId).invoices.push(inv)
     })
 
     const list = [...byOwner.values()].map((entry) => {
@@ -289,7 +290,7 @@ export default function BillingDashboard() {
       return a.name.localeCompare(b.name, 'pt-BR')
     })
 
-    // Totais direto das faturas (inclui fatura de dono sem cadastro).
+    // Totais só das faturas dos donos de loja acima (órfã fica fora).
     const inactiveIds = new Set(list.filter((c) => c.isInactive).map((c) => c.id))
     const t = {
       paidAmount: 0,
@@ -303,9 +304,10 @@ export default function BillingDashboard() {
       overdueInactiveAmount: 0,
       canceledCount: 0,
       noDueDateCount: 0,
-      totalInvoices: (invoices || []).length,
+      totalInvoices: (invoices || []).filter((inv) => inv?.ownerId && byOwner.has(inv.ownerId)).length,
     }
     ;(invoices || []).forEach((inv) => {
+      if (!inv?.ownerId || !byOwner.has(inv.ownerId)) return
       if (isPaid(inv)) {
         t.paidAmount += amountOf(inv)
         t.paidCount += 1
@@ -383,7 +385,7 @@ export default function BillingDashboard() {
           Faturamento
         </h1>
         <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-          Quanto já entrou, quanto falta receber e quem está em atraso.
+          Quanto já entrou, quanto falta receber e quem está em atraso. Conta só dono de loja.
         </p>
       </div>
 
@@ -484,7 +486,7 @@ export default function BillingDashboard() {
       </div>
 
       {/* Sem nenhuma fatura */}
-      {invoices.length === 0 && (
+      {totals.totalInvoices === 0 && (
         <div className="rounded-xl border border-dashed border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 p-8 text-center">
           <FileText className="mx-auto mb-3 text-gray-400" size={36} />
           <p className="font-semibold text-gray-900 dark:text-gray-100">
@@ -543,7 +545,7 @@ export default function BillingDashboard() {
             <Users className="mx-auto mb-3 text-gray-400" size={36} />
             <p className="font-semibold text-gray-900 dark:text-gray-100">Nenhum cliente ainda</p>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              Quando houver clientes cadastrados, eles aparecem aqui com o resumo de cada um.
+              Quando houver loja cadastrada, o dono dela aparece aqui com o resumo.
             </p>
           </div>
         ) : visibleClients.length === 0 ? (
