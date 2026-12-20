@@ -408,6 +408,9 @@ export default function App(){
     if (!store?.id || !user) return
     const ownerId = user?.memberId ? user?.ownerId : user?.id
     if (!ownerId || isExempt) return
+    // Sem assinatura carregada (ou sem plano/preço) não gera fatura:
+    // subscriptionState começa null e isso criava fatura de R$ 0.
+    if (!subscriptionState?.planId || !(Number(subscriptionState.price) > 0)) return
     ensureOwnerInvoices(ownerId, subscriptionState, store).catch((e) => {
       console.warn('Erro ao verificar faturas automáticas:', e)
     })
