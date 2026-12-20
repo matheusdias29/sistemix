@@ -5,18 +5,75 @@ import { getPaymentSettings } from './paymentSettings'
 const colRef = collection(db, 'invoices')
 const subRef = collection(db, 'subscriptions')
 
-export function listenInvoices(ownerId, cb) {
+// dueDate pode ser Timestamp do Firestore, Date, número ou string.
+// String 'YYYY-MM-DD' é dia LOCAL (new Date('2026-12-20') seria meia-noite
+// UTC e voltaria um dia no fuso do Brasil). Timestamp não pode ir direto
+// para new Date() — vira Invalid Date e quebra a ordenação.
+export function parseInvoiceDate(value) {
+  if (!value) return null
+  try {
+    if (typeof value?.toDate === 'function') {
+      const d = value.toDate()
+      return Number.isNaN(d.getTime()) ? null : d
+    }
+    if (typeof value?.seconds === 'number') {
+      const ms = value.seconds * 1000 + Math.floor((value.nanoseconds || 0) / 1e6)
+      const d = new Date(ms)
+      return Number.isNaN(d.getTime()) ? null : d
+    }
+    if (value instanceof Date) {
+      return Number.isNaN(value.getTime()) ? null : value
+    }
+    if (typeof value === 'string') {
+      const m = value.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    }
+    const d = new Date(value)
+    return Number.isNaN(d.getTime()) ? null : d
+  } catch {
+    return null
+  }
+}
+
+function sortByDueDate(items) {
+  // Sem vencimento válido vai para o fim, não para o começo.
+  return items.sort((a, b) => {
+    const da = parseInvoiceDate(a.dueDate)?.getTime() ?? Infinity
+    const dbt = parseInvoiceDate(b.dueDate)?.getTime() ?? Infinity
+    return da - dbt
+  })
+}
+
+export function listenInvoices(ownerId, cb, onError) {
   if (!ownerId) return () => {}
   const q = query(colRef, where('ownerId', '==', ownerId))
-  return onSnapshot(q, (snap) => {
-    const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
-    items.sort((a, b) => {
-      const da = a.dueDate ? new Date(a.dueDate).getTime() : 0
-      const dbt = b.dueDate ? new Date(b.dueDate).getTime() : 0
-      return da - dbt
-    })
-    cb(items)
-  })
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      cb(sortByDueDate(items))
+    },
+    (err) => {
+      console.error('listenInvoices error', err)
+      if (onError) onError(err)
+    }
+  )
+}
+
+// Todas as faturas de todos os clientes (painel de faturamento do /admin).
+// Fatura é do DONO (ownerId), não da loja.
+export function listenAllInvoices(cb, onError) {
+  return onSnapshot(
+    colRef,
+    (snap) => {
+      const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      cb(sortByDueDate(items))
+    },
+    (err) => {
+      console.error('listenAllInvoices error', err)
+      if (onError) onError(err)
+    }
+  )
 }
 
 export async function getInvoicesByOwner(ownerId) {

@@ -9,10 +9,13 @@ export async function deleteSubscription(ownerId) {
   await deleteDoc(ref)
 }
 
-export function listenAllSubscriptions(cb) {
+export function listenAllSubscriptions(cb, onError) {
   return onSnapshot(colRef, (snap) => {
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     cb(items)
+  }, (err) => {
+    console.error('listenAllSubscriptions error', err)
+    if (onError) onError(err)
   })
 }
 

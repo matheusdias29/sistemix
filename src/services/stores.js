@@ -32,11 +32,14 @@ export async function listStoresByOwner(ownerId){
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
 }
 
-export function listenAllStores(callback){
+export function listenAllStores(callback, onError){
   const q = query(storesCol, orderBy('createdAt', 'desc'))
   return onSnapshot(q, (snap) => {
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     callback(items)
+  }, (err) => {
+    console.error('listenAllStores error', err)
+    if (onError) onError(err)
   })
 }
 

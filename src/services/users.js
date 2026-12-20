@@ -111,11 +111,14 @@ export async function updateUser(id, partial){
 }
 
 // Escutar todos os usuários (sem filtro de loja)
-export function listenUsers(callback){
+export function listenUsers(callback, onError){
   const q = query(usersCol, orderBy('createdAt', 'desc'))
   return onSnapshot(q, (snap) => {
     const items = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     callback(items)
+  }, (err) => {
+    console.error('listenUsers error', err)
+    if (onError) onError(err)
   })
 }
 
