@@ -63,10 +63,19 @@ export async function getStoreBySlug(slug){
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
     .replace(/^-+|-+$/g, '')
+  // Variantes aceitas: link exibido pode ter traço (mt-cell) e o slug salvo
+  // não (mtcell), ou vice-versa com underscore. Tenta todas antes de desistir.
+  const variants = [...new Set([
+    normalized,
+    normalized.replace(/-/g, ''),
+    normalized.replace(/_/g, '-'),
+    String(slug).trim().toLowerCase(),
+  ].filter(Boolean))]
   async function fetchOnce() {
-    const q = query(storesCol, where('catalogSlug','==',normalized || slug))
+   for (const variant of variants) {
+    const q = query(storesCol, where('catalogSlug','==',variant))
     const snap = await getDocs(q)
-    if (snap.empty) return null
+    if (snap.empty) continue
     const docs = snap.docs.map(d => ({ id: d.id, ...d.data(), _ref: d }))
     let best = null
     for (const it of docs) {
@@ -82,7 +91,9 @@ export async function getStoreBySlug(slug){
       if (ac !== bc) { best = ac > bc ? it : best; continue }
       best = it.id > best.id ? it : best
     }
-    return best ? { id: best.id, ...best } : null
+    if (best) return { id: best.id, ...best }
+   }
+   return null
   }
   try {
     const r = await fetchOnce()
