@@ -3561,6 +3561,106 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
           </div>
           )}
 
+          {/* Opções — somente aba Categorias, ao lado do + Novo (cada aba tem a sua) */}
+          {tab === 'categorias' && (isOwner || perms.categories?.delete || perms.categories?.edit) && (
+            <div className="relative hidden md:inline-block">
+              <button
+                type="button"
+                onClick={() => setCatOptionsOpen(v => !v)}
+                className="px-4 py-2 rounded border border-green-500 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
+              >
+                <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Processando...' : 'Opções'}</span>
+              </button>
+              {catOptionsOpen && (
+                <div className="absolute top-full right-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
+                  {(isOwner || perms.categories?.edit) && (
+                  <>
+                  <button
+                    type="button"
+                    disabled={catSelected.size === 0 || savingAction}
+                    onClick={() => { setCatOptionsOpen(false); handleBulkFeaturedCategories(true) }}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>⭐</span>
+                    <span>Destacar selecionadas ({catSelected.size})</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={catSelected.size === 0 || savingAction}
+                    onClick={() => { setCatOptionsOpen(false); handleBulkFeaturedCategories(false) }}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>⭕</span>
+                    <span>Remover destaque ({catSelected.size})</span>
+                  </button>
+                  </>
+                  )}
+                  {(isOwner || perms.categories?.delete) && (
+                  <button
+                    type="button"
+                    disabled={catSelected.size === 0 || savingAction}
+                    onClick={() => { setCatOptionsOpen(false); setConfirmBulkRemoveCategoriesOpen(true) }}
+                    className="w-full text-left px-4 py-2 hover:bg-red-50 dark:hover:bg-red-900/40 flex items-center gap-2 text-sm text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>🗑️</span>
+                    <span>Excluir selecionadas ({catSelected.size})</span>
+                  </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Opções — somente aba Fornecedores, ao lado do + Novo (cada aba tem a sua) */}
+          {tab === 'fornecedores' && (isOwner || perms.suppliers?.delete || perms.suppliers?.edit) && (
+            <div className="relative hidden md:inline-block">
+              <button
+                type="button"
+                onClick={() => setSupOptionsOpen(v => !v)}
+                className="px-4 py-2 rounded border border-green-500 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
+              >
+                <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Processando...' : 'Opções'}</span>
+              </button>
+              {supOptionsOpen && (
+                <div className="absolute top-full right-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
+                  {(isOwner || perms.suppliers?.edit) && (
+                  <>
+                  <button
+                    type="button"
+                    disabled={supSelected.size === 0 || savingAction}
+                    onClick={() => { setSupOptionsOpen(false); handleBulkFeaturedSuppliers(true) }}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>⭐</span>
+                    <span>Destacar selecionados ({supSelected.size})</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={supSelected.size === 0 || savingAction}
+                    onClick={() => { setSupOptionsOpen(false); handleBulkFeaturedSuppliers(false) }}
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>⭕</span>
+                    <span>Remover destaque ({supSelected.size})</span>
+                  </button>
+                  </>
+                  )}
+                  {(isOwner || perms.suppliers?.delete) && (
+                  <button
+                    type="button"
+                    disabled={supSelected.size === 0 || savingAction}
+                    onClick={() => { setSupOptionsOpen(false); setConfirmBulkRemoveSuppliersOpen(true) }}
+                    className="w-full text-left px-4 py-2 hover:bg-red-50 dark:hover:bg-red-900/40 flex items-center gap-2 text-sm text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span>🗑️</span>
+                    <span>Excluir selecionados ({supSelected.size})</span>
+                  </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* + Novo */}
           {['produto', 'categorias', 'fornecedores'].includes(tab) && (
             <button className="hidden md:inline-flex px-4 py-2 rounded bg-green-500 text-white text-sm font-medium hover:bg-green-600" onClick={addNew}>
@@ -4078,54 +4178,6 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="leading-none">Nome</span>
-                  {(isOwner || perms.categories?.delete || perms.categories?.edit) && (
-                    <div className="relative z-50">
-                      <button
-                        type="button"
-                        onClick={() => setCatOptionsOpen(v => !v)}
-                        className="px-3 py-1 rounded border border-green-500 text-green-600 dark:text-green-400 text-xs font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
-                      >
-                        <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Processando...' : 'Opções'}</span>
-                      </button>
-                      {catOptionsOpen && (
-                        <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
-                          {(isOwner || perms.categories?.edit) && (
-                          <>
-                          <button
-                            type="button"
-                            disabled={catSelected.size === 0 || savingAction}
-                            onClick={() => { setCatOptionsOpen(false); handleBulkFeaturedCategories(true) }}
-                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <span>⭐</span>
-                            <span>Destacar selecionadas ({catSelected.size})</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={catSelected.size === 0 || savingAction}
-                            onClick={() => { setCatOptionsOpen(false); handleBulkFeaturedCategories(false) }}
-                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <span>⭕</span>
-                            <span>Remover destaque ({catSelected.size})</span>
-                          </button>
-                          </>
-                          )}
-                          {(isOwner || perms.categories?.delete) && (
-                          <button
-                            type="button"
-                            disabled={catSelected.size === 0 || savingAction}
-                            onClick={() => { setCatOptionsOpen(false); setConfirmBulkRemoveCategoriesOpen(true) }}
-                            className="w-full text-left px-4 py-2 hover:bg-red-50 dark:hover:bg-red-900/40 flex items-center gap-2 text-sm text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <span>🗑️</span>
-                            <span>Excluir selecionadas ({catSelected.size})</span>
-                          </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
                 <div className="text-right">Status</div>
                 <div></div>
@@ -4227,54 +4279,6 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="leading-none">Fornecedor ({suppliers.length})</span>
-                  {(isOwner || perms.suppliers?.delete || perms.suppliers?.edit) && (
-                    <div className="relative z-50">
-                      <button
-                        type="button"
-                        onClick={() => setSupOptionsOpen(v => !v)}
-                        className="px-3 py-1 rounded border border-green-500 text-green-600 dark:text-green-400 text-xs font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
-                      >
-                        <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Processando...' : 'Opções'}</span>
-                      </button>
-                      {supOptionsOpen && (
-                        <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
-                          {(isOwner || perms.suppliers?.edit) && (
-                          <>
-                          <button
-                            type="button"
-                            disabled={supSelected.size === 0 || savingAction}
-                            onClick={() => { setSupOptionsOpen(false); handleBulkFeaturedSuppliers(true) }}
-                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <span>⭐</span>
-                            <span>Destacar selecionados ({supSelected.size})</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={supSelected.size === 0 || savingAction}
-                            onClick={() => { setSupOptionsOpen(false); handleBulkFeaturedSuppliers(false) }}
-                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <span>⭕</span>
-                            <span>Remover destaque ({supSelected.size})</span>
-                          </button>
-                          </>
-                          )}
-                          {(isOwner || perms.suppliers?.delete) && (
-                          <button
-                            type="button"
-                            disabled={supSelected.size === 0 || savingAction}
-                            onClick={() => { setSupOptionsOpen(false); setConfirmBulkRemoveSuppliersOpen(true) }}
-                            className="w-full text-left px-4 py-2 hover:bg-red-50 dark:hover:bg-red-900/40 flex items-center gap-2 text-sm text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
-                          >
-                            <span>🗑️</span>
-                            <span>Excluir selecionados ({supSelected.size})</span>
-                          </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
                 <div className="text-right">Status</div>
                 <div></div>
