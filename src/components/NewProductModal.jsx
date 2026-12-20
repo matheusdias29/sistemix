@@ -1355,25 +1355,25 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
           </div>
           <div className="mt-3">
             <div className="grid grid-cols-2 gap-3 w-full md:flex md:flex-wrap md:items-center md:gap-6">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
                 <span className="text-xs md:text-sm dark:text-gray-300">Smartphone</span>
                 <button type="button" onClick={()=>setIsSmartphone(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${isSmartphone ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
                   <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${isSmartphone ? 'translate-x-4' : 'translate-x-1'}`}></span>
                 </button>
               </div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
                 <span className="text-xs md:text-sm dark:text-gray-300">Peças</span>
                 <button type="button" onClick={()=>setIsParts(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${isParts ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
                   <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${isParts ? 'translate-x-4' : 'translate-x-1'}`}></span>
                 </button>
               </div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
                 <span className="text-xs md:text-sm dark:text-gray-300">Acessórios</span>
                 <button type="button" onClick={()=>setIsAccessories(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${isAccessories ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
                   <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${isAccessories ? 'translate-x-4' : 'translate-x-1'}`}></span>
                 </button>
               </div>
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
                 <span className="text-xs md:text-sm dark:text-gray-300">Diversos</span>
                 <button type="button" onClick={()=>setIsSundries(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${isSundries ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
                   <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${isSundries ? 'translate-x-4' : 'translate-x-1'}`}></span>
@@ -1559,23 +1559,22 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
         </div>
         <div className="flex items-end">
           <label className="flex items-center gap-2 text-sm mt-1">
-            <span>Cadastro Ativo</span>
             <button type="button" onClick={()=>setActive(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${active ? 'bg-green-500' : 'bg-gray-300'}`}>
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${active ? 'translate-x-4' : 'translate-x-1'}`}></span>
             </button>
+            <span>Cadastro Ativo</span>
           </label>
         </div>
       </div>
       <div className="flex flex-col md:flex-row gap-4 md:gap-8 text-sm pb-4">
         <div className="flex items-center gap-2">
-          <span>Controlar estoque</span>
           <button type="button" onClick={()=>setControlStock(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${controlStock ? 'bg-green-500' : 'bg-gray-300'}`}>
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${controlStock ? 'translate-x-4' : 'translate-x-1'}`}></span>
           </button>
+          <span>Controlar estoque</span>
         </div>
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span>Exibir no catálogo</span>
             <button
               type="button"
               onClick={()=>setShowInCatalog(v=>!v)}
@@ -1583,6 +1582,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
             >
               <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${showInCatalog ? 'translate-x-4' : 'translate-x-1'}`}></span>
             </button>
+            <span>Exibir no catálogo</span>
           </div>
           {showInCatalog && (
             <button
@@ -1594,17 +1594,17 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                 setCatalogConfigSelection(filtered)
                 setCatalogConfigOpen(true)
               }}
-              className="self-start text-xs text-green-700 hover:text-green-900 underline mt-0.5"
+              className="self-start ml-11 text-xs text-green-700 hover:text-green-900 underline mt-0.5"
             >
               Configurações
             </button>
           )}
         </div>
         <div className="flex items-center gap-2">
-          <span>Destacar produto</span>
           <button type="button" onClick={()=>setFeatured(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${featured ? 'bg-green-500' : 'bg-gray-300'}`}>
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${featured ? 'translate-x-4' : 'translate-x-1'}`}></span>
           </button>
+          <span>Destacar produto</span>
         </div>
       </div>
     </div>
@@ -1783,17 +1783,17 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
     </div>
       <div className="mt-3 flex flex-col gap-3 text-sm dark:text-gray-300">
       <div className="flex items-center gap-2">
-        <span>Controlar estoque</span>
         <button type="button" onClick={()=>setControlStock(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${controlStock ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
           <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${controlStock ? 'translate-x-4' : 'translate-x-1'}`}></span>
         </button>
+        <span>Controlar estoque</span>
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
-          <span>Exibir no catálogo</span>
           <button type="button" onClick={()=>setShowInCatalog(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${showInCatalog ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${showInCatalog ? 'translate-x-4' : 'translate-x-1'}`}></span>
           </button>
+          <span>Exibir no catálogo</span>
         </div>
         {showInCatalog && (
           <button
@@ -1805,7 +1805,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
               setCatalogConfigSelection(filtered)
               setCatalogConfigOpen(true)
             }}
-            className="self-start text-xs text-green-400 hover:text-green-200 underline mt-0.5"
+            className="self-start ml-11 text-xs text-green-400 hover:text-green-200 underline mt-0.5"
           >
             Configurações
           </button>
@@ -1818,19 +1818,19 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
 
 <div className="border-t dark:border-gray-700 px-4 md:px-6 py-3 bg-white dark:bg-gray-800 shrink-0">
   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-xs md:text-sm dark:text-gray-300">Cadastro Ativo</span>
+    <div className="flex items-center gap-2">
       <button type="button" onClick={()=>setActive(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${active ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
         <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${active ? 'translate-x-4' : 'translate-x-1'}`}></span>
       </button>
+      <span className="text-xs md:text-sm dark:text-gray-300">Cadastro Ativo</span>
     </div>
     
     <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-xs md:text-sm dark:text-gray-300">Exibir no catálogo</span>
+      <div className="flex items-center gap-2">
         <button type="button" onClick={()=>setShowInCatalog(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${showInCatalog ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
           <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${showInCatalog ? 'translate-x-4' : 'translate-x-1'}`}></span>
         </button>
+        <span className="text-xs md:text-sm dark:text-gray-300">Exibir no catálogo</span>
       </div>
       {showInCatalog && (
         <button
@@ -1842,18 +1842,18 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
             setCatalogConfigSelection(filtered)
             setCatalogConfigOpen(true)
           }}
-          className="self-start text-xs text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200 underline"
+          className="self-start ml-10 md:ml-11 text-xs text-green-600 dark:text-green-400 hover:text-green-800 dark:hover:text-green-200 underline"
         >
           Configurações
         </button>
       )}
     </div>
     
-    <div className="flex items-center justify-between gap-3">
-      <span className="text-xs md:text-sm dark:text-gray-300">Destacar Produto</span>
+    <div className="flex items-center gap-2">
       <button type="button" onClick={()=>setFeatured(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${featured ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
         <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${featured ? 'translate-x-4' : 'translate-x-1'}`}></span>
       </button>
+      <span className="text-xs md:text-sm dark:text-gray-300">Destacar Produto</span>
     </div>
   </div>
 
@@ -1954,10 +1954,10 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                   </button>
 
                   <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300 cursor-pointer">
-                    <span>Destacar Produto</span>
                     <button type="button" onClick={()=>setFeatured(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${featured ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
                       <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${featured ? 'translate-x-4' : 'translate-x-1'}`}></span>
                     </button>
+                    <span>Destacar Produto</span>
                   </label>
                 </div>
                 <div className="flex items-center gap-2">
