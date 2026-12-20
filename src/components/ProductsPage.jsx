@@ -3537,13 +3537,12 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             style={gridCols ? { gridTemplateColumns: gridCols } : {}}
           >
             <div className="flex items-center gap-2 select-none">
-              <input
-                ref={selectAllCheckboxRef}
-                type="checkbox"
+              <PrettyCheckbox
                 disabled={visibleSelection.totalVisible === 0}
                 checked={visibleSelection.totalVisible > 0 && visibleSelection.allVisible}
+                indeterminate={visibleSelection.indeterminate}
                 onChange={toggleSelectAllVisible}
-                className="dark:bg-gray-700 dark:border-gray-600 disabled:opacity-40"
+                ariaLabel="Selecionar todos os produtos visíveis"
                 title={(() => {
                   const { totalVisible, selectedCount } = visibleSelection
                   if (totalVisible === 0) return 'Sem produtos visíveis'
@@ -3759,7 +3758,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                   onClick={() => toggleSelect(p.id)}
                 >
                   <div onClick={e => e.stopPropagation()}>
-                    <input type="checkbox" checked={selected.has(p.id)} onChange={()=>toggleSelect(p.id)} className="dark:bg-gray-700 dark:border-gray-600" />
+                    <PrettyCheckbox ariaLabel={`Selecionar produto ${p.name || ''}`} checked={selected.has(p.id)} onChange={()=>toggleSelect(p.id)} />
                   </div>
                   <div className="text-xs overflow-hidden">
                     <div className="truncate text-gray-900 dark:text-white flex items-center gap-1" title={p.name}>
@@ -5108,9 +5107,8 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300">
-                    <input
-                      type="checkbox"
-                      className="h-4 w-4 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700 text-green-600"
+                    <PrettyCheckbox
+                      ariaLabel="Selecionar todos os listados"
                       checked={
                         bulkFilteredCandidates.length > 0 &&
                         bulkFilteredCandidates.every(p => bulkSelectedIds.has(p.id))
@@ -5156,9 +5154,8 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                         bulkSelectedIds.has(p.id) ? 'bg-green-50/60 dark:bg-green-900/20' : ''
                       }`}
                     >
-                      <input
-                        type="checkbox"
-                        className="mt-1 h-4 w-4 text-green-600 rounded border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                      <PrettyCheckbox
+                        ariaLabel={`Selecionar produto ${p.name || ''}`}
                         checked={bulkSelectedIds.has(p.id)}
                         onChange={() => {
                           const next = new Set(bulkSelectedIds)
