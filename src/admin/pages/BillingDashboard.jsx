@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
-  CheckCircle2,
   Clock,
   DollarSign,
   FileText,
@@ -78,6 +77,11 @@ const STATUS = {
     label: 'Em dia',
     classes:
       'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800',
+  },
+  isento: {
+    label: 'Isento de mensalidade',
+    classes:
+      'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-950/40 dark:text-teal-300 dark:border-teal-800',
   },
   inativo: {
     label: 'Inativo',
@@ -246,13 +250,19 @@ export default function BillingDashboard() {
       }
 
       const daysToNext = nextDue ? diffDays(today, nextDue.date) : null
-      const status = isInactive
-        ? 'inativo'
-        : overdue.length > 0
-          ? 'atraso'
-          : daysToNext !== null && daysToNext <= 7
-            ? 'vencendo'
-            : 'em_dia'
+      // Isento de mensalidade (pedido do MT): status próprio com
+      // prioridade sobre atraso/vencendo/em dia e também sobre
+      // inativo — isento não deve nada, então não mostra atraso
+      // nem valor nenhum na linha.
+      const status = isExempt
+        ? 'isento'
+        : isInactive
+          ? 'inativo'
+          : overdue.length > 0
+            ? 'atraso'
+            : daysToNext !== null && daysToNext <= 7
+              ? 'vencendo'
+              : 'em_dia'
 
       return {
         id: entry.id,
@@ -266,18 +276,19 @@ export default function BillingDashboard() {
         status,
         paidAmount: paid.reduce((sum, inv) => sum + amountOf(inv), 0),
         paidCount: paid.length,
-        overdueAmount,
-        overdueCount: overdue.length,
-        oldestOverdueDue: oldestOverdue?.due || null,
-        daysOverdue: oldestOverdue ? diffDays(oldestOverdue.due, today) : 0,
-        nextDue,
-        daysToNext,
+        overdueAmount: isExempt ? 0 : overdueAmount,
+        overdueCount: isExempt ? 0 : overdue.length,
+        oldestOverdueDue: isExempt ? null : oldestOverdue?.due || null,
+        daysOverdue: !isExempt && oldestOverdue ? diffDays(oldestOverdue.due, today) : 0,
+        nextDue: isExempt ? null : nextDue,
+        daysToNext: isExempt ? null : daysToNext,
       }
     })
 
     // Atraso primeiro (quem deve há mais tempo na frente), depois quem
     // vence logo, em dia, e inativo sem dívida por último.
-    const rank = (c) => (c.overdueCount > 0 ? 0 : c.status === 'vencendo' ? 1 : c.status === 'em_dia' ? 2 : 3)
+    const rank = (c) =>
+      c.status === 'atraso' ? 0 : c.status === 'vencendo' ? 1 : c.status === 'em_dia' ? 2 : c.status === 'isento' ? 3 : 4
     list.sort((a, b) => {
       if (rank(a) !== rank(b)) return rank(a) - rank(b)
       if (rank(a) === 0) {
@@ -292,6 +303,7 @@ export default function BillingDashboard() {
 
     // Totais só das faturas dos donos de loja acima (órfã fica fora).
     const inactiveIds = new Set(list.filter((c) => c.isInactive).map((c) => c.id))
+    const exemptIds = new Set(list.filter((c) => c.isExempt).map((c) => c.id))
     const t = {
       paidAmount: 0,
       paidCount: 0,
@@ -304,15 +316,22 @@ export default function BillingDashboard() {
       overdueInactiveAmount: 0,
       canceledCount: 0,
       noDueDateCount: 0,
-      totalInvoices: (invoices || []).filter((inv) => inv?.ownerId && byOwner.has(inv.ownerId)).length,
+      totalInvoices: 0,
     }
     ;(invoices || []).forEach((inv) => {
       if (!inv?.ownerId || !byOwner.has(inv.ownerId)) return
       if (isPaid(inv)) {
+        // Pago de isento é dinheiro que entrou de verdade: fica no
+        // "Já faturou". Só o em aberto de isento sai dos totais.
+        t.totalInvoices += 1
         t.paidAmount += amountOf(inv)
         t.paidCount += 1
         return
       }
+      // Isento não deve: fatura em aberto dele não entra em vencido,
+      // a receber nem na contagem de faturas do resumo.
+      if (exemptIds.has(inv.ownerId)) return
+      t.totalInvoices += 1
       if (isCanceled(inv)) {
         t.canceledCount += 1
         return
@@ -534,6 +553,7 @@ export default function BillingDashboard() {
               <option value="atraso">Em atraso</option>
               <option value="vencendo">Vencendo em até 7 dias</option>
               <option value="em_dia">Em dia</option>
+              <option value="isento">Isentos de mensalidade</option>
               <option value="inativo">Inativo</option>
             </select>
           </div>
@@ -597,18 +617,17 @@ export default function BillingDashboard() {
                         {[
                           c.storeNames.join(', '),
                           c.planName
-                            ? `${c.planName}${c.planPrice > 0 ? ` · ${formatMoney(c.planPrice)}` : ''}`
+                            ? `${c.planName}${
+                                !c.isExempt && c.planPrice > 0
+                                  ? ` · ${formatMoney(c.planPrice)}`
+                                  : ''
+                              }`
                             : '',
                           c.email,
                         ]
                           .filter(Boolean)
                           .join(' · ') || 'Sem loja/plano cadastrado'}
                       </p>
-                      {c.isExempt && (
-                        <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-                          <CheckCircle2 size={10} /> Isento de mensalidade
-                        </span>
-                      )}
                     </td>
                     <td className="px-3 py-3">
                       <span
@@ -635,7 +654,11 @@ export default function BillingDashboard() {
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3">
-                      {c.overdueCount > 0 ? (
+                      {c.isExempt ? (
+                        <span className="text-gray-500 dark:text-gray-400">
+                          Isento de mensalidade
+                        </span>
+                      ) : c.overdueCount > 0 ? (
                         <>
                           <p className="font-bold text-red-600 dark:text-red-400">
                             {formatMoney(c.overdueAmount)}
@@ -652,10 +675,16 @@ export default function BillingDashboard() {
                       )}
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-gray-700 dark:text-gray-200">
-                      <p className="font-medium">{formatMoney(c.paidAmount)}</p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400">
-                        {c.paidCount} {c.paidCount === 1 ? 'fatura paga' : 'faturas pagas'}
-                      </p>
+                      {c.isExempt ? (
+                        <span className="text-gray-400 dark:text-gray-500">—</span>
+                      ) : (
+                        <>
+                          <p className="font-medium">{formatMoney(c.paidAmount)}</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {c.paidCount} {c.paidCount === 1 ? 'fatura paga' : 'faturas pagas'}
+                          </p>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}
