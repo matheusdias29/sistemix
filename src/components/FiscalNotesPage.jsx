@@ -9,6 +9,7 @@ import {
 } from '../services/fiscal'
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '../lib/firebase'
+import SaveSpinner from './SaveSpinner'
 import {
   FileText,
   Search,
@@ -934,7 +935,7 @@ export default function FiscalNotesPage({ storeId, store, onNavigate }) {
                 onClick={handleCancelNote}
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-semibold rounded text-sm disabled:opacity-50 transition-colors shadow-sm"
               >
-                {canceling ? 'Cancelando na SEFAZ...' : 'Confirmar Cancelamento'}
+                <span className="inline-flex items-center gap-2">{canceling && <SaveSpinner />}{canceling ? 'Cancelando na SEFAZ...' : 'Confirmar Cancelamento'}</span>
               </button>
             </div>
           </div>

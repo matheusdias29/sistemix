@@ -4,6 +4,7 @@ import { getClientsByPage, searchClientsByPage, getTotalClientsCount, getTotalAc
 import { getClientOrderHistory } from '../services/orders'
 import NewClientModal from './NewClientModal'
 import ClientsFilterModal from './ClientsFilterModal'
+import SaveSpinner from './SaveSpinner'
 
 // ===========================================================================
 // CONFIGURAÇÃO CENTRAL DE CACHE PERSISTENTE
@@ -2047,7 +2048,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                 className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded flex items-center gap-2"
                 disabled={savingAction}
               >
-                {savingAction ? 'Removendo...' : 'Remover'}
+                {savingAction && <SaveSpinner />}{savingAction ? 'Removendo...' : 'Remover'}
               </button>
             </div>
           </div>

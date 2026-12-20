@@ -6,6 +6,7 @@ import NewCategoryModal from './NewCategoryModal'
 import { listenSuppliers, updateSupplier, addSupplier, removeSupplier } from '../services/suppliers'
 import NewSupplierModal from './NewSupplierModal'
 import ProductsFilterModal from './ProductsFilterModal'
+import SaveSpinner from './SaveSpinner'
 import ProductLabelsPage from './ProductLabelsPage'
 import { listenOrders } from '../services/orders'
 import { recordStockMovement, listenStockMovementsByStore } from '../services/stockMovements'
@@ -3379,7 +3380,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               className="px-4 py-2 rounded border border-green-500 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
               onClick={() => setOptionsOpen(!optionsOpen)}
             >
-              Opções
+              <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Processando...' : 'Opções'}</span>
             </button>
             {optionsOpen && (
               <div className="absolute top-full left-0 mt-1 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
@@ -4044,7 +4045,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                         onClick={() => setCatOptionsOpen(v => !v)}
                         className="px-3 py-1 rounded border border-green-500 text-green-600 dark:text-green-400 text-xs font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
                       >
-                        Opções
+                        <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Processando...' : 'Opções'}</span>
                       </button>
                       {catOptionsOpen && (
                         <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
@@ -4193,7 +4194,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                         onClick={() => setSupOptionsOpen(v => !v)}
                         className="px-3 py-1 rounded border border-green-500 text-green-600 dark:text-green-400 text-xs font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
                       >
-                        Opções
+                        <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Processando...' : 'Opções'}</span>
                       </button>
                       {supOptionsOpen && (
                         <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
@@ -4678,7 +4679,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                 onClick={confirmBulkDeleteSelected}
                 disabled={savingAction}
               >
-                Excluir
+                <span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Excluindo...' : 'Excluir'}</span>
               </button>
             </div>
           </div>
@@ -4745,7 +4746,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                   onClick={confirmBulkFeatured}
                   disabled={bulkFeaturedLoading || count === 0}
                 >
-                  {bulkFeaturedLoading ? 'Processando...' : confirmLabel}
+                  <span className="inline-flex items-center gap-2">{bulkFeaturedLoading && <SaveSpinner />}{bulkFeaturedLoading ? 'Processando...' : confirmLabel}</span>
                 </button>
               </div>
             </div>
@@ -4770,7 +4771,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             </div>
             <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
               <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmRemoveOpen(false)} disabled={savingAction}>Cancelar</button>
-              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700" onClick={confirmRemoveFromCatalog} disabled={savingAction}>Excluir</button>
+              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700" onClick={confirmRemoveFromCatalog} disabled={savingAction}><span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Excluindo...' : 'Excluir'}</span></button>
             </div>
           </div>
         </div>
@@ -4793,7 +4794,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             </div>
             <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
               <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmRemoveCategoryOpen(false)} disabled={savingAction}>Cancelar</button>
-              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700" onClick={handleRemoveCategory} disabled={savingAction}>Excluir</button>
+              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700" onClick={handleRemoveCategory} disabled={savingAction}><span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Excluindo...' : 'Excluir'}</span></button>
             </div>
           </div>
         </div>
@@ -4816,7 +4817,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             </div>
             <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
               <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmRemoveSupplierOpen(false)} disabled={savingAction}>Cancelar</button>
-              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700" onClick={handleRemoveSupplier} disabled={savingAction}>Excluir</button>
+              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700" onClick={handleRemoveSupplier} disabled={savingAction}><span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Excluindo...' : 'Excluir'}</span></button>
             </div>
           </div>
         </div>
@@ -4834,7 +4835,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             </div>
             <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
               <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmBulkRemoveCategoriesOpen(false)} disabled={savingAction}>Cancelar</button>
-              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50" onClick={handleBulkRemoveCategories} disabled={savingAction}>Excluir {catSelected.size}</button>
+              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50" onClick={handleBulkRemoveCategories} disabled={savingAction}><span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Excluindo...' : `Excluir ${catSelected.size}`}</span></button>
             </div>
           </div>
         </div>
@@ -4853,7 +4854,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             </div>
             <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
               <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmBulkRemoveSuppliersOpen(false)} disabled={savingAction}>Cancelar</button>
-              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50" onClick={handleBulkRemoveSuppliers} disabled={savingAction}>Excluir {supSelected.size}</button>
+              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50" onClick={handleBulkRemoveSuppliers} disabled={savingAction}><span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Excluindo...' : `Excluir ${supSelected.size}`}</span></button>
             </div>
           </div>
         </div>
@@ -4896,7 +4897,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             </div>
             <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
               <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setStockModalOpen(false)} disabled={savingAction}>Cancelar</button>
-              <button className="px-3 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700" onClick={confirmStockAdjust} disabled={savingAction}>Confirmar</button>
+              <button className="px-3 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700" onClick={confirmStockAdjust} disabled={savingAction}><span className="inline-flex items-center gap-2">{savingAction && <SaveSpinner />}{savingAction ? 'Salvando...' : 'Confirmar'}</span></button>
             </div>
           </div>
         </div>
@@ -5085,7 +5086,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                 onClick={confirmBulkPricing}
                 disabled={bulkSaving}
               >
-                Confirmar
+                <span className="inline-flex items-center gap-2">{bulkSaving && <SaveSpinner />}{bulkSaving ? 'Salvando...' : 'Confirmar'}</span>
               </button>
             </div>
           </div>
@@ -5256,7 +5257,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                 onClick={applyBulkPricing}
                 disabled={bulkSaving || !bulkSelectedIds || bulkSelectedIds.size === 0}
               >
-                Aplicar ajuste
+                <span className="inline-flex items-center gap-2">{bulkSaving && <SaveSpinner />}{bulkSaving ? 'Aplicando...' : 'Aplicar ajuste'}</span>
               </button>
             </div>
           </div>

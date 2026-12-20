@@ -6,6 +6,7 @@ import SalesDateFilterModal from './SalesDateFilterModal'
 import { PaymentMethodsModal, PaymentAmountModal } from './PaymentModals'
 import { listenCurrentCash, addCashTransaction } from '../services/cash'
 import { listenClients } from '../services/clients'
+import SaveSpinner from './SaveSpinner'
 
 const money = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dateStr = (d) => {
@@ -1270,7 +1271,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                     disabled={isLoading}
                     className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Excluir selecionadas ({selectedDetailIds.size})
+                    <span className="inline-flex items-center gap-2">{isLoading && <SaveSpinner />}{isLoading ? 'Excluindo...' : `Excluir selecionadas (${selectedDetailIds.size})`}</span>
                   </button>
                 </div>
               )}
@@ -1288,7 +1289,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                     disabled={isLoading}
                     className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-green-600 hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    Receber
+                    <span className="inline-flex items-center gap-2">{isLoading && <SaveSpinner />}{isLoading ? 'Recebendo...' : 'Receber'}</span>
                   </button>
                 </div>
               )}
