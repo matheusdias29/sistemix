@@ -4,6 +4,7 @@ import { getStoreById, updateStore, listStoresByOwner } from '../services/stores
 import { httpsCallable } from 'firebase/functions'
 import { functions } from '../lib/firebase'
 import SaveSpinner from './SaveSpinner'
+import PrettyCheckbox from './PrettyCheckbox'
 import {
   ShieldCheck,
   FileText,
@@ -507,14 +508,12 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
                 )}
 
                 <div className="flex items-center gap-2 bg-white dark:bg-gray-800 p-2.5 rounded border border-emerald-200 dark:border-emerald-800/60">
-                  <input
-                    type="checkbox"
+                  <PrettyCheckbox
                     id="syncWithAllStores"
                     checked={syncWithAllStores}
                     onChange={(e) => setSyncWithAllStores(e.target.checked)}
-                    className="w-4 h-4 text-emerald-600 rounded border-gray-300 focus:ring-emerald-500 cursor-pointer"
                   />
-                  <label htmlFor="syncWithAllStores" className="text-xs font-medium text-gray-800 dark:text-gray-200 cursor-pointer">
+                  <label htmlFor="syncWithAllStores" className="text-xs leading-none font-medium text-gray-800 dark:text-gray-200 cursor-pointer">
                     Sincronizar automaticamente este certificado com todas as minhas outras lojas ao salvar
                   </label>
                 </div>

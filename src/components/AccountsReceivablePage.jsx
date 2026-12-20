@@ -7,6 +7,7 @@ import { PaymentMethodsModal, PaymentAmountModal } from './PaymentModals'
 import { listenCurrentCash, addCashTransaction } from '../services/cash'
 import { listenClients } from '../services/clients'
 import SaveSpinner from './SaveSpinner'
+import PrettyCheckbox from './PrettyCheckbox'
 
 const money = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const dateStr = (d) => {
@@ -899,10 +900,6 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
 
           {/* Action Buttons */}
           <div className="flex gap-3 w-full md:w-auto justify-end items-center relative">
-             <button className="flex-1 md:flex-none px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 dark:bg-gray-700 dark:text-gray-200 dark:border-gray-600 dark:hover:bg-gray-600 flex items-center justify-center">
-               Opções
-             </button>
-             
              {/* Dropdown Button */}
              <div className="relative flex-1 md:flex-none" onClick={e => e.stopPropagation()}>
                <button 
@@ -1300,9 +1297,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                     <tr>
                       {(
                         <th className="px-4 py-2 w-10 text-center">
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
+                          <PrettyCheckbox
                             checked={
                               filteredDetailItems.length > 0 &&
                               filteredDetailItems.every(acc => selectedDetailIds.has(acc.id))
@@ -1365,9 +1360,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                           >
                             {(
                               <td className="px-4 py-2 text-center">
-                                <input
-                                  type="checkbox"
-                                  className="h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
+                                <PrettyCheckbox
                                   checked={isSelected}
                                   onClick={e => e.stopPropagation()}
                                   onChange={e => {

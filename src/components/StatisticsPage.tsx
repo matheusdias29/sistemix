@@ -9,6 +9,7 @@ import SalesDateFilterModal from './SalesDateFilterModal'
 import { ArrowRight, ChevronRight, Package, TrendingUp, DollarSign } from 'lucide-react'
 import { getStockTextColorClass } from '../lib/datacache'
 import { discountAmount, paymentsTotal, localDateKey, todayLocalKey, parseLocalDate, isBilledSaleStatus as isBilledSaleStatusShared, isBilledOSStatus as isBilledOSStatusShared } from '../lib/finance'
+import PrettyCheckbox from './PrettyCheckbox'
 
 // ============================================================================
 // 🔒 FLAGS DE SEGURANÇA DO CÁLCULO DE CUSTOS (ANTI-INFLAÇÃO)
@@ -2680,9 +2681,7 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
                   <tr>
                     <th className="w-10 px-4 py-3 text-left">
                       {canDeletePayable && filteredPayables.length > 0 && (
-                        <input
-                          type="checkbox"
-                          className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                        <PrettyCheckbox
                           checked={filteredPayables.length > 0 && selectedPayableIds.size === filteredPayables.length}
                           onChange={toggleSelectAllPayables}
                         />
@@ -2718,9 +2717,7 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
                       >
                         <td className="px-4 py-3 whitespace-nowrap">
                           {canDeletePayable && acc.id && (
-                            <input
-                              type="checkbox"
-                              className="rounded border-gray-300 text-green-600 focus:ring-green-500"
+                            <PrettyCheckbox
                               checked={selectedPayableIds.has(acc.id as string)}
                               onChange={() => toggleSelectPayable(acc.id as string)}
                             />

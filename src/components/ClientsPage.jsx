@@ -223,6 +223,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
 
   // Dropdown "Opções" topbar + Modal de sincronia entre lojas
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [syncOpen, setSyncOpen] = useState(false)
   const [syncState, setSyncState] = useState({ running:false, step:0, total:0, copied:0, skipped:0, errors:0, done:false, currentClientName:'', error:'' })
 
@@ -1378,6 +1379,64 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     )
   }
 
+
+  // Exportar TODOS os clientes da loja em .xlsx (Excel) — pedido MT 20/12.
+  const handleExportClients = async () => {
+    if (exporting) return
+    setOptionsOpen(false)
+    setExporting(true)
+    try {
+      const [XLSX, all] = await Promise.all([import('xlsx'), getAllClients(storeId)])
+      const toDate = (d) => {
+        if (!d) return null
+        if (typeof d === 'string') { const dt = new Date(d.includes('T') ? d : d + 'T12:00:00'); return isNaN(dt) ? null : dt }
+        if (d?.toDate) return d.toDate()
+        if (d?.seconds) return new Date(d.seconds * 1000)
+        return null
+      }
+      const rows = [...all]
+        .sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'pt-BR'))
+        .map(c => ({
+          'Código': c.code ?? '',
+          'Nome': c.name || '',
+          'CPF': c.cpf || '',
+          'CNPJ': c.cnpj || '',
+          'WhatsApp': c.whatsapp || '',
+          'Telefone': c.phone || '',
+          'Email': c.email || '',
+          'CEP': c.cep || '',
+          'Endereço': [c.address, c.number, c.complement].filter(Boolean).join(', '),
+          'Bairro': c.neighborhood || '',
+          'Cidade': c.city || '',
+          'UF': c.state || '',
+          'Nascimento': toDate(c.birthDate),
+          'Ativo': (c.active ?? true) ? 'Sim' : 'Não',
+          'Observações': c.notes || '',
+        }))
+      const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true })
+      ws['!cols'] = [
+        { wch: 10 }, { wch: 34 }, { wch: 16 }, { wch: 20 }, { wch: 17 }, { wch: 17 },
+        { wch: 28 }, { wch: 11 }, { wch: 36 }, { wch: 20 }, { wch: 22 }, { wch: 6 },
+        { wch: 13 }, { wch: 8 }, { wch: 36 },
+      ]
+      const range = XLSX.utils.decode_range(ws['!ref'])
+      for (let r = range.s.r + 1; r <= range.e.r; r++) {
+        const cell = ws[XLSX.utils.encode_cell({ r, c: 12 })]
+        if (cell) cell.z = 'dd/mm/yyyy'
+      }
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Clientes')
+      const hoje = new Date()
+      const pad = (n) => String(n).padStart(2, '0')
+      XLSX.writeFile(wb, `clientes-${hoje.getFullYear()}-${pad(hoje.getMonth()+1)}-${pad(hoje.getDate())}.xlsx`)
+    } catch (error) {
+      console.error(error)
+      alert('Erro ao exportar os clientes.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div>
       {/* Overlay para fechar menu ao clicar fora */}
@@ -1522,7 +1581,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                     className="inline-flex items-center gap-2 px-3 sm:px-4 py-2 border border-green-600 text-green-600 dark:text-green-400 dark:border-green-400 rounded-md text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                    <span className="hidden sm:inline">Opções</span>
+                    <span className="hidden sm:inline">{exporting ? 'Exportando...' : 'Opções'}</span>
                   </button>
                   {optionsOpen && (
                     <>
@@ -1547,6 +1606,16 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                         >
                           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
                           Filtros avançados
+                        </button>
+                        <button
+                          onClick={handleExportClients}
+                          disabled={exporting}
+                          className="w-full text-left px-3.5 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-3 text-gray-700 dark:text-gray-200 disabled:opacity-60"
+                        >
+                          {exporting ? <SaveSpinner /> : (
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                          )}
+                          {exporting ? 'Exportando...' : 'Exportar (Excel)'}
                         </button>
                       </div>
                     </>

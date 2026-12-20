@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import PrettyCheckbox from './PrettyCheckbox'
 
 export default function ChecklistQuestionsModal({ open, onClose, checklist, initialAnswers, onConfirm }) {
   const [answers, setAnswers] = useState({})
@@ -21,13 +22,11 @@ export default function ChecklistQuestionsModal({ open, onClose, checklist, init
           <div className="space-y-3">
             {(checklist.questions || []).map(q => (
               <label key={q.id} className="flex items-center gap-3 cursor-pointer hover:bg-gray-50 p-2 rounded">
-                <input 
-                  type="checkbox" 
+                <PrettyCheckbox 
                   checked={!!answers[q.id]}
                   onChange={() => setAnswers(prev => ({ ...prev, [q.id]: !prev[q.id] }))}
-                  className="w-5 h-5 rounded border-gray-300 text-green-600 focus:ring-green-500"
                 />
-                <span className="text-gray-700">{q.text}</span>
+                <span className="text-gray-700 leading-none">{q.text}</span>
               </label>
             ))}
           </div>

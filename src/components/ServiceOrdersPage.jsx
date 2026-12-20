@@ -38,6 +38,7 @@ const optimizeClient = (c) => ({
 })
 import { listenStore, listenFees, updateStore } from '../services/stores'
 import { listenServices, addService, updateService } from '../services/services'
+import PrettyCheckbox from './PrettyCheckbox'
 import ChooseFinalStatusModal from './ChooseFinalStatusModal'
 import ShareOrderModal from './ShareOrderModal'
 import ServiceOrderSettingsModal from './ServiceOrderSettingsModal'
@@ -4179,8 +4180,8 @@ function NewServiceModal({ open, onClose, initial, onConfirm }){
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <input id="sv-active" type="checkbox" checked={active} onChange={e=>setActive(e.target.checked)} />
-            <label htmlFor="sv-active" className="text-sm text-gray-700 dark:text-gray-300">Ativo</label>
+            <PrettyCheckbox id="sv-active" checked={active} onChange={e=>setActive(e.target.checked)} />
+            <label htmlFor="sv-active" className="text-sm leading-none text-gray-700 dark:text-gray-300">Ativo</label>
           </div>
         </div>
         <div className="p-4 border-t dark:border-gray-700 flex items-center justify-end gap-2">

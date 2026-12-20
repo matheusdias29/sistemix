@@ -6,6 +6,7 @@ import NewAccountPayableModal from './NewAccountPayableModal'
 import SalesDateFilterModal from './SalesDateFilterModal'
 import AccountsPayableFilterModal from './AccountsPayableFilterModal'
 import { listenAccountsPayable, addAccountPayable, updateAccountPayable, removeAccountPayable } from '../services/accountsPayable'
+import PrettyCheckbox from './PrettyCheckbox'
 // import { getOpenCashRegister, addCashTransaction } from '../services/cash' // Removido por solicitação
 
 const money = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -46,6 +47,7 @@ export default function AccountsPayablePage({ storeId, user, store }) {
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [editingAccount, setEditingAccount] = useState(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [exporting, setExporting] = useState(false)
 
   // Seleção
   const [selectedIds, setSelectedIds] = useState(new Set())
@@ -610,6 +612,67 @@ export default function AccountsPayablePage({ storeId, user, store }) {
     }
   }
 
+
+  // Exportar TODAS as contas a pagar da loja em .xlsx (Excel) — pedido MT 20/12.
+  // Antes o botão não tinha onClick nenhum (botão morto).
+  const handleExport = async () => {
+    if (exporting) return
+    setExporting(true)
+    try {
+      const XLSX = await import('xlsx')
+      const toDate = (d) => {
+        if (!d) return null
+        if (typeof d === 'string') {
+          const dt = new Date(d.includes('T') ? d : d + 'T12:00:00')
+          return isNaN(dt) ? null : dt
+        }
+        if (d?.toDate) return d.toDate()
+        if (d instanceof Date) return d
+        return null
+      }
+      const statusLabel = { pending: 'A Pagar', paid: 'Pago', cancelled: 'Cancelado' }
+      const rows = [...accounts]
+        .sort((a, b) => String(a.dueDate || '').localeCompare(String(b.dueDate || '')))
+        .map(acc => ({
+          'Descrição': acc.description || '',
+          'Fornecedor': acc.supplierName || '',
+          'Categoria': acc.categoryName || '',
+          'Vencimento': toDate(acc.dueDate),
+          'Pagamento': toDate(acc.paymentDate),
+          'Valor': Number(acc.originalValue || 0),
+          'Valor Pago': Number(acc.paidValue || 0),
+          'Valor Restante': Number(acc.remainingValue ?? Math.max(0, Number(acc.originalValue || 0) - Number(acc.paidValue || 0))),
+          'Status': statusLabel[acc.status] || acc.status || '',
+          'Observações': acc.details || '',
+        }))
+      const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true })
+      ws['!cols'] = [
+        { wch: 36 }, { wch: 24 }, { wch: 20 }, { wch: 13 }, { wch: 13 },
+        { wch: 14 }, { wch: 14 }, { wch: 15 }, { wch: 12 }, { wch: 36 },
+      ]
+      // Datas como data e valores como moeda no Excel
+      const range = XLSX.utils.decode_range(ws['!ref'])
+      for (let r = range.s.r + 1; r <= range.e.r; r++) {
+        for (const c of [3, 4]) {
+          const cell = ws[XLSX.utils.encode_cell({ r, c })]
+          if (cell) cell.z = 'dd/mm/yyyy'
+        }
+        for (const c of [5, 6, 7]) {
+          const cell = ws[XLSX.utils.encode_cell({ r, c })]
+          if (cell) cell.z = '"R$" #,##0.00'
+        }
+      }
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Contas a Pagar')
+      XLSX.writeFile(wb, `contas-a-pagar-${todayLocalKey()}.xlsx`)
+    } catch (error) {
+      console.error(error)
+      alert('Erro ao exportar as contas a pagar.')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="w-full">
       {/* Header / Tabs */}
@@ -728,8 +791,13 @@ export default function AccountsPayablePage({ storeId, user, store }) {
               </div>
 
               <div className="flex gap-3 w-full md:w-auto justify-end">
-                <button className="flex-1 md:flex-none px-4 py-2 bg-white dark:bg-gray-800 border border-green-600 dark:border-green-500 text-green-600 dark:text-green-500 rounded-lg text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/20 shadow-sm">
-                  Exportar
+                <button
+                  type="button"
+                  onClick={handleExport}
+                  disabled={exporting}
+                  className="flex-1 md:flex-none px-4 py-2 bg-white dark:bg-gray-800 border border-green-600 dark:border-green-500 text-green-600 dark:text-green-500 rounded-lg text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/20 shadow-sm disabled:opacity-60 inline-flex items-center justify-center gap-2"
+                >
+                  {exporting && <SaveSpinner />}{exporting ? 'Exportando...' : 'Exportar'}
                 </button>
                 {(isOwner || perms.payables?.create) && (
                   <button 
@@ -847,9 +915,7 @@ export default function AccountsPayablePage({ storeId, user, store }) {
                       {/* Linha topo: checkbox | status | menu */}
                       <div className="flex items-start justify-between gap-3 p-3">
                         <label className="flex items-start gap-3 flex-1 cursor-pointer select-none" onClick={(e) => e.stopPropagation()}>
-                          <input
-                            type="checkbox"
-                            className="mt-1 rounded border-gray-300 text-green-600 focus:ring-green-500 dark:bg-gray-700 dark:border-gray-600 shrink-0"
+                          <PrettyCheckbox className="-mt-0.5"
                             checked={isChecked}
                             onChange={() => toggleSelect(acc.id)}
                           />
@@ -967,9 +1033,7 @@ export default function AccountsPayablePage({ storeId, user, store }) {
                 <thead className="bg-gray-50 dark:bg-gray-700/50">
                   <tr>
                     <th scope="col" className="px-4 py-3 text-left w-10">
-                      <input 
-                        type="checkbox" 
-                        className="rounded border-gray-300 text-green-600 focus:ring-green-500 dark:bg-gray-700 dark:border-gray-600"
+                      <PrettyCheckbox
                         checked={filtered.length > 0 && selectedIds.size === filtered.length}
                         onChange={toggleSelectAll}
                       />
@@ -1002,9 +1066,7 @@ export default function AccountsPayablePage({ storeId, user, store }) {
                         }}
                       >
                         <td className="px-4 py-4 whitespace-nowrap">
-                           <input 
-                             type="checkbox" 
-                             className="rounded border-gray-300 text-green-600 focus:ring-green-500 dark:bg-gray-700 dark:border-gray-600"
+                           <PrettyCheckbox
                              checked={selectedIds.has(acc.id)}
                              onChange={() => toggleSelect(acc.id)}
                            />

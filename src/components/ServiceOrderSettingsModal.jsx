@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { updateStore } from '../services/stores'
 import SaveSpinner from './SaveSpinner'
+import PrettyCheckbox from './PrettyCheckbox'
 
 const DEFAULT_STATUSES_LIST = [
   'Iniciado',
@@ -338,23 +339,21 @@ Volte sempre!`
             </div>
             
             <div className="flex items-center gap-2">
-               <input 
-                 type="checkbox" 
+               <PrettyCheckbox 
                  checked={currentStatus.countInGoal} 
                  onChange={e => setCurrentStatus({...currentStatus, countInGoal: e.target.checked})}
                  id="goal"
                />
-               <label htmlFor="goal" className="text-sm text-gray-700">Contabilizar na meta</label>
+               <label htmlFor="goal" className="text-sm leading-none text-gray-700">Contabilizar na meta</label>
             </div>
             
             <div className="flex items-center gap-2">
-               <input 
-                 type="checkbox" 
+               <PrettyCheckbox 
                  checked={currentStatus.active} 
                  onChange={e => setCurrentStatus({...currentStatus, active: e.target.checked})}
                  id="active"
                />
-               <label htmlFor="active" className="text-sm text-gray-700">Cadastro Ativo</label>
+               <label htmlFor="active" className="text-sm leading-none text-gray-700">Cadastro Ativo</label>
             </div>
           </div>
           

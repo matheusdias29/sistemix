@@ -7,6 +7,7 @@ import { listenSuppliers, updateSupplier, addSupplier, removeSupplier } from '..
 import NewSupplierModal from './NewSupplierModal'
 import ProductsFilterModal from './ProductsFilterModal'
 import SaveSpinner from './SaveSpinner'
+import PrettyCheckbox from './PrettyCheckbox'
 import ProductLabelsPage from './ProductLabelsPage'
 import { listenOrders } from '../services/orders'
 import { recordStockMovement, listenStockMovementsByStore } from '../services/stockMovements'
@@ -153,34 +154,6 @@ const storageSet = async (key, value) => {
     }
   } catch {}
   return await idbSet(key, value)
-}
-
-// Caixinha de seleção bonitinha (pedido MT 20/12): arredondada, verde com
-// check branco quando marcada. NÃO é switch de propósito — switch passa
-// ideia de ligado/desligado salvo e confundiria com destaque/ativo.
-function PrettyCheckbox({ checked, indeterminate, disabled, onChange, ariaLabel, title }) {
-  return (
-    <span className="relative inline-flex h-6 w-6 items-center justify-center">
-      <input
-        type="checkbox"
-        aria-label={ariaLabel}
-        title={title}
-        disabled={disabled}
-        checked={checked}
-        ref={el => { if (el) el.indeterminate = !!indeterminate }}
-        onChange={onChange}
-        className="peer h-5 w-5 cursor-pointer appearance-none rounded-md border-2 border-gray-300 bg-white transition-colors checked:border-green-500 checked:bg-green-500 indeterminate:border-green-500 indeterminate:bg-green-500 hover:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-500/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-500 dark:bg-gray-700 dark:checked:border-green-500 dark:checked:bg-green-500"
-      />
-      <svg
-        viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"
-        className={`pointer-events-none absolute h-3.5 w-3.5 transition-opacity ${(checked || indeterminate) ? 'opacity-100' : 'opacity-0'}`}
-      >
-        {indeterminate && !checked
-          ? <path d="M5 12h14" />
-          : <path d="M20 6L9 17l-5-5" />}
-      </svg>
-    </span>
-  )
 }
 
 export default function ProductsPage({ storeId, addNewSignal, user }){
@@ -2927,6 +2900,73 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
     )
   }
 
+
+  // Exportar TODOS os produtos da loja em .xlsx (Excel) — pedido MT 20/12.
+  // Antes o item Exportar do Opções era só um TODO (não fazia nada).
+  // Uma linha por produto; precificações viram colunas (Custo/Preço por nome).
+  const handleExportProducts = async () => {
+    if (savingAction) return
+    setOptionsOpen(false)
+    setSavingAction(true)
+    try {
+      const [XLSX, all] = await Promise.all([import('xlsx'), getAllProducts(storeId)])
+      const varNames = []
+      for (const prod of all) {
+        for (const v of (Array.isArray(prod.variationsData) ? prod.variationsData : [])) {
+          const n = v.name || 'Precificação'
+          if (!varNames.includes(n)) varNames.push(n)
+        }
+      }
+      const rows = [...all]
+        .sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'pt-BR'))
+        .map(prod => {
+          const row = {
+            'Código': prod.reference ?? prod.code ?? '',
+            'Nome': prod.name || '',
+            'Categoria': categoriesById[prod.categoryId] || '',
+            'Fornecedor': prod.supplier || '',
+          }
+          const vars = Array.isArray(prod.variationsData) ? prod.variationsData : []
+          if (varNames.length === 0) {
+            row['Custo'] = Number(prod.cost || 0)
+            row['Preço'] = Number(prod.salePrice || 0)
+          } else {
+            for (const n of varNames) {
+              const v = vars.find(x => (x.name || 'Precificação') === n)
+              row[`Custo ${n}`] = v ? Number(v.cost || 0) : null
+              row[`Preço ${n}`] = v ? Number(v.salePrice ?? v.price ?? 0) : null
+            }
+          }
+          row['Estoque'] = Number(prod.stock || 0)
+          row['Estoque Mínimo'] = Number(prod.stockMin || 0)
+          row['Ativo'] = (prod.active ?? true) ? 'Sim' : 'Não'
+          row['Exibir no Catálogo'] = prod.showInCatalog ? 'Sim' : 'Não'
+          row['Destaque'] = prod.featured ? 'Sim' : 'Não'
+          return row
+        })
+      const ws = XLSX.utils.json_to_sheet(rows)
+      ws['!cols'] = Object.keys(rows[0] || {}).map(k => ({ wch: Math.max(12, Math.min(38, k.length + 8)) }))
+      const range = XLSX.utils.decode_range(ws['!ref'])
+      for (let r = range.s.r + 1; r <= range.e.r; r++) {
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          const cell = ws[XLSX.utils.encode_cell({ r, c })]
+          const header = ws[XLSX.utils.encode_cell({ r: range.s.r, c })]?.v || ''
+          if (cell && typeof cell.v === 'number' && /^(Custo|Preço)/.test(String(header))) cell.z = '"R$" #,##0.00'
+        }
+      }
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Produtos')
+      const hoje = new Date()
+      const pad = (n) => String(n).padStart(2, '0')
+      XLSX.writeFile(wb, `produtos-${hoje.getFullYear()}-${pad(hoje.getMonth()+1)}-${pad(hoje.getDate())}.xlsx`)
+    } catch (error) {
+      console.error(error)
+      alert('Erro ao exportar os produtos.')
+    } finally {
+      setSavingAction(false)
+    }
+  }
+
   return (
     <div>
       {/* Modal de Aviso de Permissão */}
@@ -3466,7 +3506,8 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                  {isOwner && (
                  <button 
                     className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200"
-                    onClick={() => { setOptionsOpen(false); /* TODO: Exportar */ }}
+                    onClick={handleExportProducts}
+                    disabled={savingAction}
                   >
                     <svg className="w-4 h-4 text-gray-500 dark:text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -4025,7 +4066,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
               {/* Mantém listagem de categorias */}
               <div className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
-                <div>
+                <div className="flex items-center leading-none">
                   <PrettyCheckbox
                     ariaLabel="Selecionar todas as categorias visíveis"
                     title="Selecionar todas as categorias visíveis"
@@ -4036,7 +4077,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                   />
                 </div>
                 <div className="flex items-center gap-3">
-                  <span>Nome</span>
+                  <span className="leading-none">Nome</span>
                   {(isOwner || perms.categories?.delete || perms.categories?.edit) && (
                     <div className="relative z-50">
                       <button
@@ -4091,12 +4132,12 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               </div>
               {filteredCategories.map(c => (
                 <div key={c.id} className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 border-b dark:border-gray-700 last:border-0">
-                  <div>
+                  <div className="flex items-center leading-none">
                     <PrettyCheckbox ariaLabel={`Selecionar categoria ${c.name || ''}`} checked={catSelected.has(c.id)} onChange={() => toggleCatSelect(c.id)} />
                   </div>
                   <div className="text-sm text-gray-900 dark:text-white">
-                    <div className="font-medium cursor-pointer flex items-center gap-2" onClick={()=> (isOwner || perms.categories?.edit) && startCategoryEdit(c)}>
-                      <span>{c.name}</span>
+                    <div className="font-medium cursor-pointer flex items-center gap-2 leading-none" onClick={()=> (isOwner || perms.categories?.edit) && startCategoryEdit(c)}>
+                      <span className="leading-none">{c.name}</span>
                       {c.featured && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-700">⭐ Destaque</span>
                       )}
@@ -4174,7 +4215,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
           ) : tab==='fornecedores' ? (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
               <div className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
-                <div>
+                <div className="flex items-center leading-none">
                   <PrettyCheckbox
                     ariaLabel="Selecionar todos os fornecedores visíveis"
                     title="Selecionar todos os fornecedores visíveis"
@@ -4185,7 +4226,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
                   />
                 </div>
                 <div className="flex items-center gap-3">
-                  <span>Fornecedor ({suppliers.length})</span>
+                  <span className="leading-none">Fornecedor ({suppliers.length})</span>
                   {(isOwner || perms.suppliers?.delete || perms.suppliers?.edit) && (
                     <div className="relative z-50">
                       <button
@@ -4240,12 +4281,12 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               </div>
               {suppliers.map(s => (
                 <div key={s.id} className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 border-b dark:border-gray-700 last:border-0">
-                  <div>
+                  <div className="flex items-center leading-none">
                     <PrettyCheckbox ariaLabel={`Selecionar fornecedor ${s.name || ''}`} checked={supSelected.has(s.id)} onChange={() => toggleSupSelect(s.id)} />
                   </div>
                   <div className="text-sm text-gray-900 dark:text-white">
-                    <div className="font-medium cursor-pointer flex items-center gap-2" onClick={()=> (isOwner || perms.suppliers?.edit) && startSupplierEdit(s)}>
-                      <span>{s.name}</span>
+                    <div className="font-medium cursor-pointer flex items-center gap-2 leading-none" onClick={()=> (isOwner || perms.suppliers?.edit) && startSupplierEdit(s)}>
+                      <span className="leading-none">{s.name}</span>
                       {s.featured && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-700">⭐ Destaque</span>
                       )}

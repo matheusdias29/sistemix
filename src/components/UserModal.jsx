@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import Switch from './Switch'
 import PermissionsModal from './PermissionsModal'
 import SaveSpinner from './SaveSpinner'
+import PrettyCheckbox from './PrettyCheckbox'
 
 export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
   const [name, setName] = useState(user?.name || '')
@@ -288,8 +289,7 @@ export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
                     const checked = (storesAccess || []).includes(store.id)
                     return (
                       <label key={store.id} className="flex items-center gap-2 cursor-pointer text-sm text-gray-800">
-                        <input
-                          type="checkbox"
+                        <PrettyCheckbox
                           checked={checked}
                           onChange={() => {
                             setStoresAccess(prev => {
@@ -300,7 +300,7 @@ export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
                             })
                           }}
                         />
-                        <span className="truncate">
+                        <span className="truncate leading-none">
                           <span className="font-medium">{store.name || 'Loja sem nome'}</span>
                           {store.city && <span className="text-gray-500 ml-1 text-xs">· {store.city}/{store.state || ''}</span>}
                         </span>
