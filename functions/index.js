@@ -1,6 +1,8 @@
 const admin = require('firebase-admin')
 const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore')
+const { onSchedule } = require('firebase-functions/v2/scheduler')
+const { ensurePendingInvoices, isPaidInvoice, isCancelledInvoice } = require('./billingEngine')
 const { getFirestore } = require('firebase-admin/firestore')
 const crypto = require('crypto')
 const { Resend } = require('resend')
@@ -45,187 +47,15 @@ function toDateOnly(d) {
   return x
 }
 
-function cycleMonths(cycle) {
-  const c = String(cycle || '').toLowerCase()
-  if (c === 'annual') return 12
-  if (c === 'semiannual') return 6
-  return 1
-}
 
-function addMonthsWithFebRule(base, months) {
-  const dt = toDateOnly(base)
-  if (!dt) return null
-  const day = dt.getDate()
-  const baseMonth = dt.getMonth()
-  const baseYear = dt.getFullYear()
-  const total = baseMonth + Number(months || 0)
-  const year = baseYear + Math.floor(total / 12)
-  const month = ((total % 12) + 12) % 12
-  if (month === 1 && day >= 29) {
-    const m1 = new Date(year, 2, 1)
-    m1.setHours(0, 0, 0, 0)
-    return m1
-  }
-  const candidate = new Date(year, month, day)
-  candidate.setHours(0, 0, 0, 0)
-  return candidate
-}
-
-function isPaidInvoice(inv) {
-  const s = String(inv?.status || '').toLowerCase()
-  const ps = String(inv?.paymentStatus || '').toLowerCase()
-  return s === 'paid' || ps === 'paid'
-}
-
+// Motor ÚNICO de fatura automática (billingEngine.js). Os gatilhos abaixo e
+// a função agendada diária chamam todos esta mesma função idempotente.
 async function ensureTwoPendingInvoices({ db, ownerId }) {
-  if (!ownerId) return
-
-  const subRef = db.collection('subscriptions').doc(ownerId)
-  const subSnap = await subRef.get()
-  if (!subSnap.exists) return
-  const sub = { id: subSnap.id, ...subSnap.data() }
-  if (!sub.planId) return
-
-  const invSnap = await db.collection('invoices').where('ownerId', '==', ownerId).get()
-  const invoices = invSnap.docs.map(d => ({ id: d.id, _ref: d.ref, ...d.data() }))
-  const validInvoices = invoices.filter(i => {
-    const due = toDateOnly(i.dueDate)
-    return due && due.getFullYear() >= 2000
+  return ensurePendingInvoices({
+    db,
+    ownerId,
+    serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
   })
-
-  // Dedup: se houver mais de uma fatura pendente no mesmo dia, mantém só 1 (evita "duplicadas")
-  const dueKeyOf = (d) => {
-    const dt = toDateOnly(d)
-    if (!dt) return ''
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
-  }
-  const dupMap = new Map()
-  for (const inv of validInvoices) {
-    const key = dueKeyOf(inv.dueDate)
-    if (!key) continue
-    if (!dupMap.has(key)) dupMap.set(key, [])
-    dupMap.get(key).push(inv)
-  }
-  const dupBatch = db.batch()
-  let dupDeletes = 0
-  for (const [key, list] of dupMap.entries()) {
-    const unpaidList = list.filter(i => !isPaidInvoice(i))
-    if (unpaidList.length <= 1) continue
-    const sorted = unpaidList.slice().sort((a, b) => {
-      const na = Number(a.number || 0)
-      const nb = Number(b.number || 0)
-      if (na && nb && na !== nb) return na - nb
-      const ca = normalizeTimestampToDate(a.createdAt)?.getTime?.() || 0
-      const cb = normalizeTimestampToDate(b.createdAt)?.getTime?.() || 0
-      return ca - cb
-    })
-    const keep = sorted[0]
-    for (const it of sorted.slice(1)) {
-      if (it._ref) {
-        dupBatch.delete(it._ref)
-        dupDeletes += 1
-      }
-    }
-    // Garante o docId determinístico também marcado como existente (se já existir outro ID, não cria outro)
-    // Nada a fazer aqui além de deletar os extras
-    void keep
-  }
-  if (dupDeletes) await dupBatch.commit()
-
-  const unpaid = validInvoices.filter(i => !isPaidInvoice(i))
-  const unpaidSorted = unpaid
-    .slice()
-    .sort((a, b) => (toDateOnly(a.dueDate)?.getTime() || 0) - (toDateOnly(b.dueDate)?.getTime() || 0))
-
-  const amount = Number(sub.price || 0)
-  const cycle = cycleMonths(sub.billingCycle)
-
-  const existingDueKeys = new Set(
-    validInvoices
-      .map(i => {
-        const d = toDateOnly(i.dueDate)
-        if (!d) return ''
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-      })
-      .filter(Boolean)
-  )
-
-  const findStartDue = () => {
-    const trialEnd = toDateOnly(sub.trialEnd)
-    if (trialEnd) return trialEnd
-    const nextDue = toDateOnly(sub.nextDueDate)
-    if (nextDue) return nextDue
-    return toDateOnly(new Date())
-  }
-
-  let lastDue = null
-  for (const i of validInvoices) {
-    const d = toDateOnly(i.dueDate)
-    if (!d) continue
-    if (!lastDue || d.getTime() > lastDue.getTime()) lastDue = d
-  }
-  if (!lastDue) lastDue = findStartDue()
-
-  const createInvoiceForDue = async (due) => {
-    const d0 = toDateOnly(due)
-    if (!d0) return false
-    const key = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`
-    if (existingDueKeys.has(key)) return false
-    existingDueKeys.add(key)
-    lastDue = d0
-
-    const countSnap = await db.collection('invoices').where('ownerId', '==', ownerId).count().get()
-    const seq = Number(countSnap.data().count || 0) + 1
-    const docId = `${ownerId}_${key}`
-    try {
-      await db.collection('invoices').doc(docId).create({
-      ownerId,
-      amount,
-      status: 'pending',
-      dueDate: d0,
-      dueKey: key,
-      paymentMethod: 'PIX',
-      clientRef: ownerId,
-      description: sub.planName || 'Assinatura',
-      number: seq,
-      orderNsu: String(seq),
-      paymentStatus: 'pending',
-      paymentUrl: '',
-      issuedAt: admin.firestore.FieldValue.serverTimestamp(),
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      history: [{ type: 'created', at: new Date().toISOString(), by: 'auto' }],
-      })
-      return true
-    } catch (e) {
-      // Já existe
-      return false
-    }
-  }
-
-  if (unpaidSorted.length >= 2) return
-
-  if (unpaidSorted.length === 0) {
-    const startDue = findStartDue()
-    await createInvoiceForDue(startDue)
-  }
-
-  const invSnap2 = await db.collection('invoices').where('ownerId', '==', ownerId).get()
-  const invoices2 = invSnap2.docs.map(d => ({ id: d.id, ...d.data() }))
-  let pendingCount = invoices2.filter(i => {
-    const due = toDateOnly(i.dueDate)
-    if (!due || due.getFullYear() < 2000) return false
-    return !isPaidInvoice(i)
-  }).length
-
-  let attempts = 0
-  while (pendingCount < 2 && attempts < 24) {
-    const next = addMonthsWithFebRule(lastDue, cycle)
-    const created = await createInvoiceForDue(next)
-    if (created) pendingCount += 1
-    lastDue = next || lastDue
-    attempts += 1
-  }
 }
 
 async function updateUnpaidInvoicesAmount({ db, ownerId }) {
@@ -242,7 +72,7 @@ async function updateUnpaidInvoicesAmount({ db, ownerId }) {
   let touched = 0
   invSnap.docs.forEach(docSnap => {
     const inv = docSnap.data()
-    if (isPaidInvoice(inv)) return
+    if (isPaidInvoice(inv) || isCancelledInvoice(inv)) return
     const due = toDateOnly(inv.dueDate)
     if (!due || due.getFullYear() < 2000) return
     batch.update(docSnap.ref, {
@@ -811,6 +641,27 @@ exports.invoicePaidProcessor = onDocumentUpdated({ document: 'invoices/{invoiceI
   const db = getFirestore('sistemix')
   await ensureTwoPendingInvoices({ db, ownerId })
 })
+
+// Todo dia de manhã (horário de Brasília) o motor único passa por todas as
+// assinaturas e garante as próximas faturas. Idempotente: rodar de novo no
+// mesmo dia não duplica nada.
+exports.billingEngineDaily = onSchedule(
+  { schedule: 'every day 08:00', timeZone: 'America/Sao_Paulo' },
+  async () => {
+    const db = getFirestore('sistemix')
+    const subsSnap = await db.collection('subscriptions').get()
+    let created = 0
+    for (const docSnap of subsSnap.docs) {
+      try {
+        const res = await ensureTwoPendingInvoices({ db, ownerId: docSnap.id })
+        created += Number(res?.created || 0)
+      } catch (e) {
+        console.error('billingEngineDaily owner', docSnap.id, e)
+      }
+    }
+    console.log(`billingEngineDaily: ${subsSnap.size} assinaturas, ${created} faturas geradas`)
+  }
+)
 
 exports.requestRegistrationCode = onCall({ cors: true }, async (request) => {
   const email = String(request.data?.email || '').trim().toLowerCase();
