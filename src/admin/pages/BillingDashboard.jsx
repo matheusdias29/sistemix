@@ -8,10 +8,12 @@ import {
   Search,
   UserCheck,
   Users,
+  X,
 } from 'lucide-react'
 import { listenAllStores } from '../../services/stores'
 import { listenUsers } from '../../services/users'
-import { listenAllInvoices, parseInvoiceDate } from '../../services/invoices'
+import { listenAllInvoices, parseInvoiceDate, updateInvoiceStatus } from '../../services/invoices'
+import SaveSpinner from '../../components/SaveSpinner'
 import { listenAllSubscriptions } from '../../services/subscriptions'
 
 // Painel de faturamento do /admin.
@@ -54,6 +56,27 @@ const isPaid = (inv) =>
   String(inv?.paymentStatus || '').toLowerCase() === 'paid'
 
 const isCanceled = (inv) => !isPaid(inv) && statusText(inv).includes('cancel')
+
+// Status de UMA fatura para o modal "Faturas" do cliente.
+const invoiceDisplayStatus = (inv) => {
+  if (isPaid(inv)) return { key: 'paga', label: 'Paga', classes: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800' }
+  if (isCanceled(inv)) return { key: 'cancelada', label: 'Cancelada', classes: 'bg-gray-100 text-gray-600 border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700' }
+  const due = parseInvoiceDate(inv?.dueDate)
+  if (due && startOfDay(due) < startOfDay(new Date()))
+    return { key: 'vencida', label: 'Vencida', classes: 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800' }
+  return { key: 'pendente', label: 'Pendente', classes: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800' }
+}
+
+// Como a fatura foi paga: baixa manual do admin (dinheiro em mãos) ou
+// Mercado Pago (webhook/sync grava mpPaymentId/mpStatus). paymentMethod
+// antigo, quando preenchido na criação, aparece como está.
+const paymentMethodLabel = (inv) => {
+  const method = String(inv?.paymentMethod || '').toLowerCase()
+  if (method === 'manual' || inv?.paidManually) return 'Manual (em mãos)'
+  if (inv?.mpPaymentId || inv?.mpStatus) return 'Mercado Pago'
+  if (inv?.paymentMethod) return inv.paymentMethod
+  return ''
+}
 
 const normalizeText = (s) =>
   String(s || '')
@@ -120,6 +143,13 @@ export default function BillingDashboard() {
   const [loadError, setLoadError] = useState(null)
   const [search, setSearch] = useState('')
   const [filterStatus, setFilterStatus] = useState('all')
+  // Modal "Faturas" do cliente (pedido MT 20/12): guarda só o id e lê o
+  // cliente da lista viva, então marcar como paga atualiza o modal
+  // sozinho quando o listener traz a fatura nova.
+  const [invoicesClientId, setInvoicesClientId] = useState(null)
+  const [confirmInvoice, setConfirmInvoice] = useState(null)
+  const [markingPaidId, setMarkingPaidId] = useState(null)
+  const [markError, setMarkError] = useState('')
 
   // Um listener por coleção, uma vez só (deps []). A versão antiga tinha
   // [stores, users] nas dependências: cada chegada de dados destruía e
@@ -280,6 +310,11 @@ export default function BillingDashboard() {
         overdueCount: isExempt ? 0 : overdue.length,
         oldestOverdueDue: isExempt ? null : oldestOverdue?.due || null,
         daysOverdue: !isExempt && oldestOverdue ? diffDays(oldestOverdue.due, today) : 0,
+        invoices: [...entry.invoices].sort(
+          (a, b) =>
+            (parseInvoiceDate(a.dueDate)?.getTime() ?? Infinity) -
+            (parseInvoiceDate(b.dueDate)?.getTime() ?? Infinity)
+        ),
         nextDue: isExempt ? null : nextDue,
         daysToNext: isExempt ? null : daysToNext,
       }
@@ -382,6 +417,36 @@ export default function BillingDashboard() {
       return haystack.includes(q)
     })
   }, [clients, search, filterStatus])
+
+  const invoicesClient = clients.find((c) => c.id === invoicesClientId) || null
+
+  // Baixa manual (cliente pagou em mãos): grava o MESMO status que o
+  // resto do sistema espera — status/paymentStatus 'paid' + paidAt,
+  // igual ao webhook do Mercado Pago — mais paymentMethod 'manual' e
+  // paidManually para saber que foi baixa do admin. paymentDate em ISO
+  // acompanha porque telas antigas leem esse campo.
+  const handleMarkPaid = async () => {
+    if (!confirmInvoice || markingPaidId) return
+    setMarkingPaidId(confirmInvoice.id)
+    setMarkError('')
+    try {
+      const now = new Date()
+      await updateInvoiceStatus(confirmInvoice.id, {
+        status: 'paid',
+        paymentStatus: 'paid',
+        paidAt: now,
+        paymentDate: now.toISOString(),
+        paymentMethod: 'manual',
+        paidManually: true,
+      })
+      setConfirmInvoice(null)
+    } catch (err) {
+      console.error('BillingDashboard: erro ao marcar fatura como paga', err)
+      setMarkError('Não consegui marcar como paga. Confira a conexão e tente de novo.')
+    } finally {
+      setMarkingPaidId(null)
+    }
+  }
 
   if (loading) {
     return (
@@ -593,7 +658,7 @@ export default function BillingDashboard() {
             <table className="min-w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-700">
-                  {['Cliente', 'Status', 'Próximo vencimento', 'Em atraso', 'Já pagou'].map(
+                  {['Cliente', 'Status', 'Próximo vencimento', 'Em atraso', 'Já pagou', 'Ações'].map(
                     (h) => (
                       <th
                         key={h}
@@ -686,6 +751,20 @@ export default function BillingDashboard() {
                         </>
                       )}
                     </td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMarkError('')
+                          setConfirmInvoice(null)
+                          setInvoicesClientId(c.id)
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950"
+                      >
+                        <FileText size={14} />
+                        Faturas
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -693,6 +772,169 @@ export default function BillingDashboard() {
           </div>
         )}
       </div>
+
+      {/* Modal: todas as faturas do cliente + baixa manual (em mãos) */}
+      {invoicesClient && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="flex max-h-[92vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-xl dark:bg-gray-800">
+            <div className="flex items-start justify-between gap-3 border-b border-gray-200 p-4 dark:border-gray-700">
+              <div className="min-w-0">
+                <h3 className="truncate text-lg font-bold text-gray-900 dark:text-gray-100">
+                  Faturas de {invoicesClient.name}
+                </h3>
+                <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                  {invoicesClient.invoices.length}{' '}
+                  {invoicesClient.invoices.length === 1 ? 'fatura' : 'faturas'} · pagas,
+                  pendentes, vencidas e futuras, por vencimento
+                </p>
+                {invoicesClient.isExempt && (
+                  <span className={`mt-2 inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${STATUS.isento.classes}`}>
+                    Isento de mensalidade
+                  </span>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setInvoicesClientId(null)}
+                className="shrink-0 rounded-lg p-1.5 text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-700"
+                aria-label="Fechar"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto p-4">
+              {markError && (
+                <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                  <span>{markError}</span>
+                </div>
+              )}
+              {invoicesClient.invoices.length === 0 ? (
+                <div className="py-10 text-center">
+                  <FileText className="mx-auto mb-3 text-gray-400" size={32} />
+                  <p className="font-semibold text-gray-900 dark:text-gray-100">
+                    Nenhuma fatura deste cliente ainda
+                  </p>
+                  <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    Quando a primeira fatura for gerada, ela aparece aqui.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-gray-100 dark:divide-gray-700/60">
+                  {invoicesClient.invoices.map((inv) => {
+                    const st = invoiceDisplayStatus(inv)
+                    const due = parseInvoiceDate(inv.dueDate)
+                    const paidDate = parseInvoiceDate(inv.paidAt || inv.paymentDate)
+                    const method = paymentMethodLabel(inv)
+                    const canMarkPaid = st.key === 'pendente' || st.key === 'vencida'
+                    return (
+                      <li key={inv.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                        <div className="min-w-[130px]">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Vencimento
+                          </p>
+                          <p className="font-semibold text-gray-900 dark:text-gray-100">
+                            {formatDate(due)}
+                          </p>
+                        </div>
+                        <div className="min-w-[110px]">
+                          <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Valor
+                          </p>
+                          <p className="font-semibold text-gray-900 dark:text-gray-100">
+                            {formatMoney(amountOf(inv))}
+                          </p>
+                        </div>
+                        <span className={`inline-flex whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold ${st.classes}`}>
+                          {st.label}
+                        </span>
+                        {st.key === 'paga' && (
+                          <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {paidDate ? `Paga em ${formatDate(paidDate)}` : 'Paga'}
+                            {method ? ` · ${method}` : ''}
+                          </p>
+                        )}
+                        {canMarkPaid && (
+                          <button
+                            type="button"
+                            disabled={!!markingPaidId}
+                            onClick={() => {
+                              setMarkError('')
+                              setConfirmInvoice(inv)
+                            }}
+                            className="ml-auto rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                          >
+                            Marcar como paga
+                          </button>
+                        )}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <div className="border-t border-gray-200 p-4 dark:border-gray-700">
+              <button
+                type="button"
+                onClick={() => setInvoicesClientId(null)}
+                className="w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700/60 sm:w-auto"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmação da baixa manual */}
+      {invoicesClient && confirmInvoice && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl dark:bg-gray-800">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-100">
+              Marcar fatura como paga?
+            </h3>
+            <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+              Cliente <strong>{invoicesClient.name}</strong>, vencimento{' '}
+              <strong>{formatDate(parseInvoiceDate(confirmInvoice.dueDate))}</strong>, valor{' '}
+              <strong>{formatMoney(amountOf(confirmInvoice))}</strong>. Use quando o cliente
+              pagou em mãos (dinheiro), fora do Mercado Pago.
+            </p>
+            {markError && (
+              <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300">
+                <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                <span>{markError}</span>
+              </div>
+            )}
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                disabled={!!markingPaidId}
+                onClick={() => setConfirmInvoice(null)}
+                className="rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-60 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-700/60"
+              >
+                Voltar
+              </button>
+              <button
+                type="button"
+                disabled={!!markingPaidId}
+                onClick={handleMarkPaid}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {markingPaidId ? (
+                  <>
+                    <SaveSpinner />
+                    Salvando...
+                  </>
+                ) : (
+                  'Sim, marcar como paga'
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
