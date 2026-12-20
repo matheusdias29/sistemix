@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { X, User, Mail, Lock, Phone, ShieldCheck, Loader2, Check } from 'lucide-react'
+import PrettyCheckbox from '../../components/PrettyCheckbox'
 
 export default function CreateUserModal({ open = true, onClose, onSave, initialData = null, mode = 'create' }) {
   if (open === false) return null
@@ -146,11 +147,9 @@ export default function CreateUserModal({ open = true, onClose, onSave, initialD
           {/* Status Ativo / Inativo */}
           <div className="pt-2">
             <label className="flex items-center gap-3 p-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/60 dark:bg-gray-800/40 cursor-pointer hover:bg-gray-100/60 dark:hover:bg-gray-800/60 transition-colors">
-              <input
-                type="checkbox"
+              <PrettyCheckbox
                 checked={formData.active}
                 onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
-                className="h-4 w-4 rounded text-blue-600 focus:ring-blue-500 border-gray-300 dark:border-gray-700"
               />
               <div className="text-xs">
                 <span className="font-semibold text-gray-900 dark:text-white block">Conta Ativa</span>
@@ -164,11 +163,9 @@ export default function CreateUserModal({ open = true, onClose, onSave, initialD
           {/* Isenção de Mensalidade por Usuário */}
           <div className="pt-1">
             <label className="flex items-start gap-3 p-3 rounded-xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 cursor-pointer hover:bg-emerald-100/50 dark:hover:bg-emerald-900/30 transition-colors">
-              <input
-                type="checkbox"
+              <PrettyCheckbox className="mt-0.5"
                 checked={formData.isentoMensalidade}
                 onChange={(e) => setFormData({ ...formData, isentoMensalidade: e.target.checked })}
-                className="mt-0.5 h-4 w-4 rounded text-emerald-600 focus:ring-emerald-500 border-emerald-300 dark:border-emerald-700"
               />
               <div className="text-xs">
                 <span className="font-semibold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
