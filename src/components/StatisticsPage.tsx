@@ -10,6 +10,8 @@ import { ArrowRight, ChevronRight, Package, TrendingUp, DollarSign } from 'lucid
 import { getStockTextColorClass } from '../lib/datacache'
 import { discountAmount, paymentsTotal, localDateKey, todayLocalKey, parseLocalDate, isBilledSaleStatus as isBilledSaleStatusShared, isBilledOSStatus as isBilledOSStatusShared } from '../lib/finance'
 import PrettyCheckbox from './PrettyCheckbox'
+import SaveSpinner from './SaveSpinner'
+import { listenFiscalNotes, getFiscalStatusBadge } from '../services/fiscal'
 
 // ============================================================================
 // 🔒 FLAGS DE SEGURANÇA DO CÁLCULO DE CUSTOS (ANTI-INFLAÇÃO)
@@ -823,6 +825,72 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
   const [selectSellerOpen, setSelectSellerOpen] = useState(false)
   const [selectPaymentOpen, setSelectPaymentOpen] = useState(false)
   const [viewMode, setViewMode] = useState<'Dia' | 'Semana' | 'Mês'>('Dia')
+  const [exportingNotes, setExportingNotes] = useState(false)
+
+  // Exportar notas fiscais da aba Notas Fiscais em .xlsx (Excel) — pedido MT 20/12.
+  // A aba era só um painel "ainda será detalhado", sem exportar nenhum.
+  // Respeita o período selecionado em Estatísticas.
+  const handleExportNotes = async () => {
+    if (exportingNotes || !storeId) return
+    setExportingNotes(true)
+    try {
+      const notes: any[] = await new Promise((resolve) => {
+        let done = false
+        const unsub = listenFiscalNotes(storeId, (data: any[]) => {
+          if (done) return
+          done = true
+          try { unsub && unsub() } catch {}
+          resolve(data || [])
+        })
+        setTimeout(() => { if (!done) { done = true; resolve([]) } }, 15000)
+      })
+      const start = dateRange.start ? new Date(dateRange.start) : null
+      const end = dateRange.end ? new Date(dateRange.end) : null
+      const inPeriod = notes.filter((n: any) => {
+        const d = parseLocalDate(n.createdAt)
+        if (!d) return true
+        if (start && d < start) return false
+        if (end && d > end) return false
+        return true
+      })
+      const XLSX = await import('xlsx')
+      const rows = inPeriod.map((n: any) => ({
+        'Tipo': n.type === 'nfce' ? 'NFC-e' : n.type === 'nfe' ? 'NF-e' : (n.type || ''),
+        'Número': n.number ?? '',
+        'Série': n.series ?? '',
+        'Cliente': n.recipientName || '',
+        'CPF/CNPJ': n.recipientCpfCnpj || '',
+        'Status': getFiscalStatusBadge(n).label,
+        'Emissão': parseLocalDate(n.createdAt),
+        'Valor Total': Number(n.totalValue || 0),
+        'Chave de Acesso': n.accessKey || '',
+        'Referência': n.reference || '',
+        'Mensagem SEFAZ': n.sefazMessage || '',
+      }))
+      const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true })
+      ws['!cols'] = [
+        { wch: 10 }, { wch: 12 }, { wch: 8 }, { wch: 30 }, { wch: 20 },
+        { wch: 20 }, { wch: 13 }, { wch: 15 }, { wch: 48 }, { wch: 24 }, { wch: 40 },
+      ]
+      if (ws['!ref']) {
+        const range = XLSX.utils.decode_range(ws['!ref'])
+        for (let r = range.s.r + 1; r <= range.e.r; r++) {
+          const dc = ws[XLSX.utils.encode_cell({ r, c: 6 })]
+          if (dc) dc.z = 'dd/mm/yyyy'
+          const vc = ws[XLSX.utils.encode_cell({ r, c: 7 })]
+          if (vc) vc.z = '"R$" #,##0.00'
+        }
+      }
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Notas Fiscais')
+      XLSX.writeFile(wb, `notas-fiscais-${todayLocalKey()}.xlsx`)
+    } catch (error) {
+      console.error(error)
+      alert('Erro ao exportar as notas fiscais.')
+    } finally {
+      setExportingNotes(false)
+    }
+  }
   const [viewModeDropdownOpen, setViewModeDropdownOpen] = useState(false)
   const [dateRange, setDateRange] = useState<DateRange>(() => {
     const now = new Date()
@@ -3256,9 +3324,20 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
 
       {(isOwner) && activeTab === 'Notas Fiscais' && (
         <div className="rounded-lg bg-white shadow p-6 text-sm text-gray-600">
-          Painel da aba <span className="font-semibold">{activeTab}</span> ainda
-          será detalhado. As mesmas opções de período e filtros já funcionam
-          para todas as abas.
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="font-semibold text-gray-800">Notas Fiscais</div>
+              <div>Exporte as notas fiscais do período selecionado ({dateRange.label}) em planilha Excel.</div>
+            </div>
+            <button
+              type="button"
+              onClick={handleExportNotes}
+              disabled={exportingNotes}
+              className="flex items-center gap-2 px-3 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 disabled:opacity-60"
+            >
+              {exportingNotes && <SaveSpinner />}{exportingNotes ? 'Exportando...' : 'Exportar (Excel)'}
+            </button>
+          </div>
         </div>
       )}
 

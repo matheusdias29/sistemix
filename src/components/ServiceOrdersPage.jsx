@@ -16,7 +16,7 @@ import SalesDateFilterModal from './SalesDateFilterModal'
 import SelectColumnsModal from './SelectColumnsModal'
 import { listenCurrentCash, addCashTransaction, removeCashTransactionsByOrder } from '../services/cash'
 import pixIcon from '../assets/pix.svg'
-import { parseLocalDate } from '../lib/finance'
+import { parseLocalDate, paymentsTotal, todayLocalKey } from '../lib/finance'
 import SaveSpinner from './SaveSpinner'
 
 const CLIENTS_CACHE_SCHEMA_VERSION = 3
@@ -195,6 +195,7 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
   // Alert Modal State
   const [alertModalOpen, setAlertModalOpen] = useState(false)
   const [optionsMenuOpen, setOptionsMenuOpen] = useState(false)
+  const [exportingOS, setExportingOS] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
   const [reportType, setReportType] = useState('summary') // 'summary' | 'detailed'
   const reportContentRef = useRef(null)
@@ -336,6 +337,78 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
   })
 
   const [orders, setOrders] = useState([])
+
+  // Exportar TODAS as ordens de serviço da loja em .xlsx (Excel) — pedido MT 20/12.
+  // Antes o item "Exportar serviços" só fechava o menu (botão morto).
+  const handleExportOS = async () => {
+    if (exportingOS) return
+    setExportingOS(true)
+    try {
+      const XLSX = await import('xlsx')
+      const onlyOS = (orders || []).filter(o => {
+        if (o.type === 'sale') return false
+        if (!o.type) {
+          const s = (o.status || '').toLowerCase()
+          if (['venda', 'pedido', 'condicional', 'orçamento', 'pago'].some(st => s === st)) return false
+        }
+        return true
+      })
+      const rows = [...onlyOS]
+        .sort((a, b) => {
+          const da = parseLocalDate(a.dateIn ?? a.createdAt)
+          const db = parseLocalDate(b.dateIn ?? b.createdAt)
+          return (da?.getTime() || 0) - (db?.getTime() || 0)
+        })
+        .map(o => {
+          const valor = Number(o.total ?? o.valor ?? 0)
+          const pago = paymentsTotal(o)
+          return {
+            'Número': o.number ?? '',
+            'Cliente': o.client || '',
+            'Marca': o.brand || '',
+            'Modelo': o.model || '',
+            'Defeito': o.problem || '',
+            'Status': o.status || '',
+            'Entrada': parseLocalDate(o.dateIn ?? o.createdAt),
+            'Previsão': parseLocalDate(o.expectedDate),
+            'Valor': valor,
+            'Valor Pago': pago,
+            'Valor Restante': Math.max(0, valor - pago),
+            'Técnico': o.technician || '',
+            'Atendente': o.attendant || o.attendantName || '',
+            'Observações': o.observations || '',
+          }
+        })
+      const ws = XLSX.utils.json_to_sheet(rows, { cellDates: true })
+      ws['!cols'] = [
+        { wch: 10 }, { wch: 28 }, { wch: 16 }, { wch: 22 }, { wch: 36 },
+        { wch: 18 }, { wch: 13 }, { wch: 13 }, { wch: 14 }, { wch: 14 },
+        { wch: 15 }, { wch: 20 }, { wch: 20 }, { wch: 36 },
+      ]
+      if (ws['!ref']) {
+        const range = XLSX.utils.decode_range(ws['!ref'])
+        for (let r = range.s.r + 1; r <= range.e.r; r++) {
+          for (const c of [6, 7]) {
+            const cell = ws[XLSX.utils.encode_cell({ r, c })]
+            if (cell) cell.z = 'dd/mm/yyyy'
+          }
+          for (const c of [8, 9, 10]) {
+            const cell = ws[XLSX.utils.encode_cell({ r, c })]
+            if (cell) cell.z = '"R$" #,##0.00'
+          }
+        }
+      }
+      const wb = XLSX.utils.book_new()
+      XLSX.utils.book_append_sheet(wb, ws, 'Ordens de Serviço')
+      XLSX.writeFile(wb, `ordens-de-servico-${todayLocalKey()}.xlsx`)
+    } catch (error) {
+      console.error(error)
+      alert('Erro ao exportar as ordens de serviço.')
+    } finally {
+      setExportingOS(false)
+    }
+  }
+
 
   // Paginação
   const [page, setPage] = useState(1)
@@ -1533,7 +1606,7 @@ const canEditService = isOwner || perms.services?.edit
                 >
                   Imprimir
                 </button>
-                <button onClick={() => setReportOpen(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">âœ•</button>
+                <button onClick={() => setReportOpen(false)} className="text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200">✕</button>
               </div>
             </div>
             <div className="p-4 max-h-[70vh] overflow-y-auto bg-gray-50">
@@ -1563,9 +1636,9 @@ const canEditService = isOwner || perms.services?.edit
                             <tr key={o.id}>
                               <td style={{ padding: '6px 8px' }}>{idLabel}</td>
                               <td style={{ padding: '6px 8px' }}>{dateStr}</td>
-                              <td style={{ padding: '6px 8px' }}>{o.technician || 'â€”'}</td>
-                              <td style={{ padding: '6px 8px' }}>{o.attendant || o.attendantName || 'â€”'}</td>
-                              <td style={{ padding: '6px 8px' }}>{o.client || 'â€”'}</td>
+                              <td style={{ padding: '6px 8px' }}>{o.technician || '—'}</td>
+                              <td style={{ padding: '6px 8px' }}>{o.attendant || o.attendantName || '—'}</td>
+                              <td style={{ padding: '6px 8px' }}>{o.client || '—'}</td>
                               <td style={{ padding: '6px 8px', textAlign: 'right' }}>{Number(o.total || o.valor || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td>
                             </tr>
                           )
@@ -1607,16 +1680,16 @@ const canEditService = isOwner || perms.services?.edit
                           : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-300'
                       const payments = Array.isArray(o.payments) ? o.payments : []
                       const showPayment = statusKey !== 'cancel' && payments.length > 0
-                      const paymentText = showPayment ? payments.filter(p => (p?.method||'').trim()).map(p => `${p.method}${p?.amount?` (${Number(p.amount||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})})`:''}`).join(' â€¢ ') : ''
+                      const paymentText = showPayment ? payments.filter(p => (p?.method||'').trim()).map(p => `${p.method}${p?.amount?` (${Number(p.amount||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})})`:''}`).join(' • ') : ''
                       return (
                         <div key={o.id} className="sale-card border border-gray-200 rounded-lg p-3 mb-3 bg-white">
                           <div className="sale-head flex items-start justify-between gap-3">
                             <div className="min-w-0">
                               <div className="sale-title text-sm font-extrabold text-gray-900 truncate">O.S. {idLabel}</div>
                               <div className="sale-meta text-xs text-gray-500 mt-0.5">
-                                {dateStr} â€¢ <strong>{o.technician || 'â€”'}</strong>
-                                {o.attendant ? ` â€¢ ${o.attendant}` : ''}
-                                {o.client ? ` â€¢ ${o.client}` : ''}
+                                {dateStr} • <strong>{o.technician || '—'}</strong>
+                                {o.attendant ? ` • ${o.attendant}` : ''}
+                                {o.client ? ` • ${o.client}` : ''}
                               </div>
                               {showPayment && (
                                 <div className="sale-meta text-xs text-gray-500 mt-1">
@@ -1640,7 +1713,7 @@ const canEditService = isOwner || perms.services?.edit
                                 <div key={i} className="item-row flex items-start justify-between gap-3 py-1.5 border-b last:border-b-0 border-gray-100">
                                   <div className="item-left min-w-0 text-sm text-gray-900">
                                     <span className="item-qty font-extrabold">{qty}x</span>{' '}
-                                    <span className="item-name break-words">{p.name || 'â€”'}</span>
+                                    <span className="item-name break-words">{p.name || '—'}</span>
                                   </div>
                                   <div className="item-right text-sm font-extrabold text-gray-900 whitespace-nowrap">
                                     {lineTotal.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
@@ -2222,7 +2295,7 @@ const canEditService = isOwner || perms.services?.edit
                     onClick={() => setOptionsMenuOpen(!optionsMenuOpen)} 
                     className={`px-3 py-2 border rounded text-sm transition-colors ${optionsMenuOpen ? 'bg-green-50 text-green-700 border-green-200' : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'}`}
                   >
-                    Opções
+                    {exportingOS ? <span className="flex items-center gap-2"><SaveSpinner />Exportando...</span> : 'Opções'}
                   </button>
                   {optionsMenuOpen && (
                     <div className="absolute top-full mt-1 right-0 w-48 bg-white rounded-md shadow-lg z-50 ring-1 ring-black ring-opacity-5 py-1 text-left">
@@ -2238,11 +2311,12 @@ const canEditService = isOwner || perms.services?.edit
                       >
                         Impressão
                       </button>
-                      <button 
-                        className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
-                        onClick={() => { setOptionsMenuOpen(false) }}
+                      <button
+                        className="flex w-full items-center gap-2 text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 disabled:opacity-60"
+                        disabled={exportingOS}
+                        onClick={() => { setOptionsMenuOpen(false); handleExportOS() }}
                       >
-                        Exportar serviços
+                        {exportingOS && <SaveSpinner />}{exportingOS ? 'Exportando...' : 'Exportar serviços'}
                       </button>
                       <div className="my-1 h-px bg-gray-100"></div>
                       <button
@@ -2312,7 +2386,7 @@ const canEditService = isOwner || perms.services?.edit
                     <div className="text-right">{Number(sv.price||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</div>
                     <div><span className={`inline-block px-2 py-1 rounded border ${sv.active ? 'bg-green-50 text-green-700 border-green-100 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800' : 'bg-gray-50 text-gray-700 border-gray-100 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600'}`}>{sv.active ? 'Ativo' : 'Inativo'}</span></div>
                     {canEditService && (
-                    <button type="button" onClick={()=>{ setServiceEditTarget(sv); setServiceModalOpen(true) }} className="text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400">â€º</button>
+                    <button type="button" title="Editar serviço" aria-label="Editar serviço" onClick={()=>{ setServiceEditTarget(sv); setServiceModalOpen(true) }} className="text-lg leading-none text-gray-500 dark:text-gray-400 hover:text-green-600 dark:hover:text-green-400">⋮</button>
                     )}
                   </div>
                 ))}
@@ -2479,7 +2553,7 @@ const canEditService = isOwner || perms.services?.edit
               const s = String(o.status||'').trim()
               const color = statusColorMap[s]
               if (color) {
-                // Apenas o texto colorido (sem fundo/sombra) â€” usa a cor exata
+                // Apenas o texto colorido (sem fundo/sombra) — usa a cor exata
                 // configurada, igual ao comportamento das Vendas.
                 return <span className="text-xs font-medium" style={{ color }}>{s || '-'}</span>
               }
@@ -2938,9 +3012,9 @@ const canEditService = isOwner || perms.services?.edit
                         return (
                           <div key={q.id} className="flex items-center gap-1">
                             {isChecked ? (
-                              <span className="text-green-500 font-bold">âœ“</span>
+                              <span className="text-green-500 font-bold">✓</span>
                             ) : (
-                              <span className="text-gray-400 font-bold">âœ•</span>
+                              <span className="text-gray-400 font-bold">✕</span>
                             )}
                             <span className={isChecked ? 'text-green-700 dark:text-green-400' : 'text-gray-500 dark:text-gray-400'}>{q.text}</span>
                             {idx < (selectedChecklist.questions || []).length - 1 && (
@@ -3126,7 +3200,7 @@ const canEditService = isOwner || perms.services?.edit
                            <div className="flex items-center gap-3">
                              <span>{val.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</span>
                              {!isOrderLocked && (
-                               <button type="button" onClick={()=>setAppliedFees(prev => prev.filter((_,i)=>i!==idx))} className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">âœ•</button>
+                               <button type="button" onClick={()=>setAppliedFees(prev => prev.filter((_,i)=>i!==idx))} className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300">✕</button>
                              )}
                            </div>
                          </div>
@@ -3633,7 +3707,7 @@ const canEditService = isOwner || perms.services?.edit
                 onClick={() => setPrintSettingsOpen(false)}
                 className="p-2 text-gray-500 hover:text-gray-700 rounded hover:bg-gray-100 dark:text-gray-400 dark:hover:text-gray-200 dark:hover:bg-gray-700"
               >
-                âœ•
+                ✕
               </button>
             </div>
 
@@ -3836,28 +3910,28 @@ function FiltersModal({ open, onClose, clientName, technicianName, attendantName
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[640px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Filtrar</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Cliente</label>
             <button type="button" onClick={onChooseClient} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
               <span>{clientName ? clientName : 'Selecionar'}</span>
-              <span>â€º</span>
+              <span>›</span>
             </button>
           </div>
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Técnico</label>
             <button type="button" onClick={onChooseTechnician} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
               <span>{technicianName ? technicianName : 'Selecionar'}</span>
-              <span>â€º</span>
+              <span>›</span>
             </button>
           </div>
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Atendente</label>
             <button type="button" onClick={onChooseAttendant} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100">
               <span>{attendantName ? attendantName : 'Selecionar'}</span>
-              <span>â€º</span>
+              <span>›</span>
             </button>
           </div>
           <div>
@@ -3905,7 +3979,7 @@ function UpdateStatusModal({ open, onClose, statuses: propStatuses, initialDate,
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[640px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Atualizar Status</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
@@ -3953,7 +4027,7 @@ function UnlockTypeModal({ open, onClose, onChoose }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[420px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Adicionar Senha</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-4 grid grid-cols-1 gap-3">
           <button className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>onChoose && onChoose('pattern')}>Padrão</button>
@@ -4002,7 +4076,7 @@ function DrawPatternModal({ open, onClose, initial, onConfirm }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[520px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Desenhe o padrão de desbloqueio</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-6 flex items-center justify-center">
           <div
@@ -4074,7 +4148,7 @@ function TextUnlockModal({ open, onClose, type, initialValue, onConfirm }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[520px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{type==='pin' ? 'Digite o PIN' : 'Digite a senha'}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-6">
           <input
@@ -4162,7 +4236,7 @@ function NewServiceModal({ open, onClose, initial, onConfirm }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[520px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Serviço</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
@@ -4215,7 +4289,7 @@ function SelectServiceModal({ open, onClose, services, onChoose }){
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[680px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">Selecionar Serviço</h3>
-          <button onClick={()=>onClose && onClose()} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={()=>onClose && onClose()} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-4">
           <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Pesquisar..." className="w-full border rounded px-3 py-2 text-sm bg-white dark:bg-gray-700 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 placeholder-gray-500 dark:placeholder-gray-400" />
@@ -4249,14 +4323,14 @@ function AddProductModal({ open, onClose, product, variation, onOpenSelect, onOp
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[640px] max-w-[95vw]">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg text-gray-900 dark:text-white">{isEditing ? 'Editar Produto' : 'Adicionar Produto'}</h3>
-          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">âœ•</button>
+          <button onClick={onClose} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
         <div className="p-4 space-y-4">
           <div>
             <label className="text-xs text-gray-600 dark:text-gray-400">Produto</label>
             <button type="button" onClick={onOpenSelect} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600/50 transition-colors">
               <span className="truncate pr-2">{product ? product.name : 'Selecionar produto'}</span>
-              <span className="text-gray-400 dark:text-gray-300 shrink-0">â€º</span>
+              <span className="text-gray-400 dark:text-gray-300 shrink-0">›</span>
             </button>
           </div>
           {hasVariations && (
@@ -4268,7 +4342,7 @@ function AddProductModal({ open, onClose, product, variation, onOpenSelect, onOp
                 className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm text-left flex items-center justify-between bg-white dark:bg-gray-700 text-gray-900 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-600/50 transition-colors"
               >
                 <span className="truncate pr-2">{variation ? (variation.name || variation.label) : 'Selecionar variação'}</span>
-                <span className="text-gray-400 dark:text-gray-300 shrink-0">â€º</span>
+                <span className="text-gray-400 dark:text-gray-300 shrink-0">›</span>
               </button>
             </div>
           )}
