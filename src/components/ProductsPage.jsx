@@ -154,6 +154,34 @@ const storageSet = async (key, value) => {
   return await idbSet(key, value)
 }
 
+// Caixinha de seleção bonitinha (pedido MT 20/12): arredondada, verde com
+// check branco quando marcada. NÃO é switch de propósito — switch passa
+// ideia de ligado/desligado salvo e confundiria com destaque/ativo.
+function PrettyCheckbox({ checked, indeterminate, disabled, onChange, ariaLabel, title }) {
+  return (
+    <span className="relative inline-flex h-6 w-6 items-center justify-center">
+      <input
+        type="checkbox"
+        aria-label={ariaLabel}
+        title={title}
+        disabled={disabled}
+        checked={checked}
+        ref={el => { if (el) el.indeterminate = !!indeterminate }}
+        onChange={onChange}
+        className="peer h-5 w-5 cursor-pointer appearance-none rounded-md border-2 border-gray-300 bg-white transition-colors checked:border-green-500 checked:bg-green-500 indeterminate:border-green-500 indeterminate:bg-green-500 hover:border-green-400 focus:outline-none focus:ring-2 focus:ring-green-500/40 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-500 dark:bg-gray-700 dark:checked:border-green-500 dark:checked:bg-green-500"
+      />
+      <svg
+        viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"
+        className={`pointer-events-none absolute h-3.5 w-3.5 transition-opacity ${(checked || indeterminate) ? 'opacity-100' : 'opacity-0'}`}
+      >
+        {indeterminate && !checked
+          ? <path d="M5 12h14" />
+          : <path d="M20 6L9 17l-5-5" />}
+      </svg>
+    </span>
+  )
+}
+
 export default function ProductsPage({ storeId, addNewSignal, user }){
   const isOwner = !user?.memberId
   const perms = user?.permissions || {}
@@ -817,8 +845,12 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
     })
   }
 
-  // Opções menu
+  // Opções menu — um botão Opções INDIVIDUAL por aba (pedido MT 20/12):
+  // Produto usa optionsOpen; Categorias e Fornecedores têm estado próprio,
+  // nunca compartilhado entre abas.
   const [optionsOpen, setOptionsOpen] = useState(false)
+  const [catOptionsOpen, setCatOptionsOpen] = useState(false)
+  const [supOptionsOpen, setSupOptionsOpen] = useState(false)
   const [showLabelsScreen, setShowLabelsScreen] = useState(false)
   const [categoryMenuId, setCategoryMenuId] = useState(null)
   const [pricingModalOpen, setPricingModalOpen] = useState(false)
@@ -1862,6 +1894,31 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
       for (const id of ids) await removeSupplier(id)
       setSupSelected(new Set())
       setConfirmBulkRemoveSuppliersOpen(false)
+    } finally {
+      setSavingAction(false)
+    }
+  }
+
+  // Destaque em massa (campo novo `featured`; doc antigo sem o campo = não destacado)
+  const handleBulkFeaturedCategories = async (value) => {
+    if (!isOwner && !perms.categories?.edit) return
+    const ids = Array.from(catSelected)
+    if (!ids.length) return
+    try {
+      setSavingAction(true)
+      for (const id of ids) await updateCategory(id, { featured: value })
+    } finally {
+      setSavingAction(false)
+    }
+  }
+
+  const handleBulkFeaturedSuppliers = async (value) => {
+    if (!isOwner && !perms.suppliers?.edit) return
+    const ids = Array.from(supSelected)
+    if (!ids.length) return
+    try {
+      setSavingAction(true)
+      for (const id of ids) await updateSupplier(id, { featured: value })
     } finally {
       setSavingAction(false)
     }
@@ -3181,7 +3238,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             <button
               key={t.key}
               className={`shrink-0 inline-flex px-2 py-1 ${tab===t.key ? 'text-green-700 dark:text-green-400 font-medium border-b-2 border-green-600 dark:border-green-500' : 'text-gray-600 dark:text-gray-400'}`}
-              onClick={()=>setTab(t.key)}
+              onClick={()=>{ setTab(t.key); setOptionsOpen(false); setCatOptionsOpen(false); setSupOptionsOpen(false) }}
             >{t.label}</button>
           ))}
         </div>
@@ -3315,7 +3372,8 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               <span>Carregando…</span>
             </div>
           )}
-          {/* Opções */}
+          {/* Opções — somente aba Produto (cada aba tem a sua) */}
+          {tab === 'produto' && (
           <div className="relative hidden md:inline-block">
             <button 
               className="px-4 py-2 rounded border border-green-500 text-green-600 dark:text-green-400 text-sm font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
@@ -3459,6 +3517,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               </div>
             )}
           </div>
+          )}
 
           {/* + Novo */}
           {['produto', 'categorias', 'fornecedores'].includes(tab) && (
@@ -3967,28 +4026,64 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               {/* Mantém listagem de categorias */}
               <div className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
                 <div>
-                  <input
-                    type="checkbox"
-                    aria-label="Selecionar todas as categorias visíveis"
+                  <PrettyCheckbox
+                    ariaLabel="Selecionar todas as categorias visíveis"
                     title="Selecionar todas as categorias visíveis"
                     disabled={filteredCategories.length === 0}
                     checked={filteredCategories.length > 0 && filteredCategories.every(c => catSelected.has(c.id))}
-                    ref={el => { if (el) el.indeterminate = catSelected.size > 0 && !filteredCategories.every(c => catSelected.has(c.id)) && filteredCategories.some(c => catSelected.has(c.id)) }}
+                    indeterminate={catSelected.size > 0 && !filteredCategories.every(c => catSelected.has(c.id)) && filteredCategories.some(c => catSelected.has(c.id))}
                     onChange={() => toggleSelectAllVisibleGeneric(filteredCategories.map(c => c.id), catSelected, setCatSelected)}
-                    className="dark:bg-gray-700 dark:border-gray-600 disabled:opacity-40"
                   />
                 </div>
                 <div className="flex items-center gap-3">
                   <span>Nome</span>
-                  {catSelected.size > 0 && (isOwner || perms.categories?.delete) && (
-                    <button
-                      type="button"
-                      disabled={savingAction}
-                      onClick={() => setConfirmBulkRemoveCategoriesOpen(true)}
-                      className="px-2 py-1 rounded bg-red-600 text-white text-xs font-medium hover:bg-red-700 disabled:opacity-50"
-                    >
-                      Excluir selecionadas ({catSelected.size})
-                    </button>
+                  {(isOwner || perms.categories?.delete || perms.categories?.edit) && (
+                    <div className="relative z-50">
+                      <button
+                        type="button"
+                        onClick={() => setCatOptionsOpen(v => !v)}
+                        className="px-3 py-1 rounded border border-green-500 text-green-600 dark:text-green-400 text-xs font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
+                      >
+                        Opções
+                      </button>
+                      {catOptionsOpen && (
+                        <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
+                          {(isOwner || perms.categories?.edit) && (
+                          <>
+                          <button
+                            type="button"
+                            disabled={catSelected.size === 0 || savingAction}
+                            onClick={() => { setCatOptionsOpen(false); handleBulkFeaturedCategories(true) }}
+                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <span>⭐</span>
+                            <span>Destacar selecionadas ({catSelected.size})</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={catSelected.size === 0 || savingAction}
+                            onClick={() => { setCatOptionsOpen(false); handleBulkFeaturedCategories(false) }}
+                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <span>⭕</span>
+                            <span>Remover destaque ({catSelected.size})</span>
+                          </button>
+                          </>
+                          )}
+                          {(isOwner || perms.categories?.delete) && (
+                          <button
+                            type="button"
+                            disabled={catSelected.size === 0 || savingAction}
+                            onClick={() => { setCatOptionsOpen(false); setConfirmBulkRemoveCategoriesOpen(true) }}
+                            className="w-full text-left px-4 py-2 hover:bg-red-50 dark:hover:bg-red-900/40 flex items-center gap-2 text-sm text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <span>🗑️</span>
+                            <span>Excluir selecionadas ({catSelected.size})</span>
+                          </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
                 <div className="text-right">Status</div>
@@ -3997,10 +4092,15 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               {filteredCategories.map(c => (
                 <div key={c.id} className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 border-b dark:border-gray-700 last:border-0">
                   <div>
-                    <input type="checkbox" aria-label={`Selecionar categoria ${c.name || ''}`} checked={catSelected.has(c.id)} onChange={() => toggleCatSelect(c.id)} className="dark:bg-gray-700 dark:border-gray-600" />
+                    <PrettyCheckbox ariaLabel={`Selecionar categoria ${c.name || ''}`} checked={catSelected.has(c.id)} onChange={() => toggleCatSelect(c.id)} />
                   </div>
                   <div className="text-sm text-gray-900 dark:text-white">
-                    <div className="font-medium cursor-pointer" onClick={()=> (isOwner || perms.categories?.edit) && startCategoryEdit(c)}>{c.name}</div>
+                    <div className="font-medium cursor-pointer flex items-center gap-2" onClick={()=> (isOwner || perms.categories?.edit) && startCategoryEdit(c)}>
+                      <span>{c.name}</span>
+                      {c.featured && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-700">⭐ Destaque</span>
+                      )}
+                    </div>
                   </div>
                   <div className="hidden md:block text-sm text-right">
                     <div className={`inline-block px-2 py-0.5 rounded text-xs font-semibold border ${(c.active ?? true) ? 'bg-green-50 text-green-700 border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800' : 'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800'}`}>
@@ -4075,28 +4175,64 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
               <div className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
                 <div>
-                  <input
-                    type="checkbox"
-                    aria-label="Selecionar todos os fornecedores visíveis"
+                  <PrettyCheckbox
+                    ariaLabel="Selecionar todos os fornecedores visíveis"
                     title="Selecionar todos os fornecedores visíveis"
                     disabled={suppliers.length === 0}
                     checked={suppliers.length > 0 && suppliers.every(s => supSelected.has(s.id))}
-                    ref={el => { if (el) el.indeterminate = supSelected.size > 0 && !suppliers.every(s => supSelected.has(s.id)) && suppliers.some(s => supSelected.has(s.id)) }}
+                    indeterminate={supSelected.size > 0 && !suppliers.every(s => supSelected.has(s.id)) && suppliers.some(s => supSelected.has(s.id))}
                     onChange={() => toggleSelectAllVisibleGeneric(suppliers.map(s => s.id), supSelected, setSupSelected)}
-                    className="dark:bg-gray-700 dark:border-gray-600 disabled:opacity-40"
                   />
                 </div>
                 <div className="flex items-center gap-3">
                   <span>Fornecedor ({suppliers.length})</span>
-                  {supSelected.size > 0 && (isOwner || perms.suppliers?.delete) && (
-                    <button
-                      type="button"
-                      disabled={savingAction}
-                      onClick={() => setConfirmBulkRemoveSuppliersOpen(true)}
-                      className="px-2 py-1 rounded bg-red-600 text-white text-xs font-medium hover:bg-red-700 disabled:opacity-50"
-                    >
-                      Excluir selecionados ({supSelected.size})
-                    </button>
+                  {(isOwner || perms.suppliers?.delete || perms.suppliers?.edit) && (
+                    <div className="relative z-50">
+                      <button
+                        type="button"
+                        onClick={() => setSupOptionsOpen(v => !v)}
+                        className="px-3 py-1 rounded border border-green-500 text-green-600 dark:text-green-400 text-xs font-medium hover:bg-green-50 dark:hover:bg-green-900/30"
+                      >
+                        Opções
+                      </button>
+                      {supOptionsOpen && (
+                        <div className="absolute top-full left-0 mt-1 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border dark:border-gray-700 z-50 py-1">
+                          {(isOwner || perms.suppliers?.edit) && (
+                          <>
+                          <button
+                            type="button"
+                            disabled={supSelected.size === 0 || savingAction}
+                            onClick={() => { setSupOptionsOpen(false); handleBulkFeaturedSuppliers(true) }}
+                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <span>⭐</span>
+                            <span>Destacar selecionados ({supSelected.size})</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={supSelected.size === 0 || savingAction}
+                            onClick={() => { setSupOptionsOpen(false); handleBulkFeaturedSuppliers(false) }}
+                            className="w-full text-left px-4 py-2 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <span>⭕</span>
+                            <span>Remover destaque ({supSelected.size})</span>
+                          </button>
+                          </>
+                          )}
+                          {(isOwner || perms.suppliers?.delete) && (
+                          <button
+                            type="button"
+                            disabled={supSelected.size === 0 || savingAction}
+                            onClick={() => { setSupOptionsOpen(false); setConfirmBulkRemoveSuppliersOpen(true) }}
+                            className="w-full text-left px-4 py-2 hover:bg-red-50 dark:hover:bg-red-900/40 flex items-center gap-2 text-sm text-red-600 dark:text-red-400 disabled:opacity-40 disabled:cursor-not-allowed"
+                          >
+                            <span>🗑️</span>
+                            <span>Excluir selecionados ({supSelected.size})</span>
+                          </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
                 <div className="text-right">Status</div>
@@ -4105,10 +4241,15 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
               {suppliers.map(s => (
                 <div key={s.id} className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 border-b dark:border-gray-700 last:border-0">
                   <div>
-                    <input type="checkbox" aria-label={`Selecionar fornecedor ${s.name || ''}`} checked={supSelected.has(s.id)} onChange={() => toggleSupSelect(s.id)} className="dark:bg-gray-700 dark:border-gray-600" />
+                    <PrettyCheckbox ariaLabel={`Selecionar fornecedor ${s.name || ''}`} checked={supSelected.has(s.id)} onChange={() => toggleSupSelect(s.id)} />
                   </div>
                   <div className="text-sm text-gray-900 dark:text-white">
-                    <div className="font-medium cursor-pointer" onClick={()=> (isOwner || perms.suppliers?.edit) && startSupplierEdit(s)}>{s.name}</div>
+                    <div className="font-medium cursor-pointer flex items-center gap-2" onClick={()=> (isOwner || perms.suppliers?.edit) && startSupplierEdit(s)}>
+                      <span>{s.name}</span>
+                      {s.featured && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-yellow-100 text-yellow-800 border border-yellow-300 dark:bg-yellow-900/40 dark:text-yellow-300 dark:border-yellow-700">⭐ Destaque</span>
+                      )}
+                    </div>
                   </div>
                   <div className="hidden md:block text-sm text-right">
                     <div className={`px-2 py-1 rounded text-xs ${(s.active ?? true) ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-gray-200 text-gray-700 dark:bg-gray-700 dark:text-gray-400'}`}>{(s.active ?? true) ? 'Ativo' : 'Inativo'}</div>
@@ -4244,13 +4385,15 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
           ) : null)
         }
       </div>
-      {(openMenuId || categoryMenuId || supplierMenuId) && (
+      {(openMenuId || categoryMenuId || supplierMenuId || catOptionsOpen || supOptionsOpen) && (
         <div
           className="fixed inset-0 z-40"
           onClick={() => {
             setOpenMenuId(null)
             setCategoryMenuId(null)
             setSupplierMenuId(null)
+            setCatOptionsOpen(false)
+            setSupOptionsOpen(false)
           }}
         />
       )}
