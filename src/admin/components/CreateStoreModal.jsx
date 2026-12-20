@@ -14,10 +14,18 @@ export default function CreateStoreModal({ open = true, users = [], onClose, onS
   const [internalUsers, setInternalUsers] = useState([])
 
   useEffect(() => {
-    if (!users || users.length === 0) {
-      import('../../services/users').then(({ getUsers }) => {
-        getUsers().then(u => setInternalUsers(u || [])).catch(() => {})
-      }).catch(() => {})
+    // Sem a lista de donos vinda de quem abriu o modal, busca direto:
+    // antes chamava getUsers, que não existe, e o select ficava vazio.
+    if (users && users.length > 0) return
+    let unsub = null
+    let cancelled = false
+    import('../../services/users').then(({ listenUsers }) => {
+      if (cancelled) return
+      unsub = listenUsers((u) => setInternalUsers(u || []))
+    }).catch(() => {})
+    return () => {
+      cancelled = true
+      if (unsub) unsub()
     }
   }, [users])
 
