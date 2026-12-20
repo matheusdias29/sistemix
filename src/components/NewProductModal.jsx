@@ -1566,7 +1566,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
           </label>
         </div>
       </div>
-      <div className="flex flex-col md:flex-row gap-4 md:gap-8 text-sm pb-4">
+      <div className="flex flex-col md:flex-row md:items-start gap-4 md:gap-8 text-sm pb-4">
         <div className="flex items-center gap-2">
           <button type="button" onClick={()=>setControlStock(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${controlStock ? 'bg-green-500' : 'bg-gray-300'}`}>
             <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${controlStock ? 'translate-x-4' : 'translate-x-1'}`}></span>
@@ -1817,7 +1817,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
 </div>
 
 <div className="border-t dark:border-gray-700 px-4 md:px-6 py-3 bg-white dark:bg-gray-800 shrink-0">
-  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
     <div className="flex items-center gap-2">
       <button type="button" onClick={()=>setActive(v=>!v)} className={`relative inline-flex h-4 w-8 md:h-5 md:w-9 items-center rounded-full ${active ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
         <span className={`inline-block h-3 w-3 md:h-4 md:w-4 transform rounded-full bg-white transition ${active ? 'translate-x-4' : 'translate-x-1'}`}></span>
