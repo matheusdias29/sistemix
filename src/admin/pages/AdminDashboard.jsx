@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { listenUsers, updateUser } from '../../services/users'
-import { listenAllStores, updateStore } from '../../services/stores'
+import { listenUsers, updateUser, deleteUser, addUser } from '../../services/users'
+import { listenAllStores, updateStore, addStore } from '../../services/stores'
 import { listenAllSubscriptions, updateSubscription } from '../../services/subscriptions'
 import { deleteInvoice, getInvoicesByOwner } from '../../services/invoices'
 import CreateStoreModal from '../components/CreateStoreModal'
@@ -131,6 +131,27 @@ export default function AdminDashboard({ onNavigate }) {
       closeEditModal()
     } catch { alert('Erro ao salvar validade') }
     finally { setSavingExpiry(false) }
+  }
+
+  const handleCreateStore = async (storeData) => {
+    try {
+      await addStore(storeData)
+      setCreateStoreOpen(false)
+    } catch (error) {
+      console.error('Erro ao criar loja:', error)
+      alert('Erro ao criar loja: ' + (error?.message || 'Tente novamente'))
+    }
+  }
+
+  const handleCreateUser = async (userData) => {
+    try {
+      await addUser(userData)
+      setCreateUserOpen(false)
+    } catch (error) {
+      console.error('Erro ao criar usuário:', error)
+      const msg = [error?.code, error?.message].filter(Boolean).join(' — ')
+      alert(`Erro ao criar usuário${msg ? `: ${msg}` : ''}`)
+    }
   }
 
   const handleDeleteUser = async (userId) => {
@@ -390,12 +411,12 @@ export default function AdminDashboard({ onNavigate }) {
 
       {/* Modal Criar Loja */}
       {createStoreOpen && (
-        <CreateStoreModal open={createStoreOpen} onClose={() => setCreateStoreOpen(false)} />
+        <CreateStoreModal open={createStoreOpen} users={users} onClose={() => setCreateStoreOpen(false)} onSave={handleCreateStore} />
       )}
 
       {/* Modal Criar Usuário */}
       {createUserOpen && (
-        <CreateUserModal open={createUserOpen} onClose={() => setCreateUserOpen(false)} />
+        <CreateUserModal open={createUserOpen} onClose={() => setCreateUserOpen(false)} onSave={handleCreateUser} />
       )}
     </div>
   )

@@ -136,6 +136,7 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
   const [store, setStore] = useState(null)
   const [owner, setOwner] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(null)
   const [allowed, setAllowed] = useState({})
   const [isentoMensalidade, setIsentoMensalidade] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -148,9 +149,16 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
 
   useEffect(() => {
     let active = true
+    setLoading(true)
+    setLoadError(null)
+    setStore(null)
     ;(async () => {
       try {
+        if (!storeId) throw new Error('Loja não informada.')
         const s = await getStoreById(storeId)
+        // Loja inexistente: sem isso a tela abria com tudo liberado e
+        // isento=false, e Salvar apagava restrições/isenção de verdade.
+        if (!s) throw new Error('Loja não encontrada. Ela pode ter sido excluída.')
         if (active) {
           setStore(s)
           let ownerData = null
@@ -177,6 +185,10 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
         }
       } catch (e) {
         console.error('Erro ao carregar loja:', e)
+        if (active) {
+          setStore(null)
+          setLoadError(e?.message || 'Não foi possível carregar esta loja.')
+        }
       } finally {
         if (active) setLoading(false)
       }
@@ -202,6 +214,9 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
   }
 
   const save = async () => {
+    // Nunca salva sem a loja ter carregado: salvaria o estado padrão
+    // (tudo liberado, sem isenção) por cima das configurações reais.
+    if (loading || loadError || !store) return
     setSaving(true)
     setFeedback(null)
     try {
@@ -329,7 +344,7 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
           <button
             type="button"
             onClick={save}
-            disabled={saving || loading}
+            disabled={saving || loading || !!loadError || !store}
             className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md shadow-blue-500/20 hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
           >
             {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
@@ -353,6 +368,17 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
             <AlertTriangle size={18} className="text-red-600 dark:text-red-400 shrink-0" />
           )}
           <span className="flex-1">{feedback.message}</span>
+        </div>
+      )}
+
+      {/* Loja não carregou: avisa e bloqueia salvar por cima do padrão */}
+      {!loading && loadError && (
+        <div className="flex items-start gap-3 p-4 rounded-xl border text-sm font-medium bg-red-50 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-300 dark:border-red-800">
+          <AlertTriangle size={18} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">Não consegui carregar esta loja.</p>
+            <p className="mt-0.5 font-normal">{loadError} Nada foi alterado — o botão Salvar fica desativado para não apagar as restrições e a isenção atuais. Volte para a lista de lojas e tente de novo.</p>
+          </div>
         </div>
       )}
 
@@ -387,6 +413,7 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
         <label className="relative inline-flex items-center cursor-pointer shrink-0 self-start md:self-center">
           <input
             type="checkbox"
+            disabled={loading || !!loadError || !store}
             checked={isentoMensalidade}
             onChange={(e) => {
               setIsentoMensalidade(e.target.checked)
@@ -495,6 +522,12 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
           <Loader2 className="animate-spin text-blue-600 mb-3" size={36} />
           <p className="text-sm font-medium text-gray-600 dark:text-gray-400">Carregando permissões da loja...</p>
         </div>
+      ) : loadError || !store ? (
+        <div className="p-12 text-center rounded-2xl bg-white dark:bg-gray-900 border border-red-200 dark:border-red-800 shadow-sm">
+          <AlertTriangle className="mx-auto mb-3 text-red-500" size={32} />
+          <p className="text-sm font-semibold text-gray-900 dark:text-white">Loja não carregada</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">As permissões não são mostradas para não confundir com o padrão. Volte e abra a loja de novo.</p>
+        </div>
       ) : filteredModules.length === 0 ? (
         <div className="p-12 text-center rounded-2xl bg-white dark:bg-gray-900 border border-gray-200/80 dark:border-gray-800 shadow-sm">
           <p className="text-sm text-gray-500 dark:text-gray-400">Nenhuma página encontrada para os filtros selecionados.</p>
@@ -587,7 +620,7 @@ export default function AdminStoreSettings({ storeId, onExit, onBack }) {
           <button
             type="button"
             onClick={save}
-            disabled={saving || loading}
+            disabled={saving || loading || !!loadError || !store}
             className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-md shadow-blue-500/20 transition-all disabled:opacity-50 cursor-pointer"
           >
             {saving && <Loader2 size={16} className="animate-spin" />}

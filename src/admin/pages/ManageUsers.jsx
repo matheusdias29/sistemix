@@ -507,8 +507,8 @@ export default function ManageUsers() {
                         <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800/50 flex items-center justify-between gap-2">
                           <button
                             type="button"
-                            onClick={(e) => handleToggleExempt(e, user)}
-                            disabled={togglingExemptId === user.id}
+                            onClick={(e) => handleToggleStatus(e, user)}
+                            disabled={togglingStatusId === user.id}
                             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                               isActive
                                 ? 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 hover:bg-amber-100 dark:hover:bg-amber-950/50'
