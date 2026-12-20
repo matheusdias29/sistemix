@@ -1,3 +1,5 @@
+import React from 'react'
+
 // Bolinha carregando dos botões de salvar (item 9 ditado por MT em 20/12/2026).
 // Mesmo padrão visual já usado na loja (ClientsPage/ProductsPage): círculo
 // com borda e topo transparente girando. Uso: {saving && <SaveSpinner />}
