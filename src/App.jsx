@@ -35,7 +35,7 @@ import { updateUserPresence, listenUser, updateUser } from './services/users'
 import SubscriptionPage from './components/SubscriptionPage'
 import { AlertTriangle } from 'lucide-react'
 import { listenSubscription, computeStatusWithInvoices, getSubscriptionBillingInfo } from './services/subscriptions'
-import { listenInvoices, ensureOwnerInvoices } from './services/invoices'
+import { listenInvoices } from './services/invoices'
 import { isPageAllowed, getFirstAllowedPage } from './lib/permissions'
 import { waitForAuthToken, ensureFreshToken } from './lib/firebase'
 
@@ -403,18 +403,8 @@ export default function App(){
     }
   }, [user?.id, user?.memberId])
 
-  // Verificação e geração automática de faturas de 30 dias ao entrar na loja (Item 7)
-  useEffect(() => {
-    if (!store?.id || !user) return
-    const ownerId = user?.memberId ? user?.ownerId : user?.id
-    if (!ownerId || isExempt) return
-    // Sem assinatura carregada (ou sem plano/preço) não gera fatura:
-    // subscriptionState começa null e isso criava fatura de R$ 0.
-    if (!subscriptionState?.planId || !(Number(subscriptionState.price) > 0)) return
-    ensureOwnerInvoices(ownerId, subscriptionState, store).catch((e) => {
-      console.warn('Erro ao verificar faturas automáticas:', e)
-    })
-  }, [store?.id, user?.id, isExempt, subscriptionState])
+  // Fatura automática é gerada SÓ pelo backend (motor único agendado +
+  // gatilhos). O app não cria fatura ao entrar na loja — só lê e exibe.
 
   useEffect(() => {
     const status = isExempt ? 'ativo' : (subscriptionState ? computeStatusWithInvoices(subscriptionState, ownerInvoices, store) : 'ativo')
