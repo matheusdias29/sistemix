@@ -16,6 +16,8 @@ import SalesDateFilterModal from './SalesDateFilterModal'
 import SelectColumnsModal from './SelectColumnsModal'
 import { listenCurrentCash, addCashTransaction, removeCashTransactionsByOrder } from '../services/cash'
 import pixIcon from '../assets/pix.svg'
+import { parseLocalDate } from '../lib/finance'
+import SaveSpinner from './SaveSpinner'
 
 const CLIENTS_CACHE_SCHEMA_VERSION = 3
 const CLIENTS_CACHE_TTL_MS = 60 * 60 * 1000
@@ -1024,8 +1026,8 @@ const canEditService = isOwner || perms.services?.edit
           osAttendantPercent,
           osAttendantValue: attendantValue
         },
-        dateIn: dateIn ? new Date(dateIn) : null,
-        expectedDate: expectedDate ? new Date(expectedDate) : null,
+        dateIn: dateIn ? parseLocalDate(dateIn) : null,
+        expectedDate: expectedDate ? parseLocalDate(expectedDate) : null,
         brand,
         model,
         imei1,
@@ -1067,7 +1069,9 @@ const canEditService = isOwner || perms.services?.edit
           }))
         } : null,
         files: Array.isArray(osFiles) ? osFiles.filter(f => !f.preview) : [],
-        status,
+        // Status escolhido no faturamento (customStatus), não o estado antigo:
+        // gravar `status` fazia OS faturada nascer "Iniciado" e sumir do DRE/caixa.
+        status: statusToUse,
         updatedAt: new Date(),
         updatedBy: user?.name || attendant || 'Sistema'
       }
@@ -3188,8 +3192,8 @@ const canEditService = isOwner || perms.services?.edit
                 <div className="mt-6 flex items-center justify-end gap-3 flex-wrap">
                   {canEditSafe && (
                     <>
-                      <button type="button" className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>handleSaveAttempt(true)}>Salvar e Imprimir</button>
-                      <button disabled={saving} type="button" onClick={()=>handleSaveAttempt(false)} className="px-3 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 disabled:opacity-60">Salvar</button>
+                      <button disabled={saving} type="button" className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-60 inline-flex items-center gap-2" onClick={()=>handleSaveAttempt(true)}>{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar e Imprimir'}</button>
+                      <button disabled={saving} type="button" onClick={()=>handleSaveAttempt(false)} className="px-3 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 disabled:opacity-60 inline-flex items-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
                     </>
                   )}
                   {isOrderLocked && editingOrderId && (
@@ -3800,10 +3804,10 @@ const canEditService = isOwner || perms.services?.edit
                       setOsPrintSaving(false)
                     }
                   }}
-                  className="px-4 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 disabled:opacity-60"
+                  className="px-4 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 disabled:opacity-60 inline-flex items-center gap-2"
                   disabled={osPrintSaving}
                 >
-                  Salvar
+                  {osPrintSaving && <SaveSpinner />}{osPrintSaving ? 'Salvando...' : 'Salvar'}
                 </button>
               </div>
             </div>
@@ -4143,11 +4147,13 @@ function NewServiceModal({ open, onClose, initial, onConfirm }){
   const [cost, setCost] = useState(String(initial?.cost ?? 0))
   const [price, setPrice] = useState(String(initial?.price ?? 0))
   const [active, setActive] = useState(initial?.active ?? true)
+  const [saving, setSaving] = useState(false)
   useEffect(() => {
     setName(initial?.name || '')
     setCost(String(initial?.cost ?? 0))
     setPrice(String(initial?.price ?? 0))
     setActive(initial?.active ?? true)
+    setSaving(false)
   }, [initial])
   if (!open) return null
   return (
@@ -4181,9 +4187,18 @@ function NewServiceModal({ open, onClose, initial, onConfirm }){
           <button type="button" onClick={onClose} className="px-3 py-2 border rounded text-sm text-gray-700 dark:text-gray-200 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700">Cancelar</button>
           <button
             type="button"
-            onClick={()=>onConfirm && onConfirm({ name: name.trim(), cost: parseFloat(cost)||0, price: parseFloat(price)||0, active })}
-            className="px-3 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700"
-          >Confirmar</button>
+            disabled={saving}
+            onClick={async ()=>{
+              if (saving || !onConfirm) return
+              setSaving(true)
+              try {
+                await onConfirm({ name: name.trim(), cost: parseFloat(cost)||0, price: parseFloat(price)||0, active })
+              } finally {
+                setSaving(false)
+              }
+            }}
+            className="px-3 py-2 rounded text-sm bg-green-600 text-white hover:bg-green-700 dark:bg-green-600 dark:hover:bg-green-700 disabled:opacity-60 inline-flex items-center gap-2"
+          >{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Confirmar'}</button>
         </div>
       </div>
     </div>

@@ -8,6 +8,7 @@ import { listenCategories } from '../services/categories'
 import SalesDateFilterModal from './SalesDateFilterModal'
 import { ArrowRight, ChevronRight, Package, TrendingUp, DollarSign } from 'lucide-react'
 import { getStockTextColorClass } from '../lib/datacache'
+import { discountAmount, paymentsTotal, localDateKey, todayLocalKey, parseLocalDate, isBilledSaleStatus as isBilledSaleStatusShared, isBilledOSStatus as isBilledOSStatusShared } from '../lib/finance'
 
 // ============================================================================
 // 🔒 FLAGS DE SEGURANÇA DO CÁLCULO DE CUSTOS (ANTI-INFLAÇÃO)
@@ -563,10 +564,7 @@ function isSale(order: Order, includeCancelled = false): boolean {
 }
 
 function toDateField(ts: any): Date | null {
-  if (!ts) return null
-  if (typeof ts.toDate === 'function') return ts.toDate()
-  const d = new Date(ts)
-  return Number.isNaN(d.getTime()) ? null : d
+  return parseLocalDate(ts)
 }
 
 function getOrderDate(order: Order): Date | null {
@@ -617,13 +615,7 @@ function parseDueDate(raw: any): Date | null {
 }
 
 function toDateTime(raw: any): Date | null {
-  if (!raw) return null
-  if (typeof raw.toDate === 'function') {
-    return raw.toDate()
-  }
-  const d = new Date(raw)
-  if (Number.isNaN(d.getTime())) return null
-  return d
+  return parseLocalDate(raw)
 }
 
 function formatDateTime(raw: any): string {
@@ -708,6 +700,7 @@ function normalizeStatus(s: unknown): string {
 // Caso seja um status desconhecido, loga UM aviso (1x por status) para ajudar
 // a equipe a mapear novos status futuramente.
 function isBilledSaleStatus(rawStatus: unknown): boolean {
+  if (isBilledSaleStatusShared(rawStatus)) return true
   const norm = normalizeStatus(rawStatus)
   if (!norm) return false
   for (const allowed of BILLED_SALE_STATUS) {
@@ -731,6 +724,7 @@ function isBilledSaleStatus(rawStatus: unknown): boolean {
 
 // Retorna true se o status de OS está na whitelist de faturamento (mesma lógica acima).
 function isBilledOSStatus(rawStatus: unknown): boolean {
+  if (isBilledOSStatusShared(rawStatus)) return true
   const norm = normalizeStatus(rawStatus)
   if (!norm) return false
   for (const allowed of BILLED_OS_STATUS) {
@@ -1267,7 +1261,7 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
     end.setHours(23, 59, 59, 999)
 
     const getKey = (d: Date) => {
-      if (viewMode === 'Dia') return d.toISOString().split('T')[0]
+      if (viewMode === 'Dia') return localDateKey(d)
       if (viewMode === 'Mês')
         return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
       if (viewMode === 'Semana') {
@@ -1276,7 +1270,7 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
         const day = temp.getDay()
         const diff = temp.getDate() - day + (day === 0 ? -6 : 1)
         const monday = new Date(temp.setDate(diff))
-        return monday.toISOString().split('T')[0]
+        return localDateKey(monday)
       }
       return ''
     }
@@ -1304,7 +1298,7 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
     const buckets = new Map<string, Bucket>()
 
     filteredSales.forEach(o => {
-      const d = getOrderDate(o)
+      const d = getOrderBillingDate(o)
       if (!d) return
       if (d < start || d > end) return
       const key = getKey(d)
@@ -1376,14 +1370,14 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
 
     const add = (d: Date | null, val: number, type: 'entries' | 'exits') => {
       if (!d) return
-      const key = d.toISOString().split('T')[0]
+      const key = localDateKey(d)
       const cur = map.get(key) || { entries: 0, exits: 0 }
       cur[type] += val
       map.set(key, cur)
     }
 
-    filteredSales.forEach(o => add(getOrderDate(o), Number(o.valor ?? o.total ?? 0), 'entries'))
-    filteredServiceOrders.forEach(o => add(getOrderDate(o), Number(o.total ?? o.valor ?? 0), 'entries'))
+    filteredSales.forEach(o => add(getOrderBillingDate(o), paymentsTotal(o) || Number(o.valor ?? o.total ?? 0), 'entries'))
+    filteredServiceOrders.forEach(o => add(getOrderBillingDate(o), paymentsTotal(o) || Number(o.total ?? o.valor ?? 0), 'entries'))
     receivablesReceivedInPeriod.forEach(r => add(toDateTime(r.paymentDate), Number(r.paidValue ?? r.value ?? 0), 'entries'))
     payablesPaidInPeriod.forEach(p => add(toDateTime(p.paymentDate), Number(p.paidValue ?? p.originalValue ?? 0), 'exits'))
 
@@ -1718,7 +1712,7 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
   }, [receivables, dateRange])
 
   const receivablesSummary = useMemo(() => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = todayLocalKey()
 
     let totalReceivable = 0
     let totalOverdue = 0
@@ -1971,8 +1965,8 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
   // --- DRE LOGIC ---
   const dreData = useMemo(() => {
     // 1. Sales Data
-    const salesGross = filteredSales.reduce((acc, o) => acc + (Number(o.total || 0) + Number(o.discount || 0)), 0)
-    const salesDiscount = filteredSales.reduce((acc, o) => acc + Number(o.discount || 0), 0)
+    const salesGross = filteredSales.reduce((acc, o) => acc + (Number(o.total || 0) + discountAmount(o)), 0)
+    const salesDiscount = filteredSales.reduce((acc, o) => acc + discountAmount(o), 0)
     const salesNet = salesGross - salesDiscount
     const salesTax = 0 // Placeholder
     const salesNetAfterTax = salesNet - salesTax
@@ -1982,8 +1976,8 @@ export default function StatisticsPage({ storeId, user }: StatisticsPageProps) {
     const salesProfit = salesNetAfterTax - salesCost
 
     // 2. OS Data
-    const osGross = filteredServiceOrders.reduce((acc, o) => acc + (Number(o.total || 0) + Number(o.discount || 0)), 0)
-    const osDiscount = filteredServiceOrders.reduce((acc, o) => acc + Number(o.discount || 0), 0)
+    const osGross = filteredServiceOrders.reduce((acc, o) => acc + (Number(o.total || 0) + discountAmount(o)), 0)
+    const osDiscount = filteredServiceOrders.reduce((acc, o) => acc + discountAmount(o), 0)
     const osNet = osGross - osDiscount
     const osTax = 0
     

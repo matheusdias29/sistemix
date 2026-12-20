@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { getStoreById, updateStore } from '../services/stores'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { storage } from '../lib/firebase'
+import SaveSpinner from './SaveSpinner'
 
 export default function CompanyPage({ storeId, onBack }){
   const [loading, setLoading] = useState(true)
@@ -134,7 +135,7 @@ export default function CompanyPage({ storeId, onBack }){
           {onBack && (
             <button type="button" onClick={onBack} className="px-3 py-2 border rounded text-sm">Voltar</button>
           )}
-          <button disabled={saving} onClick={handleSave} className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60">Salvar</button>
+          <button disabled={saving} onClick={handleSave} className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 inline-flex items-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
         </div>
       </div>
 
@@ -293,7 +294,7 @@ export default function CompanyPage({ storeId, onBack }){
 
           <div className="flex items-center justify-end gap-2">
             <button type="button" className="px-3 py-2 border rounded text-sm" onClick={onBack}>Cancelar</button>
-            <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60">Salvar</button>
+            <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 inline-flex items-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
           </div>
         </form>
       )}

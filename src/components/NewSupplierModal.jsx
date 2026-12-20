@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { addSupplier, updateSupplier } from '../services/suppliers'
 import { searchCep } from '../services/cep'
+import SaveSpinner from './SaveSpinner'
 
 export default function NewSupplierModal({ open, onClose, isEdit=false, supplier=null, storeId, onSuccess }){
   const [name, setName] = useState('')
@@ -275,7 +276,7 @@ export default function NewSupplierModal({ open, onClose, isEdit=false, supplier
               </label>
               <div className="flex items-center gap-3 md:justify-end">
                 <button type="button" onClick={close} className="px-3 py-2 border dark:border-gray-600 rounded text-sm dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
-                <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60">Salvar</button>
+                <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 inline-flex items-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
               </div>
             </div>
           </div>

@@ -11,6 +11,7 @@ import NewClientModal from './NewClientModal'
 import SelectVariationModal from './SelectVariationModal'
 import EditCartItemModal from './EditCartItemModal'
 import { PaymentMethodsModal, PaymentAmountModal, AboveAmountConfirmModal, PaymentRemainingModal, AfterAboveAdjustedModal } from './PaymentModals'
+import SaveSpinner from './SaveSpinner'
 
 const optimizeClient = (c) => ({
   id: c.id,
@@ -124,6 +125,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   const [editItemModalOpen, setEditItemModalOpen] = useState(false)
   const [editingItemIndex, setEditingItemIndex] = useState(null)
   const [saving, setSaving] = useState(false)
+  const [savingStatus, setSavingStatus] = useState(null)
   const saveLockRef = useRef(false)
   const [notesOpen, setNotesOpen] = useState(false)
   const [notesText, setNotesText] = useState('')
@@ -646,6 +648,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
     if (saveLockRef.current) return
     saveLockRef.current = true
     setSaving(true)
+    setSavingStatus(status)
     try {
       // Calculate Commission
       const commSettings = store?.commissionsSettings || {}
@@ -1155,6 +1158,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
     } finally {
       saveLockRef.current = false
       setSaving(false)
+      setSavingStatus(null)
     }
   }
 
@@ -1242,7 +1246,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                     className="flex-1 py-2.5 text-sm font-medium text-white bg-green-500 hover:bg-green-600 rounded shadow-sm transition-colors flex items-center justify-center gap-2"
                     disabled={openingCash}
                   >
-                    {openingCash ? 'Abrindo...' : (
+                    {openingCash ? (<><SaveSpinner /> Abrindo...</>) : (
                       <>
                         <span>✔</span> Abrir Caixa
                       </>
@@ -1489,9 +1493,10 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
             
             <div className="flex gap-2 mt-4 relative">
               {cart.length > 0 ? (
-                <button 
+                <button
                   onClick={() => setOptionsOpen(!optionsOpen)}
-                  className="flex-1 py-3 border border-green-600 text-green-600 dark:text-green-400 dark:border-green-400 rounded font-medium hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors"
+                  disabled={saving}
+                  className="flex-1 py-3 border border-green-600 text-green-600 dark:text-green-400 dark:border-green-400 rounded font-medium hover:bg-green-50 dark:hover:bg-green-900/20 transition-colors disabled:opacity-50"
                 >
                   Opções
                 </button>
@@ -1504,9 +1509,9 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                   <button onClick={() => { setOptionsOpen(false); setNotesOpen(true) }} className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm border-b dark:border-gray-700 text-gray-700 dark:text-gray-200">Adicionar observações</button>
                   {(canSell || (isEdit && perms.sales?.edit)) && (
                     <>
-                    <button onClick={() => handleSave('Pedido')} className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm border-b dark:border-gray-700 text-gray-700 dark:text-gray-200">Salvar pedido</button>
-                    <button onClick={() => handleSave('Condicional')} className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm border-b dark:border-gray-700 text-gray-700 dark:text-gray-200">Salvar condicional</button>
-                    <button onClick={() => handleSave('Orçamento')} className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200">Salvar orçamento</button>
+                    <button onClick={() => handleSave('Pedido')} disabled={saving} className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm border-b dark:border-gray-700 text-gray-700 dark:text-gray-200 disabled:opacity-60 inline-flex items-center gap-2">{saving && savingStatus === 'Pedido' && <SaveSpinner />}{saving && savingStatus === 'Pedido' ? 'Salvando...' : 'Salvar pedido'}</button>
+                    <button onClick={() => handleSave('Condicional')} disabled={saving} className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm border-b dark:border-gray-700 text-gray-700 dark:text-gray-200 disabled:opacity-60 inline-flex items-center gap-2">{saving && savingStatus === 'Condicional' && <SaveSpinner />}{saving && savingStatus === 'Condicional' ? 'Salvando...' : 'Salvar condicional'}</button>
+                    <button onClick={() => handleSave('Orçamento')} disabled={saving} className="w-full text-left px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm text-gray-700 dark:text-gray-200 disabled:opacity-60 inline-flex items-center gap-2">{saving && savingStatus === 'Orçamento' && <SaveSpinner />}{saving && savingStatus === 'Orçamento' ? 'Salvando...' : 'Salvar orçamento'}</button>
                     </>
                   )}
                 </div>
@@ -1555,10 +1560,11 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                   // ou qualquer outro cenário → abrir modal de pagamentos definitivos.
                   setPayMethodsOpen(true)
                 }}
-                disabled={cart.length === 0}
+                disabled={cart.length === 0 || saving}
                 className="flex-[2] py-3 bg-green-600 text-white rounded font-medium hover:bg-green-700 transition-colors disabled:opacity-50 shadow-sm flex flex-col items-center justify-center leading-tight"
               >
-                <span>{(() => {
+                <span className="inline-flex items-center gap-2">{saving && <SaveSpinner />}{(() => {
+                  if (saving) return 'Salvando...'
                   // Label do botão:
                   // Sem permissão de faturar → "Salvar" (apenas salva a venda).
                   // Com permissão de faturar:

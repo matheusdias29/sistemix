@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { addCategory, updateCategory } from '../services/categories'
 import { getStoreById } from '../services/stores'
+import SaveSpinner from './SaveSpinner'
 
 export default function NewCategoryModal({ open, onClose, isEdit=false, category=null, storeId }){
   const [name, setName] = useState('')
@@ -154,12 +155,12 @@ export default function NewCategoryModal({ open, onClose, isEdit=false, category
 
   return (
     <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-[70]">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[780px] max-w-[95vw]">
+      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[780px] max-w-[95vw] max-h-[92vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between p-4 border-b dark:border-gray-700">
           <h3 className="font-semibold text-lg dark:text-white">{isEdit ? 'Editar Categoria' : 'Nova Categoria'}</h3>
           <button onClick={close} className="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
         </div>
-        <form onSubmit={handleSubmit} className="p-4 space-y-4">
+        <form onSubmit={handleSubmit} className="p-4 space-y-4 overflow-y-auto">
           {error && <div className="text-sm text-red-600 dark:text-red-400">{error}</div>}
 
           <div>
@@ -188,7 +189,7 @@ export default function NewCategoryModal({ open, onClose, isEdit=false, category
             </button>
             
             {showMarkups && (
-              <div className="mt-2 bg-gray-50 dark:bg-gray-700/30 p-4 rounded border dark:border-gray-700 transition-all space-y-5">
+              <div className="mt-2 bg-gray-50 dark:bg-gray-700/30 p-4 rounded border dark:border-gray-700 transition-all space-y-5 max-h-[45vh] overflow-y-auto overflow-x-hidden">
                 <div className="flex items-center gap-2">
                   {pricingGroups.map(g => (
                     <button
@@ -210,14 +211,14 @@ export default function NewCategoryModal({ open, onClose, isEdit=false, category
                         <div className="text-sm font-semibold dark:text-gray-200">{g.key || 'P'}</div>
                         <div className="text-xs text-gray-500 dark:text-gray-400">{(g.labels || []).length} precificações</div>
                       </div>
-                      <div className="grid grid-cols-[1.8fr_9rem_13rem] items-center text-xs text-gray-500 dark:text-gray-400 font-medium px-1">
+                      <div className="grid grid-cols-[minmax(0,1.8fr)_7rem_9rem] sm:grid-cols-[minmax(0,1.8fr)_9rem_13rem] items-center text-xs text-gray-500 dark:text-gray-400 font-medium px-1">
                         <div>Precificação</div>
                         <div className="text-center">Modo</div>
                         <div className="text-right">Valor</div>
                       </div>
-                      <div className="space-y-2">
+                      <div className="space-y-2 max-h-64 overflow-y-auto overflow-x-hidden pr-1">
                         {(g.labels || []).map((label, idx) => (
-                          <div key={idx} className="grid grid-cols-[1.8fr_9rem_13rem] items-center gap-3">
+                          <div key={idx} className="grid grid-cols-[minmax(0,1.8fr)_7rem_9rem] sm:grid-cols-[minmax(0,1.8fr)_9rem_13rem] items-center gap-3">
                             <div className="text-sm dark:text-gray-200 truncate whitespace-nowrap">
                               <span className="font-medium">{label || `Precificação ${idx+1}`}</span>
                             </div>
@@ -305,7 +306,7 @@ export default function NewCategoryModal({ open, onClose, isEdit=false, category
 
           <div className="flex items-center justify-end gap-3 pt-2">
             <button type="button" onClick={close} className="px-3 py-2 border dark:border-gray-600 rounded text-sm dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
-            <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60">Confirmar</button>
+            <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 inline-flex items-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Confirmar'}</button>
           </div>
         </form>
       </div>

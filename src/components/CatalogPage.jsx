@@ -1,5 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { updateStore, ensureUniqueSlug } from '../services/stores'
+import SaveSpinner from './SaveSpinner'
+
+const toSlug = (v) => String(v || '')
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .toLowerCase()
+  .replace(/[^a-z0-9\s-]/g, '')
+  .trim()
+  .replace(/\s+/g, '-')
+  .replace(/-+/g, '-')
+  .replace(/^-+|-+$/g, '')
+
+// Slugs que colidem com rotas internas (admin*, comprovantes/*) nunca abrem o catálogo
+const isReservedSlug = (s) => s === 'comprovantes' || s.startsWith('admin')
 
 export default function CatalogPage({ storeId, store, onNavigate }) {
   const [catalogEnabled, setCatalogEnabled] = useState(!!(store?.catalogEnabled))
@@ -12,10 +26,15 @@ export default function CatalogPage({ storeId, store, onNavigate }) {
   const [catalogMessage, setCatalogMessage] = useState(store?.catalogMessage || '')
   const [showWarranty, setShowWarranty] = useState(!!(store?.catalogShowWarranty))
   const [showCondition, setShowCondition] = useState(!!(store?.catalogShowCondition))
+  const [copyFeedback, setCopyFeedback] = useState('')
+  const [saving, setSaving] = useState(false)
+  const slugDirtyRef = useRef(false)
+  const slugTimerRef = useRef(null)
+  const slugSeqRef = useRef(0)
 
   useEffect(() => {
     setCatalogEnabled(!!(store?.catalogEnabled))
-    setSlug(store?.catalogSlug || '')
+    if (!slugDirtyRef.current) setSlug(store?.catalogSlug || '')
     setOutOfStock(store?.catalogOutOfStock || 'show')
     setBanners(Array.isArray(store?.catalogBanners) ? store.catalogBanners.slice(0,10) : [])
     setOpeningHours(store?.catalogOpeningHours || '')
@@ -24,18 +43,9 @@ export default function CatalogPage({ storeId, store, onNavigate }) {
     setCatalogMessage(store?.catalogMessage || '')
     setShowWarranty(!!(store?.catalogShowWarranty))
     setShowCondition(!!(store?.catalogShowCondition))
-  }, [store?.id])
+  }, [store?.id, store?.catalogSlug])
 
   const displaySlug = useMemo(() => {
-    const toSlug = (v) => String(v || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .trim()
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-+|-+$/g, '')
     const baseName = toSlug(store?.name || '')
     const base = slug && slug.trim() ? toSlug(slug) : baseName
     return base
@@ -48,31 +58,77 @@ export default function CatalogPage({ storeId, store, onNavigate }) {
     await updateStore(storeId, partial)
   }
 
+  // Garante que o slug EXIBIDO exista no banco (antes o link era derivado do
+  // nome da loja, nunca salvo, e abria "Loja não encontrada").
+  const ensurePersistedSlug = async () => {
+    const base = displaySlug
+    if (!base) return slug || ''
+    const candidate = isReservedSlug(base) ? `${base}-loja` : base
+    const unique = await ensureUniqueSlug(candidate, storeId)
+    if (unique && unique !== slug) setSlug(unique)
+    return unique || candidate
+  }
+
   const onToggleEnabled = async () => {
     const next = !catalogEnabled
     setCatalogEnabled(next)
-    await save({ catalogEnabled: next })
+    try {
+      if (next) {
+        const unique = await ensurePersistedSlug()
+        await save({ catalogEnabled: next, ...(unique ? { catalogSlug: unique } : {}) })
+      } else {
+        await save({ catalogEnabled: next })
+      }
+    } catch {
+      setCatalogEnabled(!next)
+      window.alert('Erro ao salvar o catálogo. Tente novamente.')
+    }
   }
 
-  const onChangeSlug = async (v) => {
-    const toSlug = (val) => String(val || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9\s-]/g, '')
-      .trim()
-      .replace(/\s+/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-+|-+$/g, '')
+  const onChangeSlug = (v) => {
     const s = toSlug(v)
+    slugDirtyRef.current = true
+    setSlug(s)
+    const seq = ++slugSeqRef.current
+    if (slugTimerRef.current) clearTimeout(slugTimerRef.current)
+    slugTimerRef.current = setTimeout(async () => {
+      try {
+        const candidate = isReservedSlug(s) ? `${s}-loja` : s
+        const unique = candidate ? await ensureUniqueSlug(candidate, storeId) : ''
+        if (seq !== slugSeqRef.current) return // resposta fora de ordem: ignora
+        setSlug(unique)
+        slugDirtyRef.current = false
+        if (unique) await save({ catalogSlug: unique })
+      } catch {
+        if (seq === slugSeqRef.current) slugDirtyRef.current = false
+      }
+    }, 600)
+  }
+
+  const onCopyLink = async () => {
     try {
-      const unique = await ensureUniqueSlug(s, storeId)
-      setSlug(unique)
-      await save({ catalogSlug: unique })
+      const unique = await ensurePersistedSlug()
+      if (unique) await save({ catalogSlug: unique })
+      const link = `https://sistemixcomercio.app.br/${unique || displaySlug}`
+      let copied = false
+      try {
+        await navigator.clipboard.writeText(link)
+        copied = true
+      } catch {
+        const ta = document.createElement('textarea')
+        ta.value = link
+        ta.style.position = 'fixed'
+        ta.style.opacity = '0'
+        document.body.appendChild(ta)
+        ta.select()
+        copied = document.execCommand('copy')
+        document.body.removeChild(ta)
+      }
+      setCopyFeedback(copied ? 'Link copiado!' : 'Não foi possível copiar. Copie o link manualmente.')
     } catch {
-      setSlug(s)
-      await save({ catalogSlug: s })
+      setCopyFeedback('Erro ao gerar o link. Tente novamente.')
     }
+    setTimeout(() => setCopyFeedback(''), 3000)
   }
 
   const onChangeOutOfStock = async (v) => {
@@ -166,7 +222,8 @@ export default function CatalogPage({ storeId, store, onNavigate }) {
         </div>
         <div className="mt-2 flex items-center gap-3 text-sm">
           <a className="text-green-700 hover:underline" href={catalogLink} target="_blank" rel="noreferrer">{catalogLink}</a>
-          <button className="text-green-700 hover:underline" onClick={() => navigator.clipboard && navigator.clipboard.writeText(catalogLink)}>Copiar Link</button>
+          <button className="text-green-700 hover:underline" onClick={onCopyLink}>Copiar Link</button>
+          {copyFeedback && <span className="text-xs text-gray-600">{copyFeedback}</span>}
         </div>
       </div>
 
@@ -289,29 +346,39 @@ export default function CatalogPage({ storeId, store, onNavigate }) {
         <div className="text-sm font-semibold">Salvar alterações</div>
         <div className="mt-3">
           <button
-            className="w-full py-2 rounded bg-green-600 text-white text-sm"
-            onClick={() => {
+            className="w-full py-2 rounded bg-green-600 text-white text-sm inline-flex items-center justify-center gap-2 disabled:opacity-60"
+            disabled={saving}
+            onClick={async () => {
+              if (saving) return
               if (window.confirm('Tem certeza que deseja salvar as alterações do catálogo online?')) {
                 if (storeId) {
-                  const partial = {
-                    catalogEnabled: catalogEnabled,
-                    catalogSlug: slug,
-                    catalogOutOfStock: outOfStock,
-                    catalogBanners: banners.length > 0 ? banners : undefined,
-                    catalogOpeningHours: openingHours,
-                    catalogOpeningDays: openingDays,
-                    catalogWhatsapp: catalogWhatsapp,
-                    catalogMessage: catalogMessage,
-                    catalogShowWarranty: showWarranty,
-                    catalogShowCondition: showCondition,
+                  setSaving(true)
+                  try {
+                    const unique = await ensurePersistedSlug()
+                    const partial = {
+                      catalogEnabled: catalogEnabled,
+                      ...(unique ? { catalogSlug: unique } : {}),
+                      catalogOutOfStock: outOfStock,
+                      catalogBanners: banners.length > 0 ? banners : undefined,
+                      catalogOpeningHours: openingHours,
+                      catalogOpeningDays: openingDays,
+                      catalogWhatsapp: catalogWhatsapp,
+                      catalogMessage: catalogMessage,
+                      catalogShowWarranty: showWarranty,
+                      catalogShowCondition: showCondition,
+                    }
+                    await save(partial)
+                    window.alert('Alterações salvas com sucesso!')
+                  } catch {
+                    window.alert('Erro ao salvar alterações. Tente novamente.')
+                  } finally {
+                    setSaving(false)
                   }
-                  save(partial)
-                  window.alert('Alterações salvas com sucesso!')
                 }
               }
             }}
           >
-            Salvar alterações
+            {saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar alterações'}
           </button>
         </div>
       </div>

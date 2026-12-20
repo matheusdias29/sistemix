@@ -51,8 +51,20 @@ export async function getStoreById(id){
 
 export async function getStoreBySlug(slug){
   if(!slug) return null
+  // Normaliza igual à tela do catálogo (maiúscula/acento/espaço no link não quebra)
+  let decoded = String(slug)
+  try { decoded = decodeURIComponent(decoded) } catch {}
+  const normalized = decoded
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9\s-]/g, '')
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/^-+|-+$/g, '')
   async function fetchOnce() {
-    const q = query(storesCol, where('catalogSlug','==',slug))
+    const q = query(storesCol, where('catalogSlug','==',normalized || slug))
     const snap = await getDocs(q)
     if (snap.empty) return null
     const docs = snap.docs.map(d => ({ id: d.id, ...d.data(), _ref: d }))

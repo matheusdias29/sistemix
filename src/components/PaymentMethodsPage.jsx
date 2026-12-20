@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Plus, Lock, ArrowLeft, X, Check } from 'lucide-react'
 import clsx from 'clsx'
 import { listenPaymentMethods, addPaymentMethod, updatePaymentMethod } from '../services/paymentMethods'
+import SaveSpinner from './SaveSpinner'
 
 function InstallmentsModal({ open, onClose, onConfirm, initialConfig }) {
   const [config, setConfig] = useState(() => {
@@ -121,6 +122,7 @@ function PaymentMethodModal({ open, onClose, onConfirm, initialData }) {
     Array.from({ length: 24 }, (_, i) => ({ count: i + 1, active: i === 0, tax: '' }))
   )
   const [installmentsModalOpen, setInstallmentsModalOpen] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   React.useEffect(() => {
     if (open) {
@@ -348,21 +350,30 @@ function PaymentMethodModal({ open, onClose, onConfirm, initialData }) {
             Cancelar
           </button>
           <button
-            onClick={() => onConfirm({ 
-              name, 
-              type, 
-              tax, 
-              active,
-              subtractFromCash: (type === 'valor_negativo' || type === 'vale') ? subtractFromCash : undefined,
-              // Add new fields to the result
-              cnpjCredenciadora: type === 'cartao_credito' ? cnpjCredenciadora : undefined,
-              paymentMode: type === 'cartao_credito' ? paymentMode : undefined,
-              installmentsConfig: type === 'cartao_credito' && paymentMode === 'installments' ? installmentsConfig : undefined
-            })}
-            className="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors shadow-sm"
+            disabled={saving}
+            onClick={async () => {
+              if (saving) return
+              setSaving(true)
+              try {
+                await onConfirm({
+                  name,
+                  type,
+                  tax,
+                  active,
+                  subtractFromCash: (type === 'valor_negativo' || type === 'vale') ? subtractFromCash : undefined,
+                  // Add new fields to the result
+                  cnpjCredenciadora: type === 'cartao_credito' ? cnpjCredenciadora : undefined,
+                  paymentMode: type === 'cartao_credito' ? paymentMode : undefined,
+                  installmentsConfig: type === 'cartao_credito' && paymentMode === 'installments' ? installmentsConfig : undefined
+                })
+              } finally {
+                setSaving(false)
+              }
+            }}
+            className="bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors shadow-sm disabled:opacity-60"
           >
-            <Check size={18} />
-            Confirmar
+            {saving ? <SaveSpinner /> : <Check size={18} />}
+            {saving ? 'Salvando...' : 'Confirmar'}
           </button>
         </div>
       </div>
