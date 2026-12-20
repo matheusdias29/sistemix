@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import Switch from './Switch'
+import SaveSpinner from './SaveSpinner'
 
 export default function NewFinancialCategoryModal({ onClose, onSave, onDelete, isLoading, initialData }) {
   const [name, setName] = useState('')
@@ -117,10 +118,10 @@ export default function NewFinancialCategoryModal({ onClose, onSave, onDelete, i
             </button>
             <button
               onClick={handleSubmit}
-              className="px-4 py-2 text-sm font-medium text-white bg-green-500 hover:bg-green-600 rounded shadow-sm disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-white bg-green-500 hover:bg-green-600 rounded shadow-sm disabled:opacity-50 inline-flex items-center gap-2"
               disabled={isLoading || !name.trim()}
             >
-              {isLoading ? 'Salvando...' : 'Confirmar'}
+              {isLoading && <SaveSpinner />}{isLoading ? 'Salvando...' : 'Confirmar'}
             </button>
           </div>
         </div>

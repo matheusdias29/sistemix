@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react'
+import SaveSpinner from './SaveSpinner'
 
 export default function CloseCashModal({ open, onClose, onConfirm, financials }) {
   const [values, setValues] = useState({}) // { [method]: number }
   const [observations, setObservations] = useState('')
+  const [saving, setSaving] = useState(false)
 
   // Init/Reset state when modal opens
   useEffect(() => {
     if (open) {
       setValues({})
       setObservations('')
+      setSaving(false)
     }
   }, [open])
 
@@ -49,7 +52,8 @@ export default function CloseCashModal({ open, onClose, onConfirm, financials })
     setValues(newValues)
   }
 
-  const handleSave = () => {
+  const handleSave = async () => {
+    if (saving) return
     // Validate if necessary? For now just confirm even with diffs
     const closingData = {
       registered: financials.methods,
@@ -64,7 +68,12 @@ export default function CloseCashModal({ open, onClose, onConfirm, financials })
       totalRegistered,
       totalInformado
     }
-    onConfirm(closingData)
+    setSaving(true)
+    try {
+      await onConfirm(closingData)
+    } finally {
+      setSaving(false)
+    }
   }
 
   const formatMoney = (v) => Number(v||0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -194,9 +203,10 @@ export default function CloseCashModal({ open, onClose, onConfirm, financials })
           </button>
           <button
             onClick={handleSave}
-            className="px-6 py-2 bg-green-500 hover:bg-green-600 text-white rounded text-sm font-medium shadow-sm transition-colors"
+            disabled={saving}
+            className="px-6 py-2 bg-green-500 hover:bg-green-600 text-white rounded text-sm font-medium shadow-sm transition-colors disabled:opacity-60 inline-flex items-center gap-2"
           >
-            ✓ Salvar
+            {saving && <SaveSpinner />}{saving ? 'Salvando...' : '✓ Salvar'}
           </button>
         </div>
       </div>

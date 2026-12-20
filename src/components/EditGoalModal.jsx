@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { updateGoal, removeGoal } from '../services/goals'
+import SaveSpinner from './SaveSpinner'
 
 export default function EditGoalModal({ open, onClose, goal }){
   const [monthYear, setMonthYear] = useState('')
@@ -122,7 +123,7 @@ export default function EditGoalModal({ open, onClose, goal }){
           <button className="px-3 py-2 text-sm rounded text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors" onClick={handleRemove} disabled={saving}>Excluir</button>
           <div className="flex gap-2">
             <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors" onClick={onClose} disabled={saving}>Cancelar</button>
-            <button className="px-3 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700 transition-colors" onClick={handleConfirm} disabled={saving}>Salvar</button>
+            <button className="px-3 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700 transition-colors inline-flex items-center gap-2 disabled:opacity-60" onClick={handleConfirm} disabled={saving}>{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
           </div>
         </div>
       </div>

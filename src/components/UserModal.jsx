@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import Switch from './Switch'
 import PermissionsModal from './PermissionsModal'
+import SaveSpinner from './SaveSpinner'
 
 export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
   const [name, setName] = useState(user?.name || '')
@@ -27,6 +28,7 @@ export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
   const [password, setPassword] = useState('')
   const [passwordConfirm, setPasswordConfirm] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
   // --- Acesso a Lojas (NOVA FEATURE) ---
   // Se NÃO TEM settings salvos (default) → "storesAllAccess = true" (libera todas, comportamento anterior).
@@ -78,8 +80,9 @@ export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
     return 'staff'
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e?.preventDefault?.()
+    if (saving) return
     // Validação de senha apenas no cadastro (user inexistente)
     if (!user) {
       const pass = String(password || '')
@@ -110,7 +113,12 @@ export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
       // Inclui senha apenas na criação
       ...(user ? {} : { password: String(password) })
     }
-    onSave(payload)
+    setSaving(true)
+    try {
+      await onSave(payload)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -306,7 +314,7 @@ export default function UserModal({ user, onClose, onSave, ownerStores = [] }){
 
           <div className="flex items-center justify-end gap-2 pt-2">
             <button type="button" className="btn btn-light" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary">Salvar</button>
+            <button type="submit" className="btn btn-primary inline-flex items-center gap-2" disabled={saving}>{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
           </div>
         </form>
       </div>

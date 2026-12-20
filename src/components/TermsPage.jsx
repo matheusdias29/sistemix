@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { jsPDF } from 'jspdf'
 import { listenTerms, addTerm, updateTerm, deleteTerm, seedDefaultTerms } from '../services/terms'
+import SaveSpinner from './SaveSpinner'
 
 const TERM_OPTIONS = [
   { id: 'termo-compra-aparelhos', label: 'TERMO COMPRA DE APARELHOS' },
@@ -208,6 +209,8 @@ export default function TermsPage({ storeId, user }) {
   const [newTermName, setNewTermName] = useState('')
   const [editingLabelId, setEditingLabelId] = useState(null)
   const [editingLabelValue, setEditingLabelValue] = useState('')
+  const [savingDefault, setSavingDefault] = useState(false)
+  const [addingTerm, setAddingTerm] = useState(false)
 
   useEffect(() => {
     if (!storeId) {
@@ -251,13 +254,16 @@ export default function TermsPage({ storeId, user }) {
   }
 
   const handleSaveDefault = async () => {
-    if (!selectedTermId) return
+    if (!selectedTermId || savingDefault) return
+    setSavingDefault(true)
     try {
       await updateTerm(selectedTermId, { text: editorText })
       alert('Texto padrão atualizado e salvo para todos os usuários!')
     } catch (error) {
       console.error(error)
       alert('Erro ao salvar texto.')
+    } finally {
+      setSavingDefault(false)
     }
   }
 
@@ -278,7 +284,8 @@ export default function TermsPage({ storeId, user }) {
   }
 
   const handleAddTerm = async () => {
-    if (!newTermName.trim()) return
+    if (!newTermName.trim() || addingTerm) return
+    setAddingTerm(true)
     
     try {
       const label = newTermName.toUpperCase()
@@ -301,6 +308,8 @@ export default function TermsPage({ storeId, user }) {
     } catch (error) {
       console.error(error)
       alert('Erro ao adicionar termo.')
+    } finally {
+      setAddingTerm(false)
     }
   }
 
@@ -474,10 +483,10 @@ export default function TermsPage({ storeId, user }) {
                 />
                 <button
                   onClick={handleAddTerm}
-                  disabled={!newTermName.trim()}
-                  className="px-3 py-2 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 disabled:opacity-50"
+                  disabled={!newTermName.trim() || addingTerm}
+                  className="px-3 py-2 bg-blue-600 text-white text-xs rounded hover:bg-blue-700 disabled:opacity-50 inline-flex items-center gap-2"
                 >
-                  Adicionar
+                  {addingTerm && <SaveSpinner />}{addingTerm ? 'Salvando...' : 'Adicionar'}
                 </button>
               </div>
             )}
@@ -496,9 +505,10 @@ export default function TermsPage({ storeId, user }) {
                 <button
                   type="button"
                   onClick={handleSaveDefault}
-                  className="mr-auto px-4 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700"
+                  disabled={savingDefault}
+                  className="mr-auto px-4 py-2 rounded bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-60 inline-flex items-center gap-2"
                 >
-                  Salvar como Texto Padrão
+                  {savingDefault && <SaveSpinner />}{savingDefault ? 'Salvando...' : 'Salvar como Texto Padrão'}
                 </button>
               )}
               

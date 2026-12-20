@@ -5,6 +5,8 @@ import { listenStore, updateStore } from '../services/stores'
 import { listenCurrentCash } from '../services/cash'
 import { listenSubUsers, getOwner } from '../services/users'
 import CommissionsModal from './CommissionsModal'
+import SaveSpinner from './SaveSpinner'
+import { parseLocalDate, isBilledSaleStatus, isBilledOSStatus } from '../lib/finance'
 import pixIcon from '../assets/pix.svg'
 import { 
   Receipt, 
@@ -164,21 +166,7 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
     return () => clearTimeout(timer)
   }, [storeId, user?.id, user?.ownerId])
 
-  const toDate = (ts) => {
-    if (!ts) return null
-    if (ts?.toDate && typeof ts.toDate === 'function') return ts.toDate()
-    if (typeof ts === 'string') {
-      if (ts.includes('/')) {
-        const [d, m, y] = ts.split('/')
-        return new Date(Number(y), Number(m) - 1, Number(d))
-      }
-      const parsed = new Date(ts)
-      return isNaN(parsed.getTime()) ? null : parsed
-    }
-    if (typeof ts === 'number') return new Date(ts)
-    if (ts instanceof Date) return isNaN(ts.getTime()) ? null : ts
-    return null
-  }
+  const toDate = (ts) => parseLocalDate(ts)
   const isSameDay = (a, b) => (
     a.getFullYear() === b.getFullYear() &&
     a.getMonth() === b.getMonth() &&
@@ -187,9 +175,9 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
 
   const getOrderStatusFlags = (o) => {
     const s = (o?.status || '').toLowerCase()
-    const isSale = s === 'venda' || s === 'cliente final' || s === 'cliente lojista'
-      || s.includes('pedido') || s.includes('condicional') || s.includes('orçamento')
-    const isOS = isOsFinalizadaFaturada(o?.status)
+    // Só venda faturada conta no dashboard (pedido/orçamento/condicional não)
+    const isSale = isBilledSaleStatus(o?.status)
+    const isOS = isOsFinalizadaFaturada(o?.status, o)
     const isBilled = (isSale || isOS) && !s.includes('cancelad')
     return { s, isSale, isOS, isBilled }
   }
@@ -236,11 +224,12 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
 
   const vendasHoje = useMemo(() => orders.filter(o => {
     const s = (o.status || '').toLowerCase()
-    const isVenda = s === 'venda' || s === 'cliente final' || s === 'cliente lojista'
+    const isVenda = isBilledSaleStatus(o.status)
     if (!isVenda) return false
     return orderHasPaymentOnDay(o, today)
   }), [orders, today])
-  function isOsFinalizadaFaturada(status){
+  function isOsFinalizadaFaturada(status, order){
+    if (order?.type === 'sale') return false // venda "Finalizado" não é OS
     const s = (status || '').toLowerCase()
     // Aceita status que indicam finalização ou faturamento
     if (s.includes('faturada') || s.includes('faturado')) return true
@@ -257,7 +246,7 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
     return false
   }
   const osFinalizadasHoje = useMemo(() => orders.filter(o => {
-    if (!isOsFinalizadaFaturada(o.status)) return false
+    if (!isOsFinalizadaFaturada(o.status, o)) return false
     return orderHasPaymentOnDay(o, today)
   }), [orders, today])
 
@@ -279,8 +268,8 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
       d.setDate(today.getDate() - i)
       const vendasNoDia = orders.filter(o => {
         const s = (o.status || '').toLowerCase()
-        const isVenda = s === 'venda' || s === 'cliente final' || s === 'cliente lojista'
-        const isOs = isOsFinalizadaFaturada(o.status)
+        const isVenda = isBilledSaleStatus(o.status)
+        const isOs = isOsFinalizadaFaturada(o.status, o)
         if (!(isVenda || isOs)) return false
         return orderHasPaymentOnDay(o, d)
       })
@@ -306,12 +295,12 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
   const monthSalesValue = useMemo(() => monthOrders
     .filter(o => {
       const s = (o.status||'').toLowerCase()
-      return s==='venda'||s==='cliente final'||s==='cliente lojista'
+      return isBilledSaleStatus(o.status)
     })
     .reduce((acc, o) => acc + Number(o.valor || o.total || 0), 0), [monthOrders])
 
   const monthOsValue = useMemo(() => monthOrders
-    .filter(o => isOsFinalizadaFaturada(o.status))
+    .filter(o => isOsFinalizadaFaturada(o.status, o))
     .reduce((acc, o) => acc + Number(o.total || o.valor || 0), 0), [monthOrders])
 
   // Meta Vendas
@@ -334,9 +323,8 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
       const status = (o.status || '').toLowerCase()
       if (status.includes('cancelad')) return
 
-      const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista'
-        || status.includes('pedido') || status.includes('condicional') || status.includes('orçamento')
-      const isOS = isOsFinalizadaFaturada(o.status)
+      const isSale = isBilledSaleStatus(o.status)
+      const isOS = isOsFinalizadaFaturada(o.status, o)
 
       if (!isSale && !isOS) return
 
@@ -368,9 +356,8 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
       const status = (o.status || '').toLowerCase()
       if (status.includes('cancelad')) return
 
-      const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista'
-        || status.includes('pedido') || status.includes('condicional') || status.includes('orçamento')
-      const isOS = isOsFinalizadaFaturada(o.status)
+      const isSale = isBilledSaleStatus(o.status)
+      const isOS = isOsFinalizadaFaturada(o.status, o)
 
       if (isSale && (o.attendantName || o.attendant)) {
         const key = o.attendantId || o.attendant || o.attendantName
@@ -445,9 +432,8 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
       
       const currentVal = monthOrders.reduce((acc, o) => {
         const status = (o.status || '').toLowerCase()
-        const isSale = status === 'venda' || status === 'cliente final' || status === 'cliente lojista'
-        || status.includes('pedido') || status.includes('condicional') || status.includes('orçamento')
-        const isOS = isOsFinalizadaFaturada(o.status)
+        const isSale = isBilledSaleStatus(o.status)
+        const isOS = isOsFinalizadaFaturada(o.status, o)
         
         if (!isSale && !isOS) return acc
 
@@ -1268,9 +1254,9 @@ export default function HomePage({ storeId, onNavigate, onOpenSalesDay, user }){
                   type="button"
                   onClick={handleSaveBirthdayMsg}
                   disabled={savingBirthdayMsg}
-                  className="px-5 py-2 bg-pink-500 hover:bg-pink-600 disabled:opacity-60 text-white rounded text-sm font-medium shadow-sm transition-colors"
+                  className="px-5 py-2 bg-pink-500 hover:bg-pink-600 disabled:opacity-60 text-white rounded text-sm font-medium shadow-sm transition-colors inline-flex items-center gap-2"
                 >
-                  {savingBirthdayMsg ? 'Salvando...' : 'Salvar'}
+                  {savingBirthdayMsg && <SaveSpinner />}{savingBirthdayMsg ? 'Salvando...' : 'Salvar'}
                 </button>
               </div>
             </div>

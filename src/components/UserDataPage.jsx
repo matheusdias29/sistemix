@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { updateUser, updateSubUser, changeOwnerPassword, changeMemberPassword } from '../services/users'
+import SaveSpinner from './SaveSpinner'
 
 export default function UserDataPage({ user, onBack }){
   const isMember = !!user?.memberId
@@ -137,8 +138,8 @@ export default function UserDataPage({ user, onBack }){
             type="button"
             onClick={handleSaveProfile}
             disabled={saving}
-            className="px-3 py-2 rounded bg-green-600 text-white text-sm disabled:opacity-60"
-          >{saving ? 'Salvando...' : 'Salvar alterações'}</button>
+            className="px-3 py-2 rounded bg-green-600 text-white text-sm disabled:opacity-60 inline-flex items-center gap-2"
+          >{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar alterações'}</button>
         </div>
         {saveErr && <div className="mt-2 text-sm text-red-600">{saveErr}</div>}
         {saveMsg && <div className="mt-2 text-sm text-green-600">{saveMsg}</div>}
@@ -204,8 +205,8 @@ export default function UserDataPage({ user, onBack }){
             type="button"
             onClick={handleChangePassword}
             disabled={pwdSaving}
-            className="px-3 py-2 rounded bg-green-600 text-white text-sm disabled:opacity-60"
-          >{pwdSaving ? 'Salvando...' : 'Salvar alterações'}</button>
+            className="px-3 py-2 rounded bg-green-600 text-white text-sm disabled:opacity-60 inline-flex items-center gap-2"
+          >{pwdSaving && <SaveSpinner />}{pwdSaving ? 'Salvando...' : 'Salvar alterações'}</button>
         </div>
         {pwdErr && <div className="mt-2 text-sm text-red-600">{pwdErr}</div>}
         {pwdMsg && <div className="mt-2 text-sm text-green-600">{pwdMsg}</div>}

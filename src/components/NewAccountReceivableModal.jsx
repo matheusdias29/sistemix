@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react'
 import SelectClientModal from './SelectClientModal'
+import SaveSpinner from './SaveSpinner'
 import NewClientModal from './NewClientModal'
 
 export default function NewAccountReceivableModal({ onClose, onSave, onDelete, isLoading, storeId, initialData, prefillData, mode = 'create', titleOverride = '', defaultType = 'receivable', user }) {
@@ -307,9 +308,9 @@ export default function NewAccountReceivableModal({ onClose, onSave, onDelete, i
             <button
               onClick={handleSubmit}
               disabled={isLoading}
-              className="px-6 py-2 bg-green-500 text-white font-medium rounded hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 shadow-md transition-all transform active:scale-95 disabled:opacity-50"
+              className="px-6 py-2 bg-green-500 text-white font-medium rounded hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-700 shadow-md transition-all transform active:scale-95 disabled:opacity-50 inline-flex items-center gap-2"
             >
-              {isLoading ? 'Salvando...' : '✓ Salvar'}
+              {isLoading && <SaveSpinner />}{isLoading ? 'Salvando...' : '✓ Salvar'}
             </button>
         </div>
       </div>

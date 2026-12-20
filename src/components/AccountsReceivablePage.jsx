@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { todayLocalKey } from '../lib/finance'
 import { listenAccountsReceivable, addAccountReceivable, updateAccountReceivable, removeAccountReceivable } from '../services/accountsReceivable'
 import NewAccountReceivableModal from './NewAccountReceivableModal'
 import SalesDateFilterModal from './SalesDateFilterModal'
@@ -455,7 +456,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
 
   // Agrupar por Cliente
   const { grouped, totalReceivable, totalOverdue, totalCredits } = useMemo(() => {
-    const today = new Date().toISOString().split('T')[0]
+    const today = todayLocalKey()
     
     let tReceivable = 0
     let tOverdue = 0
@@ -579,7 +580,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
     const key = detailGroup.clientName || 'Cliente Sem Nome'
     return accounts.filter(acc => getResolvedClientName(acc) === key)
   }, [accounts, detailGroup, clientsById])
-  const detailToday = new Date().toISOString().split('T')[0]
+  const detailToday = todayLocalKey()
 
   let detailTotalReceivable = 0
   let detailTotalPaid = 0
@@ -658,6 +659,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
   }
 
   const finalizeReceivePayments = async () => {
+    if (isLoading) return
     if (!receiveTargetAccounts.length) {
       setReceivePayMethodsOpen(false)
       return
@@ -666,7 +668,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
       return
     }
 
-    const todayStr = new Date().toISOString().split('T')[0]
+    const todayStr = todayLocalKey()
 
     const paymentsToSave = receivePayments.map(p => ({
       method: p.method,
@@ -813,6 +815,30 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
     } catch (error) {
       console.error(error)
       alert('Erro ao salvar conta')
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleDeleteSelectedDetail = async () => {
+    if (!isOwner && !perms.receivables?.delete) {
+      alert('Sem permissão para excluir contas a receber.')
+      return
+    }
+    const targets = filteredDetailItems.filter(acc => selectedDetailIds.has(acc.id))
+    if (targets.length === 0) return
+    const total = targets.reduce((sum, acc) => sum + Number(acc.remainingValue ?? acc.value ?? 0), 0)
+    const ok = window.confirm(`Excluir ${targets.length} parcela(s) selecionada(s), no total de ${money(total)}? Esta ação não pode ser desfeita.`)
+    if (!ok) return
+    try {
+      setIsLoading(true)
+      for (const acc of targets) {
+        await removeAccountReceivable(acc.id)
+      }
+      setSelectedDetailIds(new Set())
+    } catch (error) {
+      console.error(error)
+      alert('Erro ao excluir parcelas selecionadas')
     } finally {
       setIsLoading(false)
     }
@@ -1237,6 +1263,18 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                 </div>
               </div>
 
+              {selectedDetailIds.size > 0 && (isOwner || perms.receivables?.delete) && (
+                <div className="flex items-center justify-end">
+                  <button
+                    onClick={handleDeleteSelectedDetail}
+                    disabled={isLoading}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 disabled:cursor-not-allowed"
+                  >
+                    Excluir selecionadas ({selectedDetailIds.size})
+                  </button>
+                </div>
+              )}
+
               {detailTab === 'receivable' && selectedDetailTotal > 0 && (
                 <div className="flex items-center justify-end">
                   <span className="text-sm text-gray-700 mr-3">
@@ -1259,7 +1297,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                 <table className="min-w-full divide-y divide-gray-100">
                   <thead className="bg-gray-50">
                     <tr>
-                      {detailTab === 'receivable' && (
+                      {(
                         <th className="px-4 py-2 w-10 text-center">
                           <input
                             type="checkbox"
@@ -1304,7 +1342,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                     {filteredDetailItems.length === 0 ? (
                       <tr>
                         <td
-                          colSpan={detailTab === 'receivable' ? 8 : 7}
+                          colSpan={8}
                           className="px-4 py-6 text-center text-sm text-gray-500"
                         >
                           Nenhuma conta encontrada.
@@ -1324,7 +1362,7 @@ export default function AccountsReceivablePage({ storeId, user, store }) {
                               openEditModal(acc)
                             }}
                           >
-                            {detailTab === 'receivable' && (
+                            {(
                               <td className="px-4 py-2 text-center">
                                 <input
                                   type="checkbox"

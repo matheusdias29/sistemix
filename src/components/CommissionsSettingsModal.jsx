@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { updateStore } from '../services/stores'
+import SaveSpinner from './SaveSpinner'
 
 export default function CommissionsSettingsModal({ store, onClose }) {
   const [salesAttendantPercent, setSalesAttendantPercent] = useState('')
@@ -121,7 +122,7 @@ export default function CommissionsSettingsModal({ store, onClose }) {
             className="px-4 py-2 text-sm font-medium text-white bg-green-600 hover:bg-green-700 rounded-lg shadow-sm transition-colors flex items-center gap-2"
             disabled={saving}
           >
-            {saving ? 'Salvando...' : 'Salvar Configurações'}
+            {saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar Configurações'}
           </button>
         </div>
       </div>

@@ -12,6 +12,7 @@ import NewSupplierModal from './NewSupplierModal'
 import SelectCategoryModal from './SelectCategoryModal'
 import SelectSupplierModal from './SelectSupplierModal'
 import { applyProductsPatchesToDiskCache, upsertProductsToDiskCache, getStockTextColorClass } from '../lib/datacache'
+import SaveSpinner from './SaveSpinner'
 
 export const ensureSupplierInStore = async (supplierData, targetStoreId) => {
   if (!supplierData || !supplierData.name) return
@@ -581,12 +582,18 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
       const sale = parseFloat(salePrice) || 0
       const promo = promoPrice ? (parseFloat(promoPrice) || 0) : null
 
-      const hasVars = variationsData.length > 0
+      // Com 1 precificação, a tela mostra o campo principal "Preço de venda";
+      // sem sincronizar nela, o salvamento usava o preço antigo da variação
+      // e a edição de preço "não pegava".
+      const effectiveVariationsData = variationsData.length === 1
+        ? [{ ...variationsData[0], cost: parseFloat(cost) || 0, salePrice: sale, promoPrice: promo, priceMin: promo ?? sale, priceMax: sale }]
+        : variationsData
+      const hasVars = effectiveVariationsData.length > 0
       const priceCandidates = hasVars
-        ? variationsData.map(v => (v.promoPrice != null ? (parseFloat(v.promoPrice) || 0) : (parseFloat(v.salePrice) || 0)))
+        ? effectiveVariationsData.map(v => (v.promoPrice != null ? (parseFloat(v.promoPrice) || 0) : (parseFloat(v.salePrice) || 0)))
         : [promo ?? sale]
       const salePrices = hasVars
-        ? variationsData.map(v => parseFloat(v.salePrice) || 0)
+        ? effectiveVariationsData.map(v => parseFloat(v.salePrice) || 0)
         : [sale]
       const priceMinAgg = Math.min(...priceCandidates)
       const priceMaxAgg = Math.max(...salePrices)
@@ -595,11 +602,16 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
       const finalStock = parseInt(stock, 10) || 0
       const finalStockMin = parseInt(stockMin, 10) || 0
 
-      const variationsCount = hasVars ? variationsData.length : (parseInt(variations) || 0)
+      const variationsCount = hasVars ? effectiveVariationsData.length : (parseInt(variations) || 0)
 
       // Sincroniza o estoque em todas as variações para consistência interna
-      const syncedVariationsData = hasVars 
-        ? variationsData.map(v => ({ ...v, stock: finalStock, stockMin: finalStockMin }))
+      // e normaliza priceMin/priceMax de cada precificação a partir do preço editado
+      const syncedVariationsData = hasVars
+        ? effectiveVariationsData.map(v => {
+            const vSale = parseFloat(v.salePrice) || 0
+            const vPromo = v.promoPrice != null ? (parseFloat(v.promoPrice) || 0) : null
+            return { ...v, salePrice: vSale, promoPrice: vPromo, priceMin: vPromo ?? vSale, priceMax: vSale, stock: finalStock, stockInitial: finalStock, stockMin: finalStockMin }
+          })
         : []
 
       const allVarNames = hasVars ? syncedVariationsData.map((v, idx) => (v.name || `Precificação ${idx+1}`)) : []
@@ -789,9 +801,9 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
             variations: variationsDeltasForced,
           })
           if (txResult && txResult.patch) finalPatchFromTx = txResult.patch
-          if (txResult && txResult.patch) {
-            patchesForCacheDisk.push({ productId: product.id, patch: txResult.patch })
-          }
+          // NÃO empurrar o patch da transação pro cache em disco: ele carrega
+          // precificações antigas e, sem ordem garantida vs. o upsert completo
+          // abaixo, poderia pousar depois e ressuscitar o preço velho na tela.
         } catch (txErr) {
           console.warn('[NewProductModal] Transação delta falhou. Usando fallback direto no updateProduct (ainda sim funciona):', txErr)
         }
@@ -806,9 +818,18 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
               stock: Number(finalPatchFromTx.stock ?? finalStock),
               stockInitial: Number(finalPatchFromTx.stockInitial ?? finalStock),
               stockMin: Number(finalPatchFromTx.stockMin ?? finalStockMin),
-              variationsData: Array.isArray(finalPatchFromTx.variationsData)
-                ? finalPatchFromTx.variationsData
-                : (hasVars ? syncedVariationsData : undefined),
+              // BUG corrigido: finalPatchFromTx.variationsData vem do servidor
+              // (preços ANTIGOS, só estoque ajustado). Usá-lo aqui apagava a
+              // edição de preço sempre que a transação de estoque rodava.
+              // Mantemos as precificações editadas e só aplicamos o estoque final.
+              variationsData: hasVars
+                ? syncedVariationsData.map(v => ({
+                    ...v,
+                    stock: Number(finalPatchFromTx.stock ?? finalStock),
+                    stockInitial: Number(finalPatchFromTx.stockInitial ?? finalStock),
+                    stockMin: Number(finalPatchFromTx.stockMin ?? finalStockMin),
+                  }))
+                : undefined,
             }
           : {
               stock: finalStock,
@@ -1049,7 +1070,8 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                               stock: txRes.patch.stock,
                               stockInitial: txRes.patch.stockInitial,
                               stockMin: txRes.patch.stockMin,
-                              variationsData: txRes.patch.variationsData,
+                              // preços editados + só estoque do patch (idem loja origem)
+                              variationsData: syncedVariationsData.map(v => ({ ...v, stock: Number(txRes.patch.stock ?? v.stock ?? 0), stockInitial: Number(txRes.patch.stockInitial ?? v.stock ?? 0), stockMin: Number(txRes.patch.stockMin ?? v.stockMin ?? 0) })),
                             })
                             patchesForCacheDisk.push({ productId: targetProduct.id, patch: txRes.patch })
                           } else {
@@ -1057,7 +1079,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                               stock: sourceStockData.stock,
                               stockInitial: sourceStockData.stockInitial,
                               stockMin: sourceStockData.stockMin,
-                              variationsData: buildSyncedVariations([], sourceStockData),
+                              variationsData: buildSyncedVariations(syncedVariationsData, sourceStockData),
                             })
                           }
                         } catch (txErr2) {
@@ -1066,7 +1088,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                             stock: sourceStockData.stock,
                             stockInitial: sourceStockData.stockInitial,
                             stockMin: sourceStockData.stockMin,
-                            variationsData: buildSyncedVariations([], sourceStockData),
+                            variationsData: buildSyncedVariations(syncedVariationsData, sourceStockData),
                           })
                         }
                       } else {
@@ -1076,12 +1098,13 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                           stock: Number(targetProduct.stock ?? 0),
                           stockInitial: Number(targetProduct.stockInitial ?? 0),
                           stockMin: Number(targetProduct.stockMin ?? 0),
-                          variationsData: fallbackVars.length > 0
-                            ? fallbackVars.map(v => ({
+                          // preços novos, estoque preservado da loja destino
+                          variationsData: syncedVariationsData.length > 0
+                            ? syncedVariationsData.map((v, idx) => ({
                                 ...v,
-                                stock: Number(v.stock ?? targetProduct.stock ?? 0),
-                                stockInitial: Number(v.stockInitial ?? targetProduct.stockInitial ?? 0),
-                                stockMin: Number(v.stockMin ?? targetProduct.stockMin ?? 0),
+                                stock: Number(fallbackVars[idx]?.stock ?? targetProduct.stock ?? 0),
+                                stockInitial: Number(fallbackVars[idx]?.stockInitial ?? targetProduct.stockInitial ?? 0),
+                                stockMin: Number(fallbackVars[idx]?.stockMin ?? targetProduct.stockMin ?? 0),
                               }))
                             : []
                         })
@@ -1094,6 +1117,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
 
                       const createPayload = {
                         ...data,
+                        variationsData: syncedVariationsData,
                         createdBy: user?.name || 'Sistema',
                         storeId: store.id,
                         categoryId: targetCategoryId
@@ -1587,7 +1611,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
 
     <div>
       <div className="flex items-center gap-4 mb-3">
-        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Quantidade de Precificações:</span>
+        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Precificações:</span>
         {pricingConfig.groups && pricingConfig.groups.length > 0 ? (
           <div className="flex items-center bg-gray-100 dark:bg-gray-700 rounded-lg p-1 border dark:border-gray-600">
             {pricingConfig.groups.map((g, idx) => (
@@ -1835,7 +1859,7 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
 
   <div className="mt-3 flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-3">
     <button type="button" onClick={close} className="w-full sm:w-auto px-3 py-2 border dark:border-gray-600 rounded text-sm dark:text-gray-300 dark:hover:bg-gray-700">Cancelar</button>
-    <button disabled={saving} type="submit" className="w-full sm:w-auto px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60">Confirmar</button>
+    <button disabled={saving} type="submit" className="w-full sm:w-auto px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 inline-flex items-center justify-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Confirmar'}</button>
   </div>
 </div>
         </form>

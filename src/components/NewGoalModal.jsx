@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { addGoal } from '../services/goals'
+import SaveSpinner from './SaveSpinner'
 
 export default function NewGoalModal({ open, onClose, storeId, initialType }){
   const [monthYear, setMonthYear] = useState('')
@@ -113,7 +114,7 @@ export default function NewGoalModal({ open, onClose, storeId, initialType }){
         </div>
         <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
           <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors" onClick={onClose} disabled={saving}>Cancelar</button>
-          <button className="px-3 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700 transition-colors" onClick={handleConfirm} disabled={saving}>Confirmar</button>
+          <button className="px-3 py-2 text-sm rounded bg-green-600 text-white hover:bg-green-700 transition-colors inline-flex items-center gap-2 disabled:opacity-60" onClick={handleConfirm} disabled={saving}>{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Confirmar'}</button>
         </div>
       </div>
     </div>

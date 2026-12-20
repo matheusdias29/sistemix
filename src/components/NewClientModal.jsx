@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { addClient, updateClient, getNextClientCode, findClientByDocument } from '../services/clients'
 import { searchCep } from '../services/cep'
+import SaveSpinner from './SaveSpinner'
 
 export default function NewClientModal({ open, onClose, isEdit=false, client=null, storeId, onSuccess, user, initialValues, saveDraft }){
   const [name, setName] = useState('')
@@ -432,7 +433,7 @@ export default function NewClientModal({ open, onClose, isEdit=false, client=nul
               </label>
               <div className="flex items-center gap-3">
                 <button type="button" onClick={close} className="px-3 py-2 border dark:border-gray-600 rounded text-sm hover:bg-gray-50 dark:hover:bg-gray-700 dark:text-gray-200 transition-colors">Cancelar</button>
-                <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 hover:bg-green-700 transition-colors">Salvar</button>
+                <button disabled={saving} type="submit" className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 hover:bg-green-700 transition-colors inline-flex items-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
               </div>
             </div>
           </div>

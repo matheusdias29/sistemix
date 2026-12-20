@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react'
+import { todayLocalKey } from '../lib/finance'
 import FinancialCategoriesTab from './FinancialCategoriesTab'
+import SaveSpinner from './SaveSpinner'
 import NewAccountPayableModal from './NewAccountPayableModal'
 import SalesDateFilterModal from './SalesDateFilterModal'
 import AccountsPayableFilterModal from './AccountsPayableFilterModal'
@@ -368,7 +370,7 @@ export default function AccountsPayablePage({ storeId, user, store }) {
         }
         if (isFullyPaid) {
           patch.status = 'paid'
-          patch.paymentDate = new Date().toISOString().split('T')[0]
+          patch.paymentDate = todayLocalKey()
         } else {
           patch.status = 'pending'
         }
@@ -564,7 +566,7 @@ export default function AccountsPayablePage({ storeId, user, store }) {
           status: 'paid',
           paidValue: acc.originalValue, // Assume pagamento total por enquanto
           remainingValue: 0,
-          paymentDate: new Date().toISOString().split('T')[0] // Data de hoje YYYY-MM-DD
+          paymentDate: todayLocalKey() // Data de hoje YYYY-MM-DD
         })
 
         // Lança no caixa (Removido por solicitação)
@@ -1412,9 +1414,7 @@ export default function AccountsPayablePage({ storeId, user, store }) {
                 disabled={isLoading || Math.round(totalPay * 100) <= 0}
                 className="px-5 py-2 text-sm font-bold text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-sm flex items-center gap-2"
               >
-                {isLoading ? (
-                  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
-                ) : null}
+                {isLoading && <SaveSpinner />}
                 {isLoading ? 'Processando...' : 'Confirmar Pagamento'}
               </button>
             </div>

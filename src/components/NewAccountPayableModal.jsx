@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import Switch from './Switch'
+import SaveSpinner from './SaveSpinner'
 import SelectSupplierModal from './SelectSupplierModal'
 import NewSupplierModal from './NewSupplierModal'
 import SelectFinancialCategoryModal from './SelectFinancialCategoryModal'
@@ -292,7 +293,7 @@ export default function NewAccountPayableModal({ onClose, onSave, onDelete, isLo
               disabled={isLoading}
               className="px-6 py-2 bg-green-500 text-white font-medium rounded hover:bg-green-600 dark:bg-green-600 dark:hover:bg-green-500 shadow-md transition-all transform active:scale-95 disabled:opacity-50 disabled:shadow-none text-sm flex items-center gap-2"
             >
-              <span className="text-lg">✓</span> {isLoading ? 'Salvando...' : 'Salvar'}
+              {isLoading && <SaveSpinner />}{!isLoading && <span className="text-lg">✓</span>} {isLoading ? 'Salvando...' : 'Salvar'}
             </button>
         </div>
       </div>

@@ -4,10 +4,12 @@ import { listenOrders } from '../services/orders'
 import { updateAccountReceivable } from '../services/accountsReceivable'
 import SaleDetailModal from './SaleDetailModal'
 import CloseCashModal from './CloseCashModal'
+import SaveSpinner from './SaveSpinner'
 import pixIcon from '../assets/pix.svg'
 import { Trash2 } from 'lucide-react'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { isBilledSaleStatus, isBilledOSStatus } from '../lib/finance'
 
 const parseCurrency = (val) => {
   if (!val) return 0
@@ -212,6 +214,7 @@ export default function POSPage({ storeId, user, adminAccess = false }){
 
   const handleSaveWithdrawal = async (e) => {
     e.preventDefault()
+    if (transSaving) return
     if (!currentCash) return
 
     try {
@@ -323,6 +326,7 @@ export default function POSPage({ storeId, user, adminAccess = false }){
 
   const handleSaveTransaction = async (e) => {
     e.preventDefault()
+    if (transSaving) return
     if (!currentCash) return
     
     const val = parseCurrency(transValue)
@@ -628,8 +632,15 @@ export default function POSPage({ storeId, user, adminAccess = false }){
         return 'final'
       }
 
+      const manualOrderIds = new Set((cash.transactions || []).map(t => t?.originalOrder?.id).filter(Boolean))
       orders.forEach(o => {
         if (o.status && String(o.status).toLowerCase().includes('cancel')) return
+        // Caixa reconcilia com DRE/dashboard: só venda/OS FATURADA entra.
+        // Pedido/orçamento/OS em andamento com pagamento não é receita do caixa,
+        // e ordem já lançada como transação manual não conta duas vezes.
+        const isOSOrder = o.type === 'service_order'
+        if (isOSOrder ? !isBilledOSStatus(o.status) : !isBilledSaleStatus(o.status)) return
+        if (manualOrderIds.has(o.id)) return
         if (o.payments && Array.isArray(o.payments) && o.payments.length > 0) {
           const paymentsInThisCash = []
 
@@ -1172,7 +1183,7 @@ export default function POSPage({ storeId, user, adminAccess = false }){
                       disabled={transSaving}
                       className="px-6 py-2 bg-green-500 hover:bg-green-600 rounded text-white text-sm font-bold transition-colors shadow-sm flex items-center gap-2"
                     >
-                      {transSaving ? 'Salvando...' : (
+                      {transSaving ? (<><SaveSpinner /> Salvando...</>) : (
                         <>
                           <span>✔</span> Salvar
                         </>
@@ -1247,7 +1258,7 @@ export default function POSPage({ storeId, user, adminAccess = false }){
                           : 'bg-red-500 hover:bg-red-600'
                       }`}
                     >
-                      {transSaving ? 'Salvando...' : (
+                      {transSaving ? (<><SaveSpinner /> Salvando...</>) : (
                         <>
                           <span>✔</span> Confirmar
                         </>
@@ -1827,7 +1838,7 @@ export default function POSPage({ storeId, user, adminAccess = false }){
                   className="flex-1 py-2.5 text-sm font-medium text-white bg-green-500 hover:bg-green-600 rounded shadow-sm transition-colors flex items-center justify-center gap-2"
                   disabled={opening}
                 >
-                  {opening ? 'Abrindo...' : (
+                  {opening ? (<><SaveSpinner /> Abrindo...</>) : (
                     <>
                       <span>✔</span> Abrir Caixa
                     </>

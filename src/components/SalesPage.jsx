@@ -9,6 +9,7 @@ import SalesAdvancedFilterModal from './SalesAdvancedFilterModal'
 import SelectColumnsModal from './SelectColumnsModal'
 import pixIcon from '../assets/pix.svg'
 import { updateStore } from '../services/stores'
+import SaveSpinner from './SaveSpinner'
 
 const tabs = [
   { key: 'todos', label: 'Todos' },
@@ -812,7 +813,21 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
           <div className="h-px bg-gray-100 dark:bg-gray-700 my-1"></div>
           </>
           )}
-          <button className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+          <button
+            className="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors"
+            onClick={async () => {
+              setOptionsOpen(false)
+              const slug = store?.catalogSlug
+              if (!slug) { window.alert('Catálogo ainda não ativado. Ative em Catálogo para gerar o link.'); return }
+              const link = `https://sistemixcomercio.app.br/${slug}`
+              try {
+                await navigator.clipboard.writeText(link)
+                window.alert('Link do catálogo copiado: ' + link)
+              } catch {
+                window.prompt('Copie o link do catálogo:', link)
+              }
+            }}
+          >
             Meu link do catálogo
           </button>
         </div>,
@@ -1195,10 +1210,10 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                     setReceiptConfigSaving(false)
                   }
                 }}
-                className="flex-1 py-2 bg-green-600 text-white rounded text-sm font-medium hover:bg-green-700 disabled:opacity-60"
+                className="flex-1 py-2 bg-green-600 text-white rounded text-sm font-medium hover:bg-green-700 disabled:opacity-60 inline-flex items-center justify-center gap-2"
                 disabled={receiptConfigSaving}
               >
-                {receiptConfigSaving ? 'Salvando...' : 'Salvar'}
+                {receiptConfigSaving && <SaveSpinner />}{receiptConfigSaving ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
           </div>

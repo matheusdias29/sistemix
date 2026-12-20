@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { addFee, listenFees, updateFee } from '../services/stores'
 import Switch from './Switch'
+import SaveSpinner from './SaveSpinner'
 
 function formatCurrencyBRL(value){
   try{
@@ -48,6 +49,7 @@ function NewFeeModal({ open, onClose, onCreated }){
   const [type, setType] = useState('fixed') // fixed | percent
   const [active, setActive] = useState(false)
   const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
 
   useEffect(()=>{
     if(!open){
@@ -97,8 +99,10 @@ function NewFeeModal({ open, onClose, onCreated }){
             Voltar
           </button>
           <button
-            className="text-sm px-3 py-2 rounded bg-[#00c853] hover:bg-[#00b74a] text-white flex items-center gap-2"
-            onClick={()=>{
+            className="text-sm px-3 py-2 rounded bg-[#00c853] hover:bg-[#00b74a] text-white flex items-center gap-2 disabled:opacity-60"
+            disabled={saving}
+            onClick={async ()=>{
+              if (saving) return
               const errs = {}
               if(!name?.trim()) errs.name = true
               const num = Number(value)
@@ -108,12 +112,17 @@ function NewFeeModal({ open, onClose, onCreated }){
               else if(type==='fixed' && num < 0) errs.value = true
               setErrors(errs)
               if(Object.keys(errs).length===0){
-                onCreated({ name: name.trim(), value: num, type, active })
+                setSaving(true)
+                try {
+                  await onCreated({ name: name.trim(), value: num, type, active })
+                } finally {
+                  setSaving(false)
+                }
               }
             }}
           >
-            <span>✓</span>
-            Confirmar
+            {saving ? <SaveSpinner /> : <span>✓</span>}
+            {saving ? 'Salvando...' : 'Confirmar'}
           </button>
         </div>
       </div>
@@ -127,6 +136,7 @@ function EditFeeModal({ open, onClose, item, storeId, onUpdated }){
   const [type, setType] = useState('fixed') // fixed | percent
   const [active, setActive] = useState(true)
   const [errors, setErrors] = useState({})
+  const [saving, setSaving] = useState(false)
 
   useEffect(()=>{
     if(open && item){
@@ -153,7 +163,9 @@ function EditFeeModal({ open, onClose, item, storeId, onUpdated }){
   }
 
   const handleConfirm = async () => {
+    if(saving) return
     if(!validate()) return
+    setSaving(true)
     try{
       await updateFee(storeId, item.id, {
         name: String(name).trim(),
@@ -166,6 +178,8 @@ function EditFeeModal({ open, onClose, item, storeId, onUpdated }){
     }catch(err){
       console.error('updateFee error', err)
       setErrors(prev=>({ ...prev, submit: 'Falha ao salvar. Tente novamente.' }))
+    }finally{
+      setSaving(false)
     }
   }
 
@@ -212,11 +226,12 @@ function EditFeeModal({ open, onClose, item, storeId, onUpdated }){
             Cancelar
           </button>
           <button
-            className="text-sm px-3 py-2 rounded bg-[#00c853] hover:bg-[#00b74a] text-white flex items-center gap-2"
+            className="text-sm px-3 py-2 rounded bg-[#00c853] hover:bg-[#00b74a] text-white flex items-center gap-2 disabled:opacity-60"
             onClick={handleConfirm}
+            disabled={saving}
           >
-            <span>✓</span>
-            Confirmar
+            {saving ? <SaveSpinner /> : <span>✓</span>}
+            {saving ? 'Salvando...' : 'Confirmar'}
           </button>
         </div>
       </div>

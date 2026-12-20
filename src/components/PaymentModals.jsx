@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import pixIcon from '../assets/pix.svg'
 import { listenPaymentMethods } from '../services/paymentMethods'
+import SaveSpinner from './SaveSpinner'
 
 const ICONS = {
   dinheiro: (
@@ -53,6 +54,15 @@ export function PaymentMethodsModal({ open, onClose, onChoose, onChooseMethod, o
 
   const chooseHandler = onChoose || onChooseMethod
   const [dbMethods, setDbMethods] = useState([])
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => { if (open) setSaving(false) }, [open])
+
+  const handleConfirm = async () => {
+    if (saving) return
+    setSaving(true)
+    try { await onConfirm?.() } finally { setSaving(false) }
+  }
 
   useEffect(() => {
     return listenPaymentMethods(setDbMethods, storeId)
@@ -151,8 +161,9 @@ export function PaymentMethodsModal({ open, onClose, onChoose, onChooseMethod, o
           <button type="button" onClick={onClose} className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded text-sm hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200">
             ✕ Cancelar
           </button>
-          <button type="button" onClick={onConfirm} className={`px-5 py-2.5 text-white rounded text-sm font-medium transition-colors shadow-sm ${isFullyPaid ? 'bg-green-600 hover:bg-green-700' : 'bg-green-500 hover:bg-green-600'}`}>
-            {isFullyPaid ? '✓ Finalizar' : '✓ Confirmar'}
+          <button type="button" disabled={saving} onClick={handleConfirm} className={`inline-flex items-center gap-2 px-5 py-2.5 text-white rounded text-sm font-medium transition-colors shadow-sm disabled:opacity-60 ${isFullyPaid ? 'bg-green-600 hover:bg-green-700' : 'bg-green-500 hover:bg-green-600'}`}>
+            {saving && <SaveSpinner />}
+            {saving ? 'Salvando...' : isFullyPaid ? '✓ Finalizar' : '✓ Confirmar'}
           </button>
         </div>
       </div>

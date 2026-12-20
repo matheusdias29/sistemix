@@ -740,6 +740,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
   const [catEditOpen, setCatEditOpen] = useState(false)
   const [editingCategory, setEditingCategory] = useState(null)
   const [confirmRemoveCategoryOpen, setConfirmRemoveCategoryOpen] = useState(false)
+  const [confirmBulkRemoveCategoriesOpen, setConfirmBulkRemoveCategoriesOpen] = useState(false)
   const [categoryToRemove, setCategoryToRemove] = useState(null)
 
   // Fornecedores
@@ -750,6 +751,7 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
   const [supSelected, setSupSelected] = useState(() => new Set())
   const [supplierMenuId, setSupplierMenuId] = useState(null)
   const [confirmRemoveSupplierOpen, setConfirmRemoveSupplierOpen] = useState(false)
+  const [confirmBulkRemoveSuppliersOpen, setConfirmBulkRemoveSuppliersOpen] = useState(false)
   const [supplierToRemove, setSupplierToRemove] = useState(null)
   
   // Sincronização
@@ -1819,6 +1821,50 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
     const next = new Set(catSelected)
     if(next.has(id)) next.delete(id); else next.add(id)
     setCatSelected(next)
+  }
+
+  const toggleSupSelect = (id) => {
+    const next = new Set(supSelected)
+    if(next.has(id)) next.delete(id); else next.add(id)
+    setSupSelected(next)
+  }
+
+  // Selecionar todas as visíveis (categorias/fornecedores), mesmo padrão da aba Produtos
+  const toggleSelectAllVisibleGeneric = (visibleIds, selectedSet, setSelectedSet) => {
+    if (!visibleIds.length) return
+    const allVisible = visibleIds.every(id => selectedSet.has(id))
+    const next = new Set(selectedSet)
+    if (allVisible) visibleIds.forEach(id => next.delete(id))
+    else visibleIds.forEach(id => next.add(id))
+    setSelectedSet(next)
+  }
+
+  const handleBulkRemoveCategories = async () => {
+    if(!isOwner && !perms.categories?.delete) return
+    const ids = Array.from(catSelected)
+    if (!ids.length) { setConfirmBulkRemoveCategoriesOpen(false); return }
+    try {
+      setSavingAction(true)
+      for (const id of ids) await removeCategory(id)
+      setCatSelected(new Set())
+      setConfirmBulkRemoveCategoriesOpen(false)
+    } finally {
+      setSavingAction(false)
+    }
+  }
+
+  const handleBulkRemoveSuppliers = async () => {
+    if (!isOwner && !perms.suppliers?.delete) return
+    const ids = Array.from(supSelected)
+    if (!ids.length) { setConfirmBulkRemoveSuppliersOpen(false); return }
+    try {
+      setSavingAction(true)
+      for (const id of ids) await removeSupplier(id)
+      setSupSelected(new Set())
+      setConfirmBulkRemoveSuppliersOpen(false)
+    } finally {
+      setSavingAction(false)
+    }
   }
 
   const toggleCategoryActive = async (id) => {
@@ -3920,14 +3966,39 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
               {/* Mantém listagem de categorias */}
               <div className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
-                <div></div>
-                <div>Nome</div>
+                <div>
+                  <input
+                    type="checkbox"
+                    aria-label="Selecionar todas as categorias visíveis"
+                    title="Selecionar todas as categorias visíveis"
+                    disabled={filteredCategories.length === 0}
+                    checked={filteredCategories.length > 0 && filteredCategories.every(c => catSelected.has(c.id))}
+                    ref={el => { if (el) el.indeterminate = catSelected.size > 0 && !filteredCategories.every(c => catSelected.has(c.id)) && filteredCategories.some(c => catSelected.has(c.id)) }}
+                    onChange={() => toggleSelectAllVisibleGeneric(filteredCategories.map(c => c.id), catSelected, setCatSelected)}
+                    className="dark:bg-gray-700 dark:border-gray-600 disabled:opacity-40"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <span>Nome</span>
+                  {catSelected.size > 0 && (isOwner || perms.categories?.delete) && (
+                    <button
+                      type="button"
+                      disabled={savingAction}
+                      onClick={() => setConfirmBulkRemoveCategoriesOpen(true)}
+                      className="px-2 py-1 rounded bg-red-600 text-white text-xs font-medium hover:bg-red-700 disabled:opacity-50"
+                    >
+                      Excluir selecionadas ({catSelected.size})
+                    </button>
+                  )}
+                </div>
                 <div className="text-right">Status</div>
                 <div></div>
               </div>
               {filteredCategories.map(c => (
                 <div key={c.id} className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 border-b dark:border-gray-700 last:border-0">
-                  <div></div>
+                  <div>
+                    <input type="checkbox" aria-label={`Selecionar categoria ${c.name || ''}`} checked={catSelected.has(c.id)} onChange={() => toggleCatSelect(c.id)} className="dark:bg-gray-700 dark:border-gray-600" />
+                  </div>
                   <div className="text-sm text-gray-900 dark:text-white">
                     <div className="font-medium cursor-pointer" onClick={()=> (isOwner || perms.categories?.edit) && startCategoryEdit(c)}>{c.name}</div>
                   </div>
@@ -4003,14 +4074,39 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
           ) : tab==='fornecedores' ? (
             <div className="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
               <div className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 text-xs text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
-                <div></div>
-                <div>Fornecedor ({suppliers.length})</div>
+                <div>
+                  <input
+                    type="checkbox"
+                    aria-label="Selecionar todos os fornecedores visíveis"
+                    title="Selecionar todos os fornecedores visíveis"
+                    disabled={suppliers.length === 0}
+                    checked={suppliers.length > 0 && suppliers.every(s => supSelected.has(s.id))}
+                    ref={el => { if (el) el.indeterminate = supSelected.size > 0 && !suppliers.every(s => supSelected.has(s.id)) && suppliers.some(s => supSelected.has(s.id)) }}
+                    onChange={() => toggleSelectAllVisibleGeneric(suppliers.map(s => s.id), supSelected, setSupSelected)}
+                    className="dark:bg-gray-700 dark:border-gray-600 disabled:opacity-40"
+                  />
+                </div>
+                <div className="flex items-center gap-3">
+                  <span>Fornecedor ({suppliers.length})</span>
+                  {supSelected.size > 0 && (isOwner || perms.suppliers?.delete) && (
+                    <button
+                      type="button"
+                      disabled={savingAction}
+                      onClick={() => setConfirmBulkRemoveSuppliersOpen(true)}
+                      className="px-2 py-1 rounded bg-red-600 text-white text-xs font-medium hover:bg-red-700 disabled:opacity-50"
+                    >
+                      Excluir selecionados ({supSelected.size})
+                    </button>
+                  )}
+                </div>
                 <div className="text-right">Status</div>
                 <div></div>
               </div>
               {suppliers.map(s => (
                 <div key={s.id} className="grid grid-cols-[1.5rem_1fr_8rem_2rem] items-center px-4 py-3 border-b dark:border-gray-700 last:border-0">
-                  <div></div>
+                  <div>
+                    <input type="checkbox" aria-label={`Selecionar fornecedor ${s.name || ''}`} checked={supSelected.has(s.id)} onChange={() => toggleSupSelect(s.id)} className="dark:bg-gray-700 dark:border-gray-600" />
+                  </div>
                   <div className="text-sm text-gray-900 dark:text-white">
                     <div className="font-medium cursor-pointer" onClick={()=> (isOwner || perms.suppliers?.edit) && startSupplierEdit(s)}>{s.name}</div>
                   </div>
@@ -4578,6 +4674,43 @@ export default function ProductsPage({ storeId, addNewSignal, user }){
             <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
               <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmRemoveSupplierOpen(false)} disabled={savingAction}>Cancelar</button>
               <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700" onClick={handleRemoveSupplier} disabled={savingAction}>Excluir</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmBulkRemoveCategoriesOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/40" onClick={()=>setConfirmBulkRemoveCategoriesOpen(false)} />
+          <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[95vw] max-w-[520px]">
+            <div className="px-4 py-3 border-b dark:border-gray-700">
+              <h3 className="text-base font-medium text-gray-900 dark:text-white">Excluir categorias selecionadas</h3>
+            </div>
+            <div className="p-4 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+              <div>Tem certeza que deseja excluir {catSelected.size} categoria(s) selecionada(s)?</div>
+              <div className="text-gray-500 dark:text-gray-400">Isso não excluirá os produtos, mas eles ficarão sem categoria.</div>
+            </div>
+            <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
+              <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmBulkRemoveCategoriesOpen(false)} disabled={savingAction}>Cancelar</button>
+              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50" onClick={handleBulkRemoveCategories} disabled={savingAction}>Excluir {catSelected.size}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {confirmBulkRemoveSuppliersOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+          <div className="absolute inset-0 bg-black/40" onClick={()=>setConfirmBulkRemoveSuppliersOpen(false)} />
+          <div className="relative bg-white dark:bg-gray-800 rounded-lg shadow-lg w-[95vw] max-w-[520px]">
+            <div className="px-4 py-3 border-b dark:border-gray-700">
+              <h3 className="text-base font-medium text-gray-900 dark:text-white">Excluir fornecedores selecionados</h3>
+            </div>
+            <div className="p-4 space-y-3 text-sm text-gray-700 dark:text-gray-300">
+              <div>Tem certeza que deseja excluir {supSelected.size} fornecedor(es) selecionado(s)?</div>
+              <div className="text-gray-500 dark:text-gray-400">Isso não excluirá os produtos vinculados, mas eles ficarão sem fornecedor.</div>
+            </div>
+            <div className="px-4 py-3 border-t dark:border-gray-700 flex items-center justify-end gap-2">
+              <button className="px-3 py-2 text-sm rounded border dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700" onClick={()=>setConfirmBulkRemoveSuppliersOpen(false)} disabled={savingAction}>Cancelar</button>
+              <button className="px-3 py-2 text-sm rounded bg-red-600 text-white hover:bg-red-700 disabled:opacity-50" onClick={handleBulkRemoveSuppliers} disabled={savingAction}>Excluir {supSelected.size}</button>
             </div>
           </div>
         </div>
