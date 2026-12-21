@@ -13,6 +13,7 @@ import SelectCategoryModal from './SelectCategoryModal'
 import SelectSupplierModal from './SelectSupplierModal'
 import { applyProductsPatchesToDiskCache, upsertProductsToDiskCache, getStockTextColorClass } from '../lib/datacache'
 import SaveSpinner from './SaveSpinner'
+import PrettyCheckbox from './PrettyCheckbox'
 
 export const ensureSupplierInStore = async (supplierData, targetStoreId) => {
   if (!supplierData || !supplierData.name) return
@@ -1414,15 +1415,15 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                   <div className="text-xs text-gray-600 dark:text-gray-300 mb-1">Condição</div>
                   <div className="flex items-center gap-4 text-sm dark:text-gray-300">
                     <label className="flex items-center gap-2">
-                      <input type="radio" name="condicao" checked={condition==='novo'} onChange={()=>setCondition('novo')} className="dark:bg-gray-700 dark:border-gray-600" />
+                      <PrettyCheckbox checked={condition==='novo'} onChange={()=>setCondition('novo')} />
                       <span>Novo</span>
                     </label>
                     <label className="flex items-center gap-2">
-                      <input type="radio" name="condicao" checked={condition==='vitrine'} onChange={()=>setCondition('vitrine')} className="dark:bg-gray-700 dark:border-gray-600" />
+                      <PrettyCheckbox checked={condition==='vitrine'} onChange={()=>setCondition('vitrine')} />
                       <span>Vitrine</span>
                     </label>
                     <label className="flex items-center gap-2">
-                      <input type="radio" name="condicao" checked={condition==='usado'} onChange={()=>setCondition('usado')} className="dark:bg-gray-700 dark:border-gray-600" />
+                      <PrettyCheckbox checked={condition==='usado'} onChange={()=>setCondition('usado')} />
                       <span>Usado</span>
                     </label>
                   </div>
@@ -1431,43 +1432,19 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
                   <div className="text-xs text-gray-600 dark:text-gray-300 mb-1">Garantia</div>
                   <div className="flex items-center gap-4 flex-wrap text-sm dark:text-gray-300">
                     <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="garantia"
-                        checked={!warrantyCoversSup && warrantyMonths===3}
-                        onChange={()=>{ setWarrantyMonths(3); setWarrantyCoversSup(false); }}
-                        className="dark:bg-gray-700 dark:border-gray-600"
-                      />
+                      <PrettyCheckbox checked={!warrantyCoversSup && warrantyMonths===3} onChange={()=>{ setWarrantyMonths(3); setWarrantyCoversSup(false); }} />
                       <span>3m</span>
                     </label>
                     <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="garantia"
-                        checked={!warrantyCoversSup && warrantyMonths===6}
-                        onChange={()=>{ setWarrantyMonths(6); setWarrantyCoversSup(false); }}
-                        className="dark:bg-gray-700 dark:border-gray-600"
-                      />
+                      <PrettyCheckbox checked={!warrantyCoversSup && warrantyMonths===6} onChange={()=>{ setWarrantyMonths(6); setWarrantyCoversSup(false); }} />
                       <span>6m</span>
                     </label>
                     <label className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name="garantia"
-                        checked={!warrantyCoversSup && warrantyMonths===12}
-                        onChange={()=>{ setWarrantyMonths(12); setWarrantyCoversSup(false); }}
-                        className="dark:bg-gray-700 dark:border-gray-600"
-                      />
+                      <PrettyCheckbox checked={!warrantyCoversSup && warrantyMonths===12} onChange={()=>{ setWarrantyMonths(12); setWarrantyCoversSup(false); }} />
                       <span>12m</span>
                     </label>
                     <label className="flex items-center gap-2 ml-2">
-                      <input
-                        type="radio"
-                        name="garantia"
-                        checked={!!warrantyCoversSup}
-                        onChange={()=>{ setWarrantyCoversSup(true); setWarrantyMonths(null); }}
-                        className="dark:bg-gray-700 dark:border-gray-600"
-                      />
+                      <PrettyCheckbox checked={!!warrantyCoversSup} onChange={()=>{ setWarrantyCoversSup(true); setWarrantyMonths(null); }} />
                       <span>Cobre riscos sup</span>
                     </label>
                   </div>
@@ -1529,11 +1506,6 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
             <label className="text-xs text-gray-600">Preço promocional</label>
             <input type="number" step="0.01" value={promoPrice} onChange={e=>setPromoPrice(e.target.value)} className="mt-1 w-full border rounded px-3 py-2 text-sm" />
           </div>
-        </div>
-        <div className="mt-2">
-          {canViewCost && (
-            <button type="button" onClick={()=>{ const c=parseFloat(cost)||0; const com=parseFloat(commissionPercent)||0; const r=c*(1+(com/100)); setSalePrice(String(r.toFixed(2))); }} className="text-xs text-green-700">Calcular preço de venda</button>
-          )}
         </div>
       </div>
 
@@ -1706,14 +1678,10 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
 
       <div className="font-semibold mb-2 dark:text-white">Dados adicionais</div>
       <textarea value={description} onChange={e=>setDescription(e.target.value)} className="w-full border dark:border-gray-600 rounded px-3 py-2 text-sm dark:bg-gray-700 dark:text-white" placeholder="Descrição do produto" rows={3} />
-      <div className="mt-3 grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="text-xs text-gray-600 dark:text-gray-300">Código</label>
           <input value={reference} onChange={e=>setReference(e.target.value)} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm dark:bg-gray-700 dark:text-white" />
-        </div>
-        <div>
-          <label className="text-xs text-gray-600 dark:text-gray-300">Comissão (%)</label>
-          <input type="number" step="0.01" value={commissionPercent} onChange={e=>setCommissionPercent(e.target.value)} className="mt-1 w-full border dark:border-gray-600 rounded px-3 py-2 text-sm dark:bg-gray-700 dark:text-white" />
         </div>
         <div>
           <label className="text-xs text-gray-600 dark:text-gray-300">Unidade de venda</label>
@@ -1723,15 +1691,6 @@ export default function NewProductModal({ open, onClose, isEdit=false, product=n
             <option>Pacote</option>
             <option>Metro</option>
           </select>
-        </div>
-        <div className="flex items-end">
-          {/* Switch: Permite vender fracionado */}
-          <div className="flex items-center gap-2 text-sm dark:text-gray-300">
-            <span>Permite vender fracionado</span>
-            <button type="button" onClick={()=>setAllowFraction(v=>!v)} className={`relative inline-flex h-5 w-9 items-center rounded-full ${allowFraction ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
-              <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition ${allowFraction ? 'translate-x-4' : 'translate-x-1'}`}></span>
-            </button>
-          </div>
         </div>
       </div>
       <div className="mt-3">
