@@ -764,7 +764,7 @@ export default function App(){
           ) : view === 'formasPagamento' ? (
             <div className="mt-4 md:mt-6"><PaymentMethodsPage storeId={store?.id} onBack={() => onNavigate('configuracoes')} /></div>
           ) : view === 'usuarios' ? (
-            <div className="mt-4 md:mt-6"><UsersPage owner={user} /></div>
+            <div className="mt-4 md:mt-6"><UsersPage owner={user} onBack={() => onNavigate('configuracoes')} /></div>
           ) : view === 'metas' ? (
             <div className="mt-4 md:mt-6"><GoalsPage storeId={store?.id} owner={user} viewParams={viewParams} /></div>
           ) : view === 'dadosUsuario' ? (
