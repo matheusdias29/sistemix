@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { getClientsByPage, searchClientsByPage, getTotalClientsCount, getTotalActiveClientsCount, removeClient, getAllClients, getActiveClients, getClientsPageCursor, bulkSyncAllClientsToOwnerStores, listOtherStoresOfOwner, syncClientToTargetStore } from '../services/clients'
+import { getClientsByPage, searchClientsByPage, getTotalClientsCount, getTotalActiveClientsCount, removeClient, getAllClients, getActiveClients, getClientsPageCursor, bulkSyncAllClientsToOwnerStores, listOtherStoresOfOwner, syncClientToTargetStore, isClientSyncEnabled } from '../services/clients'
+import { getStoreById, updateStore } from '../services/stores'
 import { getClientOrderHistory } from '../services/orders'
 import NewClientModal from './NewClientModal'
 import ClientsFilterModal from './ClientsFilterModal'
@@ -229,6 +230,11 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
 
   // Sincronização individual de cliente (menu de 3 pontinhos)
   const [otherStores, setOtherStores] = useState([])
+  // Opção desta loja: sincronizar clientes com as outras lojas do dono
+  // (syncClientsEnabled; ausência = ligado). Fica em Opções, junto da ação
+  // de sincronizar, igual ao padrão de Produtos.
+  const [syncClientsEnabled, setSyncClientsEnabled] = useState(true)
+  const [savingSyncClients, setSavingSyncClients] = useState(false)
   const [syncClientTarget, setSyncClientTarget] = useState(null)
   const [syncClientStoreId, setSyncClientStoreId] = useState('')
   const [syncingClient, setSyncingClient] = useState(false)
@@ -462,6 +468,9 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     listOtherStoresOfOwner(storeId)
       .then(list => { if (active) setOtherStores(Array.isArray(list) ? list : []) })
       .catch(() => { if (active) setOtherStores([]) })
+    getStoreById(storeId)
+      .then(store => { if (active) setSyncClientsEnabled(isClientSyncEnabled(store)) })
+      .catch(() => {})
     return () => { active = false }
   }, [storeId])
 
@@ -514,6 +523,22 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   // ============================================================
   // Handler: Sincronizar 1 cliente -> 1 loja selecionada do dono
   // ============================================================
+  const handleToggleSyncClients = async () => {
+    if (savingSyncClients || !isOwner) return
+    const next = !syncClientsEnabled
+    setSyncClientsEnabled(next)
+    setSavingSyncClients(true)
+    try {
+      await updateStore(storeId, { syncClientsEnabled: next })
+    } catch (e) {
+      console.error(e)
+      setSyncClientsEnabled(!next)
+      alert('Não foi possível salvar a opção de sincronização de clientes.')
+    } finally {
+      setSavingSyncClients(false)
+    }
+  }
+
   const openSyncClient = (c) => {
     setOpenMenuId(null)
     setSyncClientTarget(c)
@@ -532,7 +557,11 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     const storeName = otherStores.find(s => String(s.id) === String(syncClientStoreId))?.name || 'loja selecionada'
     try {
       const res = await syncClientToTargetStore(syncClientTarget, storeId, syncClientStoreId)
-      if (res?.error === 'owner') {
+      if (res?.syncDisabled) {
+        alert('A sincronização de clientes está desligada nesta loja. Ligue em Clientes > Opções > Sincronizar clientes para enviar.')
+      } else if (res?.disabledTargets > 0) {
+        alert(`A sincronização de clientes está desligada na loja "${storeName}". Nada foi enviado para ela.`)
+      } else if (res?.error === 'owner') {
         alert('Não foi possível identificar o dono da loja.')
       } else if (res?.alreadyExists) {
         alert(`Cliente atualizado em "${storeName}". Nada foi duplicado.`)
@@ -563,6 +592,14 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       })
       if (result?.noOwner) {
         setSyncState(s => ({ ...s, running:false, done:true, error:'Não foi possível identificar o dono da loja.' }))
+        return
+      }
+      if (result?.syncDisabled) {
+        setSyncState(s => ({ ...s, running:false, done:true, error:'A sincronização de clientes está desligada nesta loja. Ligue em Clientes > Opções > Sincronizar clientes para sincronizar.' }))
+        return
+      }
+      if (result?.noEnabledStores) {
+        setSyncState(s => ({ ...s, running:false, done:true, error:'Todas as outras lojas estão com a sincronização de clientes desligada. Nada foi enviado.' }))
         return
       }
       if (result?.noOtherStores) {
@@ -1599,6 +1636,21 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                             <span className="text-xs text-gray-500 dark:text-gray-400 truncate">Replica clientes em todas lojas do dono</span>
                           </div>
                         </button>
+                        <div
+                          className={`px-3.5 py-2.5 flex items-center justify-between gap-3 ${isOwner && !savingSyncClients ? 'hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer' : 'opacity-70'}`}
+                          onClick={handleToggleSyncClients}
+                          title={isOwner ? 'Liga/desliga a sincronização de clientes desta loja com as outras lojas do dono' : 'Só o dono da loja pode mudar esta opção'}
+                        >
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-medium text-gray-800 dark:text-gray-100">Sincronizar clientes</span>
+                            <span className="text-xs text-gray-500 dark:text-gray-400">Nesta loja: envia e recebe clientes</span>
+                          </div>
+                          {savingSyncClients ? <SaveSpinner /> : (
+                            <div className={`w-9 h-5 shrink-0 flex items-center rounded-full p-0.5 duration-300 ease-in-out ${syncClientsEnabled ? 'bg-green-500' : 'bg-gray-300 dark:bg-gray-600'}`}>
+                              <div className={`bg-white w-4 h-4 rounded-full shadow-md transform duration-300 ease-in-out ${syncClientsEnabled ? 'translate-x-4' : ''}`}></div>
+                            </div>
+                          )}
+                        </div>
                         <div className="h-px bg-gray-100 dark:bg-gray-700 my-1" />
                         <button
                           onClick={() => { setOptionsOpen(false); setFilterOpen(true) }}
@@ -1953,7 +2005,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                 >
                   <option value="">Selecione a loja...</option>
                   {otherStores.map(s => (
-                    <option key={s.id} value={s.id}>{s.name || s.id}</option>
+                    <option key={s.id} value={s.id}>{s.name || s.id}{isClientSyncEnabled(s) ? '' : ' (sincronização desligada)'}</option>
                   ))}
                 </select>
               </div>

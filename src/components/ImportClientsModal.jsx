@@ -175,15 +175,18 @@ export default function ImportClientsModal({ open, onClose, storeId, onSuccess }
                 <div className="space-y-2 text-sm text-gray-700 dark:text-gray-200">
                     <p className="font-semibold text-green-700 dark:text-green-400">Importação concluída!</p>
                     <p>{result.imported.toLocaleString('pt-BR')} cliente(s) importado(s) nesta loja.</p>
-                    {result.otherStoresCount > 0 ? (
+                    {result.syncDisabled ? (
+                        <p>A sincronização de clientes está desligada nesta loja, então nada foi enviado para as outras lojas.</p>
+                    ) : result.otherStoresCount > 0 ? (
                         <p>
                             Sincronização com {result.otherStoresCount} outra(s) loja(s):{' '}
                             {result.copied.toLocaleString('pt-BR')} novo(s),{' '}
                             {result.updated.toLocaleString('pt-BR')} atualizado(s)
                             {result.errors > 0 && <span className="text-red-600 dark:text-red-400">, {result.errors.toLocaleString('pt-BR')} falha(s)</span>}.
+                            {result.disabledStoresCount > 0 && <span> {result.disabledStoresCount} loja(s) com sincronização desligada não receberam.</span>}
                         </p>
                     ) : (
-                        <p>{result.hasOwner ? 'Esta conta só tem esta loja, nada para sincronizar.' : 'Não foi possível identificar o dono da loja para sincronizar.'}</p>
+                        <p>{result.disabledStoresCount > 0 ? 'Todas as outras lojas estão com a sincronização de clientes desligada. Nada foi enviado.' : result.hasOwner ? 'Esta conta só tem esta loja, nada para sincronizar.' : 'Não foi possível identificar o dono da loja para sincronizar.'}</p>
                     )}
                 </div>
             ) : !importing ? (
