@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
-import { Plus, Lock, ArrowLeft, X, Check } from 'lucide-react'
+import { Plus, Lock, X, Check } from 'lucide-react'
+import BackButton from './BackButton'
 import clsx from 'clsx'
 import { listenPaymentMethods, addPaymentMethod, updatePaymentMethod } from '../services/paymentMethods'
 import SaveSpinner from './SaveSpinner'
@@ -444,9 +445,7 @@ export default function PaymentMethodsPage({ storeId, onBack }) {
     <div className="w-full h-full flex flex-col">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
-            <button onClick={onBack} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
-                <ArrowLeft size={20} className="text-gray-600" />
-            </button>
+            <BackButton onClick={onBack} />
             <h1 className="text-2xl font-bold text-gray-800">Forma de Pagamento</h1>
         </div>
         <div className="flex items-center gap-4">

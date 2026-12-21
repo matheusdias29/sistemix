@@ -5,6 +5,7 @@ import { httpsCallable } from 'firebase/functions'
 import { functions } from '../lib/firebase'
 import SaveSpinner from './SaveSpinner'
 import PrettyCheckbox from './PrettyCheckbox'
+import BackButton from './BackButton'
 import {
   ShieldCheck,
   FileText,
@@ -383,7 +384,9 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
     <div className="rounded-lg bg-white dark:bg-gray-800 p-6 shadow space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b dark:border-gray-700 gap-3">
-        <div>
+        <div className="flex items-start gap-4">
+          <BackButton onClick={onBack} />
+          <div>
           <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
             <FileText className="text-green-600 dark:text-green-400" size={24} />
             Configurações Fiscais (NF-e / NFC-e)
@@ -391,17 +394,9 @@ export default function FiscalSettingsPage({ storeId, store, user, onBack }) {
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
             Configure o certificado digital e a integração da Focus NFe para emissão de notas fiscais da sua loja.
           </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              className="px-4 py-2 border dark:border-gray-600 rounded text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 font-medium"
-            >
-              ← Voltar
-            </button>
-          )}
           <button
             disabled={saving}
             onClick={handleSave}

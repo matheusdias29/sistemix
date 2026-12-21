@@ -3,6 +3,7 @@ import { getStoreById, updateStore } from '../services/stores'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { storage } from '../lib/firebase'
 import SaveSpinner from './SaveSpinner'
+import BackButton from './BackButton'
 
 export default function CompanyPage({ storeId, onBack }){
   const [loading, setLoading] = useState(true)
@@ -152,11 +153,11 @@ export default function CompanyPage({ storeId, onBack }){
   return (
     <div className="rounded-lg bg-white p-6 shadow">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Dados da empresa</h2>
+        <div className="flex items-center gap-4">
+          <BackButton onClick={onBack} />
+          <h2 className="text-lg font-semibold">Dados da empresa</h2>
+        </div>
         <div className="flex items-center gap-2">
-          {onBack && (
-            <button type="button" onClick={onBack} className="px-3 py-2 border rounded text-sm">Voltar</button>
-          )}
           <button disabled={saving} onClick={handleSave} className="px-3 py-2 rounded text-sm bg-green-600 text-white disabled:opacity-60 inline-flex items-center gap-2">{saving && <SaveSpinner />}{saving ? 'Salvando...' : 'Salvar'}</button>
         </div>
       </div>

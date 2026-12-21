@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import { updateUser, updateSubUser, changeOwnerPassword, changeMemberPassword } from '../services/users'
 import SaveSpinner from './SaveSpinner'
+import BackButton from './BackButton'
 
 export default function UserDataPage({ user, onBack }){
   const isMember = !!user?.memberId
@@ -72,13 +73,9 @@ export default function UserDataPage({ user, onBack }){
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center gap-4">
+        <BackButton onClick={onBack} />
         <h2 className="text-lg font-semibold">Dados do usuário</h2>
-        <button
-          type="button"
-          onClick={() => onBack && onBack()}
-          className="text-sm text-gray-600 hover:text-gray-800"
-        >Voltar</button>
       </div>
 
       {/* Nome completo */}

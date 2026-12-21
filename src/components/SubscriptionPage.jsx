@@ -5,6 +5,7 @@ import { listenInvoices, requestInfinitePayCheckout } from '../services/invoices
 import { updateUser } from '../services/users'
 import { createMercadoPagoPixForInvoice, syncMercadoPagoInvoicePayment } from '../services/mercadopago'
 import { listenPlans, DEFAULT_PLANS } from '../services/plans'
+import BackButton from './BackButton'
 
 // Planos vêm da coleção `plans` (gerenciada em /admin → Planos).
 // Enquanto a coleção estiver vazia ou inacessível, usamos os planos padrão.
@@ -459,16 +460,12 @@ export default function SubscriptionPage({ user, store, onBack }) {
   return (
     <div className="space-y-6">
       <div className="rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 p-6 text-white shadow-lg">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center gap-4">
+          <BackButton onClick={onBack} className="hover:bg-white/20" iconClassName="text-white" />
           <div>
             <div className="text-2xl font-bold">Assinatura</div>
             <div className="text-sm text-slate-300 mt-1">Escolha o melhor plano para seu negócio</div>
           </div>
-          {onBack && (
-            <button onClick={onBack} className="px-3 py-2 rounded bg-white/10 hover:bg-white/20 text-sm">
-              Voltar
-            </button>
-          )}
         </div>
         {isExempt ? (
           <div className="mt-4 flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-sm">

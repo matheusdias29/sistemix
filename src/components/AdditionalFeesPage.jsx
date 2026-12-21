@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { addFee, listenFees, updateFee } from '../services/stores'
 import Switch from './Switch'
 import SaveSpinner from './SaveSpinner'
+import BackButton from './BackButton'
 
 function formatCurrencyBRL(value){
   try{
@@ -285,9 +286,11 @@ export default function AdditionalFeesPage({ storeId, onBack }){
     return (
       <div className="p-4">
         <div className="rounded-lg bg-white p-6 shadow">
-          <h2 className="text-lg font-semibold mb-2">Configurar taxas adicionais</h2>
+          <div className="flex items-center gap-4 mb-2">
+            <BackButton onClick={onBack} />
+            <h2 className="text-lg font-semibold">Configurar taxas adicionais</h2>
+          </div>
           <p className="text-sm text-gray-600">Selecione uma loja para gerenciar taxas.</p>
-          <div className="mt-3"><button className="px-3 py-2 border border-slate-300 rounded text-sm" onClick={onBack}>Voltar</button></div>
         </div>
       </div>
     )
@@ -296,9 +299,11 @@ export default function AdditionalFeesPage({ storeId, onBack }){
   return (
     <div className="p-4">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-sm font-semibold text-slate-700">Configurar taxas adicionais</h2>
+        <div className="flex items-center gap-4">
+          <BackButton onClick={onBack} />
+          <h2 className="text-sm font-semibold text-slate-700">Configurar taxas adicionais</h2>
+        </div>
         <div className="flex items-center gap-2">
-          <button className="px-3 py-2 border border-slate-300 rounded text-sm" onClick={onBack}>Voltar</button>
           <button className="px-3 py-2 rounded text-sm bg-[#00c853] hover:bg-[#00b74a] text-white flex items-center gap-2" onClick={()=>setModalOpen(true)}>
             <span className="text-lg leading-none">+</span>
             Novo
