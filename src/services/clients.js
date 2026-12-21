@@ -136,6 +136,15 @@ export function buildClientDerivedFields(data) {
   }
 }
 
+// Opção por loja: sincronizar clientes com as outras lojas do mesmo dono.
+// Campo syncClientsEnabled na loja; AUSÊNCIA do campo = LIGADO (padrão),
+// para nenhuma loja atual mudar de comportamento. Só false desliga.
+// Regra: origem desligada não envia; destino desligado não recebe.
+// Desligar NÃO apaga clientes já sincronizados.
+export function isClientSyncEnabled(store) {
+  return store?.syncClientsEnabled !== false
+}
+
 export async function getStoreOwnerId(storeId) {
   if (!storeId) return ''
   try {
@@ -840,8 +849,22 @@ export async function addClient(client, storeId, opts = {}){
 // Retorna: { copied: 0, skipped: 0, targetStores: [...] }
 // ============================================================
 export async function syncClientToOwnerStores(client, currentStoreId, ownerId, opts = {}) {
-  const empty = { copied: 0, updated: 0, skipped: 0, errors: 0, targetStores: [] }
+  const empty = { copied: 0, updated: 0, skipped: 0, errors: 0, targetStores: [], syncDisabled: false, disabledTargets: 0 }
   if (!client || !ownerId) return empty
+  // Origem desligada não envia. Quem chama em lote/importação passa
+  // sourceSyncEnabled para não reler a loja a cada cliente.
+  let sourceEnabled = opts.sourceSyncEnabled
+  if (typeof sourceEnabled !== 'boolean') {
+    if (opts.sourceStore) sourceEnabled = isClientSyncEnabled(opts.sourceStore)
+    else {
+      const sourceStore = await getStoreById(currentStoreId).catch(err => {
+        console.error('[clientes] falha ao ler opção de sincronização da loja:', err)
+        return null
+      })
+      sourceEnabled = isClientSyncEnabled(sourceStore)
+    }
+  }
+  if (!sourceEnabled) return { ...empty, syncDisabled: true }
   const ownerKey = buildOwnerClientKey(client) || client.ownerClientKey || ''
   let otherStores
   if (Array.isArray(opts.otherStores)) {
@@ -857,7 +880,10 @@ export async function syncClientToOwnerStores(client, currentStoreId, ownerId, o
     const wanted = new Set(opts.targetStoreIds.map(String))
     otherStores = otherStores.filter(st => wanted.has(String(st.id)))
   }
-  if (otherStores.length === 0) return empty
+  // Destino desligado não recebe.
+  const disabledTargets = otherStores.filter(st => !isClientSyncEnabled(st)).length
+  otherStores = otherStores.filter(st => isClientSyncEnabled(st))
+  if (otherStores.length === 0) return { ...empty, disabledTargets }
 
   let copied = 0, updated = 0, errors = 0
   const payload = buildClientSyncPayload(client)
@@ -920,7 +946,7 @@ export async function syncClientToOwnerStores(client, currentStoreId, ownerId, o
   // skipped mantido por compatibilidade com telas antigas (hoje nada é pulado:
   // existente é atualizado). Loop não existe: aqui gravamos direto no Firestore,
   // sem passar por addClient/updateClient, então o destino não re-dispara sync.
-  return { copied, updated, skipped: 0, errors, targetStores: otherStores.map(st => st.id) }
+  return { copied, updated, skipped: 0, errors, targetStores: otherStores.map(st => st.id), syncDisabled: false, disabledTargets }
 }
 
 // Sincroniza uma lista de clientes recém-importados para as outras lojas do
@@ -928,13 +954,17 @@ export async function syncClientToOwnerStores(client, currentStoreId, ownerId, o
 // falha de um cliente não trava os demais.
 export async function syncImportedClients(clients, currentStoreId, ownerId, onProgress) {
   const list = Array.isArray(clients) ? clients : []
-  const result = { total: list.length, copied: 0, updated: 0, errors: 0, otherStoresCount: 0 }
+  const result = { total: list.length, copied: 0, updated: 0, errors: 0, otherStoresCount: 0, syncDisabled: false, disabledStoresCount: 0 }
   if (!ownerId || list.length === 0) return result
   const stores = await listStoresByOwner(ownerId).catch(err => {
     console.error('[clientes] falha ao listar lojas do dono (importação):', err)
     return []
   })
-  const otherStores = stores.filter(st => String(st.id) !== String(currentStoreId))
+  const sourceStore = stores.find(st => String(st.id) === String(currentStoreId))
+  if (!isClientSyncEnabled(sourceStore)) return { ...result, syncDisabled: true }
+  const allOtherStores = stores.filter(st => String(st.id) !== String(currentStoreId))
+  const otherStores = allOtherStores.filter(st => isClientSyncEnabled(st))
+  result.disabledStoresCount = allOtherStores.length - otherStores.length
   result.otherStoresCount = otherStores.length
   if (otherStores.length === 0) return result
 
@@ -943,7 +973,7 @@ export async function syncImportedClients(clients, currentStoreId, ownerId, onPr
   for (let i = 0; i < list.length; i += CONCURRENCY) {
     const slice = list.slice(i, i + CONCURRENCY)
     const results = await Promise.all(slice.map(cli =>
-      syncClientToOwnerStores(cli, currentStoreId, ownerId, { otherStores })
+      syncClientToOwnerStores(cli, currentStoreId, ownerId, { otherStores, sourceSyncEnabled: true })
         .catch(err => {
           console.error('[clientes] sync de importado falhou:', err)
           return { copied: 0, updated: 0, errors: otherStores.length }
@@ -994,13 +1024,15 @@ export async function syncClientToTargetStore(client, currentStoreId, targetStor
     targetStoreIds: [targetStoreId],
   })
   return {
-    ok: res.errors === 0,
+    ok: res.errors === 0 && !res.syncDisabled && !(res.disabledTargets > 0),
     copied: res.copied,
     updated: res.updated,
     skipped: res.skipped,
     errors: res.errors,
     alreadyExists: res.updated > 0,
     targetStore: targetStoreId,
+    syncDisabled: !!res.syncDisabled,
+    disabledTargets: res.disabledTargets || 0,
   }
 }
 
@@ -1018,8 +1050,12 @@ export async function bulkSyncAllClientsToOwnerStores(currentStoreId, onProgress
     console.error('[clientes] falha ao listar lojas do dono (lote):', err)
     return []
   })
-  const otherStores = allStores.filter(st => String(st.id) !== String(currentStoreId))
-  if (otherStores.length === 0) return { total: 0, copied: 0, updated: 0, skipped: 0, errors: 0, noOtherStores: true }
+  const sourceStore = allStores.find(st => String(st.id) === String(currentStoreId))
+  if (!isClientSyncEnabled(sourceStore)) return { total: 0, copied: 0, updated: 0, skipped: 0, errors: 0, syncDisabled: true }
+  const allOtherStores = allStores.filter(st => String(st.id) !== String(currentStoreId))
+  if (allOtherStores.length === 0) return { total: 0, copied: 0, updated: 0, skipped: 0, errors: 0, noOtherStores: true }
+  const otherStores = allOtherStores.filter(st => isClientSyncEnabled(st))
+  if (otherStores.length === 0) return { total: 0, copied: 0, updated: 0, skipped: 0, errors: 0, noEnabledStores: true, disabledStoresCount: allOtherStores.length }
 
   const allCurrentClients = await getAllClients(currentStoreId).catch(() => [])
   const total = allCurrentClients.length
@@ -1029,7 +1065,7 @@ export async function bulkSyncAllClientsToOwnerStores(currentStoreId, onProgress
     const cli = allCurrentClients[i]
     if (onProgress) onProgress({ step: i + 1, total, copied, updated, skipped: 0, errors, currentClientName: cli.name || 'Cliente' })
     try {
-      const res = await syncClientToOwnerStores(cli, currentStoreId, ownerId, { otherStores })
+      const res = await syncClientToOwnerStores(cli, currentStoreId, ownerId, { otherStores, sourceSyncEnabled: true })
       copied += res.copied; updated += res.updated; errors += res.errors
     } catch (err) {
       errors++
@@ -1038,7 +1074,7 @@ export async function bulkSyncAllClientsToOwnerStores(currentStoreId, onProgress
     if (i % 50 === 49) await new Promise(r => setTimeout(r, 30))
   }
   if (onProgress) onProgress({ step: total, total, copied, updated, skipped: 0, errors, done: true })
-  return { total, copied, updated, skipped: 0, errors, otherStoresCount: otherStores.length }
+  return { total, copied, updated, skipped: 0, errors, otherStoresCount: otherStores.length, disabledStoresCount: allOtherStores.length - otherStores.length }
 }
 
 export async function updateClient(id, partial, opts = {}){
