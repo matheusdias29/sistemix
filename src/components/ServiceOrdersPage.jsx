@@ -18,6 +18,7 @@ import { listenCurrentCash, addCashTransaction, removeCashTransactionsByOrder } 
 import pixIcon from '../assets/pix.svg'
 import { parseLocalDate, paymentsTotal, todayLocalKey } from '../lib/finance'
 import SaveSpinner from './SaveSpinner'
+import { getCleanItemName } from '../lib/productNameUtils'
 
 const CLIENTS_CACHE_SCHEMA_VERSION = 3
 const CLIENTS_CACHE_TTL_MS = 60 * 60 * 1000
@@ -1713,7 +1714,7 @@ const canEditService = isOwner || perms.services?.edit
                                 <div key={i} className="item-row flex items-start justify-between gap-3 py-1.5 border-b last:border-b-0 border-gray-100">
                                   <div className="item-left min-w-0 text-sm text-gray-900">
                                     <span className="item-qty font-extrabold">{qty}x</span>{' '}
-                                    <span className="item-name break-words">{p.name || '—'}</span>
+                                    <span className="item-name break-words">{getCleanItemName(p, productsAll, store) || '—'}</span>
                                   </div>
                                   <div className="item-right text-sm font-extrabold text-gray-900 whitespace-nowrap">
                                     {lineTotal.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}

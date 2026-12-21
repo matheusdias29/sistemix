@@ -10,6 +10,7 @@ import SelectColumnsModal from './SelectColumnsModal'
 import pixIcon from '../assets/pix.svg'
 import { updateStore } from '../services/stores'
 import SaveSpinner from './SaveSpinner'
+import { getCleanItemName } from '../lib/productNameUtils'
 
 const tabs = [
   { key: 'todos', label: 'Todos' },
@@ -1051,7 +1052,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                                 <div key={i} className="item-row flex items-start justify-between gap-3 py-1.5 border-b last:border-b-0 border-gray-100">
                                   <div className="item-left min-w-0 text-sm text-gray-900">
                                     <span className="item-qty font-extrabold">{qty}x</span>{' '}
-                                    <span className="item-name break-words">{p.name || '—'}</span>
+                                    <span className="item-name break-words">{getCleanItemName(p, products, store) || '—'}</span>
                                   </div>
                                   <div className="item-right text-sm font-extrabold text-gray-900 whitespace-nowrap">
                                     {formatCurrency(lineTotal)}
