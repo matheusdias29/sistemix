@@ -3,6 +3,7 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require('firebase-functions/v2/firestore')
 const { onSchedule } = require('firebase-functions/v2/scheduler')
 const { ensurePendingInvoices, isPaidInvoice, isCancelledInvoice } = require('./billingEngine')
+const { runBillingEmailSweep, sendBillingNotice } = require('./billingEmails')
 const { getFirestore } = require('firebase-admin/firestore')
 const crypto = require('crypto')
 const { Resend } = require('resend')
@@ -640,6 +641,20 @@ exports.invoicePaidProcessor = onDocumentUpdated({ document: 'invoices/{invoiceI
 
   const db = getFirestore('sistemix')
   await ensureTwoPendingInvoices({ db, ownerId })
+
+  // Pagamento confirmado: este gatilho é o ponto único de "virou paga"
+  // (Mercado Pago via webhook/sync e também a baixa manual do admin,
+  // que grava status pago pelo front). Dedup pela flag na fatura;
+  // falha de e-mail não quebra nada aqui dentro.
+  const invoiceId = String(event?.params?.invoiceId || '').trim()
+  if (invoiceId) {
+    await sendBillingNotice({
+      db,
+      invoice: { id: invoiceId, ...after },
+      type: 'paid',
+      serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+    })
+  }
 })
 
 // Todo dia de manhã (horário de Brasília) o motor único passa por todas as
@@ -660,6 +675,17 @@ exports.billingEngineDaily = onSchedule(
       }
     }
     console.log(`billingEngineDaily: ${subsSnap.size} assinaturas, ${created} faturas geradas`)
+
+    // E-mails de cobrança (gerada / vencendo em 3 dias / vencida), depois
+    // da geração para a fatura criada hoje já entrar. Falha aqui não
+    // derruba o motor: a varredura trata os próprios erros.
+    const emails = await runBillingEmailSweep({
+      db,
+      serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+    })
+    console.log(
+      `billingEngineDaily e-mails: ${emails.sent} enviados, ${emails.skipped} pulados, ${emails.errors} erros`
+    )
   }
 )
 
