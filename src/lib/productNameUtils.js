@@ -82,3 +82,28 @@ export function getCleanItemName(item, products = [], store = null) {
   // Se não encontrar nenhuma precificação correspondente, preserva o nome original intacto
   return fullName
 }
+
+// Código do produto para a coluna COD do recibo.
+// Ordem: código gravado no próprio item da venda (reference/code/productCode/sku)
+// -> código da variação correspondente no catálogo -> reference/code do produto
+// no catálogo (procurado por productId/originalId/id). Sem código: '' (tela mostra —).
+export function getItemCode(item, products = []) {
+  if (!item) return ''
+  const direct = [item.reference, item.code, item.productCode, item.sku]
+    .map(v => String(v ?? '').trim()).find(Boolean)
+  if (direct) return direct
+  const prodId = item.productId || item.originalId || item.id
+  if (prodId && Array.isArray(products) && products.length > 0) {
+    const orig = products.find(p => String(p.id) === String(prodId) || String(p.originalId) === String(prodId))
+    if (orig) {
+      const varName = String(item.variationName || item.variation || item.variacao || '').trim().toLowerCase()
+      if (varName && Array.isArray(orig.variationsData)) {
+        const v = orig.variationsData.find(x => String(x.name || x.label || '').trim().toLowerCase() === varName)
+        const vCode = String(v?.reference ?? v?.code ?? '').trim()
+        if (vCode) return vCode
+      }
+      return String(orig.reference ?? orig.code ?? '').trim()
+    }
+  }
+  return ''
+}
