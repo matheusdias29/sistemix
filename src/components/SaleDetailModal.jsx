@@ -792,6 +792,33 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
     (receiptConfig.company?.showAddress && !!(store?.address || store?.endereco || store?.city || store?.cidade))
   )
 
+  const showReceiptLogo = !!(receiptConfig.company?.showLogo && store?.logoUrl)
+  const showReceiptBanner = !!(receiptConfig.company?.showBanner !== false && store?.bannerUrl)
+  const companyInfo = (
+    <>
+      {receiptConfig.company?.showName && (
+        <div className="font-bold uppercase text-sm">{store?.name || store?.razaoSocial || 'Nome da Loja'}</div>
+      )}
+      {receiptConfig.company?.showCnpj && store?.cnpj && <div>CNPJ: {store.cnpj}</div>}
+      {receiptConfig.company?.showEmail && store?.emailEmpresarial && <div>{store.emailEmpresarial}</div>}
+      {receiptConfig.company?.showWhatsapp && store?.whatsapp && <div>Tel: {store.whatsapp}</div>}
+      {receiptConfig.company?.showAddress && (store?.address || store?.endereco || store?.city || store?.cidade) && (
+        <div className="mt-1 text-[10px] leading-tight">
+          {(store.address || store.endereco) ? (
+            <>
+              {store.address || store.endereco}
+              {(store.number || store.numero) ? `, ${store.number || store.numero}` : ''}
+              {(store.neighborhood || store.bairro) ? `, ${store.neighborhood || store.bairro}` : ''}
+              <br />
+            </>
+          ) : null}
+          {(store.city || store.cidade) ? (store.city || store.cidade) : ''}
+          {(store.state || store.estado) ? ` - ${store.state || store.estado}` : ''}
+        </div>
+      )}
+    </>
+  )
+
   const handlePrint = () => {
     const content = contentRef.current
     if (!content) return
@@ -867,6 +894,10 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
       table { width: 100%; border-collapse: collapse; }
       th, td { text-align: left; padding: 2px 0; vertical-align: top; word-break: break-word; }
       img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+      .receipt-banner { width: 100%; max-height: 96px; object-fit: cover; display: block; }
+      .receipt-logo { width: 72px; height: 72px; max-width: 72px; max-height: 72px; object-fit: contain; display: block; margin: 0; flex: 0 0 auto; }
+      .receipt-header-row { display: flex; align-items: center; gap: 10px; text-align: left; }
+      .receipt-header-info { flex: 1; min-width: 0; text-align: left; }
     `
 
     docRef.open()
@@ -943,36 +974,19 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
           <div className={`bg-white shadow-xl transition-all duration-300 origin-top ${format === 'a4' ? 'min-h-[297mm]' : 'min-h-[100mm]'}`} style={{ width }}>
             <div ref={contentRef} className={`p-4 ${containerClass} text-black`}>
               {showCompanyBlock && (
-                <div className="text-center mb-4">
-                  {receiptConfig.company?.showBanner !== false && store?.bannerUrl && (
-                    <div className="mb-2 flex justify-center">
-                      <img src={store.bannerUrl} alt="Banner" className="w-full max-h-24 object-cover" />
+                <div className="mb-4">
+                  {showReceiptBanner && (
+                    <div className="mb-2">
+                      <img src={store.bannerUrl} alt="Banner" className="receipt-banner w-full max-h-24 object-cover" style={{ width: '100%', maxHeight: '96px', objectFit: 'cover', display: 'block' }} />
                     </div>
                   )}
-                  {receiptConfig.company?.showLogo && store?.logoUrl && (
-                    <div className="mb-2 flex justify-center">
-                      <img src={store.logoUrl} alt="Logo" className="w-20 h-20 object-contain" />
+                  {showReceiptLogo ? (
+                    <div className="receipt-header-row flex items-center gap-3 text-left">
+                      <img src={store.logoUrl} alt="Logo" className="receipt-logo w-[72px] h-[72px] object-contain shrink-0" style={{ width: '72px', height: '72px', maxWidth: '72px', maxHeight: '72px', objectFit: 'contain', display: 'block', margin: 0, flex: '0 0 auto' }} />
+                      <div className="receipt-header-info flex-1 min-w-0 text-left">{companyInfo}</div>
                     </div>
-                  )}
-                  {receiptConfig.company?.showName && (
-                    <div className="font-bold uppercase text-sm">{store?.name || store?.razaoSocial || 'Nome da Loja'}</div>
-                  )}
-                  {receiptConfig.company?.showCnpj && store?.cnpj && <div>CNPJ: {store.cnpj}</div>}
-                  {receiptConfig.company?.showEmail && store?.emailEmpresarial && <div>{store.emailEmpresarial}</div>}
-                  {receiptConfig.company?.showWhatsapp && store?.whatsapp && <div>Tel: {store.whatsapp}</div>}
-                  {receiptConfig.company?.showAddress && (store?.address || store?.endereco || store?.city || store?.cidade) && (
-                    <div className="mt-1 text-[10px] leading-tight">
-                      {(store.address || store.endereco) ? (
-                        <>
-                          {store.address || store.endereco}
-                          {(store.number || store.numero) ? `, ${store.number || store.numero}` : ''}
-                          {(store.neighborhood || store.bairro) ? `, ${store.neighborhood || store.bairro}` : ''}
-                          <br />
-                        </>
-                      ) : null}
-                      {(store.city || store.cidade) ? (store.city || store.cidade) : ''}
-                      {(store.state || store.estado) ? ` - ${store.state || store.estado}` : ''}
-                    </div>
+                  ) : (
+                    <div className="text-center">{companyInfo}</div>
                   )}
                 </div>
               )}
@@ -1025,14 +1039,12 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                   <div className="font-bold mb-1">PRODUTOS / SERVIÇOS</div>
                   <table className="print-items-table w-full table-fixed" style={{ width: '100%', tableLayout: 'fixed' }}>
                     <colgroup>
-                      {receiptConfig.items?.showCode !== false && <col className="print-items-col-cod" style={{ width: '7ch' }} />}
                       <col />
                       {receiptConfig.items?.showQty && <col className="print-items-col-qty" style={{ width: '4ch' }} />}
                       {receiptConfig.items?.showTotal && <col className="print-items-col-total" style={{ width: '11ch' }} />}
                     </colgroup>
                     <thead>
                       <tr className="border-b border-dashed border-gray-400">
-                        {receiptConfig.items?.showCode !== false && <th className="text-left pb-1 pr-1">COD</th>}
                         <th className="text-left pb-1">Item</th>
                         {receiptConfig.items?.showQty && <th className="text-right pb-1 print-items-head-qty">Qtd</th>}
                         {receiptConfig.items?.showTotal && <th className="text-right pb-1 print-items-head-total">Total</th>}
@@ -1041,21 +1053,21 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                     <tbody>
                       {items.map((p, i) => {
                         const colSpan =
-                          1 + (receiptConfig.items?.showCode !== false ? 1 : 0) +
+                          1 +
                           (receiptConfig.items?.showQty ? 1 : 0) +
                           (receiptConfig.items?.showTotal ? 1 : 0)
+                        const itemCode = receiptConfig.items?.showCode !== false ? getItemCode(p, products) : ''
                         const lineTotal = p.total ?? (Number(p.price || 0) * Number(p.quantity || 0))
                         return (
                           <React.Fragment key={i}>
                             <tr>
                               <td className="pr-1 pt-1 pb-0.5 print-items-cell-item" colSpan={colSpan}>
                                 <div className="whitespace-pre-wrap break-words leading-tight" style={{ fontWeight: 'inherit', fontSize: 'inherit' }}>
-                                  {getCleanItemName(p, products, store)}
+                                  {itemCode ? `${itemCode} - ` : ''}{getCleanItemName(p, products, store)}
                                 </div>
                               </td>
                             </tr>
                             <tr>
-                              {receiptConfig.items?.showCode !== false && <td className="pr-1 pb-1 align-top print-items-cell-cod" style={{ overflowWrap: 'anywhere' }}>{getItemCode(p, products) || '—'}</td>}
                               <td className="pr-1 pb-1 print-items-cell-item">{'\u00A0'}</td>
                               {receiptConfig.items?.showQty && (
                                 <td className="text-right pb-1 align-top print-items-cell-qty">

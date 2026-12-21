@@ -208,6 +208,7 @@ export default function ServiceOrdersPage({ storeId, store, ownerId, user, addNe
   const DEFAULT_OS_PRINT_CONFIG = {
     company: {
       showLogo: true,
+      showBanner: true,
       showName: true,
       showCnpj: true,
       showEmail: true,
@@ -3723,6 +3724,7 @@ const canEditService = isOwner || perms.services?.edit
                 <div className="border dark:border-gray-700 rounded-lg p-4">
                   <div className="text-sm font-semibold text-gray-900 dark:text-white">Empresa</div>
                   <div className="mt-3 space-y-3">
+                    <Toggle label="Mostrar banner" checked={osPrintConfig.company.showBanner !== false} onChange={(v) => setOsPrintConfig(prev => ({ ...prev, company: { ...prev.company, showBanner: v } }))} />
                     <Toggle label="Mostrar logo" checked={!!osPrintConfig.company.showLogo} onChange={(v) => setOsPrintConfig(prev => ({ ...prev, company: { ...prev.company, showLogo: v } }))} />
                     <Toggle label="Mostrar nome" checked={!!osPrintConfig.company.showName} onChange={(v) => setOsPrintConfig(prev => ({ ...prev, company: { ...prev.company, showName: v } }))} />
                     <Toggle label="Mostrar CNPJ" checked={!!osPrintConfig.company.showCnpj} onChange={(v) => setOsPrintConfig(prev => ({ ...prev, company: { ...prev.company, showCnpj: v } }))} />

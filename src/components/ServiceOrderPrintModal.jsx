@@ -12,6 +12,7 @@ export default function ServiceOrderPrintModal({ open, onClose, order, store, pr
   const DEFAULT_PRINT_CONFIG = {
     company: {
       showLogo: true,
+      showBanner: true,
       showName: true,
       showCnpj: true,
       showEmail: true,
@@ -130,6 +131,27 @@ export default function ServiceOrderPrintModal({ open, onClose, order, store, pr
 
   if (!open || !order) return null
 
+  const showPrintLogo = !!(printConfig.company.showLogo && store?.logoUrl)
+  const showPrintBanner = !!(printConfig.company.showBanner !== false && store?.bannerUrl)
+  const companyInfo = (
+    <>
+      {printConfig.company.showName && (
+        <div className="font-bold uppercase text-sm">{store?.name || store?.razaoSocial || 'Nome da Loja'}</div>
+      )}
+      {printConfig.company.showCnpj && store?.cnpj && <div>CNPJ: {store.cnpj}</div>}
+      {printConfig.company.showEmail && store?.emailEmpresarial && <div>{store.emailEmpresarial}</div>}
+      {printConfig.company.showWhatsapp && store?.whatsapp && <div>Tel: {store.whatsapp}</div>}
+      {printConfig.company.showAddress && (store?.address || store?.endereco) && (
+        <div className="mt-1 text-[10px] leading-tight">
+          {store.address || store.endereco}, {store.number || store.numero}
+          {store.neighborhood || store.bairro ? `, ${store.neighborhood || store.bairro}` : ''}
+          <br />
+          {store.city || store.cidade} - {store.state || store.estado}
+        </div>
+      )}
+    </>
+  )
+
   const handlePrint = () => {
     const content = contentRef.current
     if (!content) return
@@ -215,6 +237,10 @@ export default function ServiceOrderPrintModal({ open, onClose, order, store, pr
       .whitespace-pre-wrap { white-space: pre-wrap; }
       .w-full { width: 100%; }
       img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+      .receipt-banner { width: 100%; max-height: 96px; object-fit: cover; display: block; }
+      .receipt-logo { width: 72px; height: 72px; max-width: 72px; max-height: 72px; object-fit: contain; display: block; margin: 0; flex: 0 0 auto; }
+      .receipt-header-row { display: flex; align-items: center; gap: 10px; text-align: left; }
+      .receipt-header-info { flex: 1; min-width: 0; text-align: left; }
       table { width: 100%; border-collapse: collapse; }
       th, td { text-align: left; padding: 2px 0; vertical-align: top; word-break: break-word; }
       .no-print { display: none; }
@@ -382,25 +408,19 @@ export default function ServiceOrderPrintModal({ open, onClose, order, store, pr
           >
             <div ref={contentRef} className={`p-4 ${containerClass} text-black`}>
               {/* Logo / Header */}
-              <div className="text-center mb-4">
-                {printConfig.company.showLogo && store?.bannerUrl && (
-                  <div className="mb-2 flex justify-center">
-                    <img src={store.bannerUrl} alt="Logo" className="max-h-20 object-contain" />
+              <div className="mb-4">
+                {showPrintBanner && (
+                  <div className="mb-2">
+                    <img src={store.bannerUrl} alt="Banner" className="receipt-banner w-full max-h-24 object-cover" style={{ width: '100%', maxHeight: '96px', objectFit: 'cover', display: 'block' }} />
                   </div>
                 )}
-                {printConfig.company.showName && (
-                  <div className="font-bold uppercase text-sm">{store?.name || store?.razaoSocial || 'Nome da Loja'}</div>
-                )}
-                {printConfig.company.showCnpj && store?.cnpj && <div>CNPJ: {store.cnpj}</div>}
-                {printConfig.company.showEmail && store?.emailEmpresarial && <div>{store.emailEmpresarial}</div>}
-                {printConfig.company.showWhatsapp && store?.whatsapp && <div>Tel: {store.whatsapp}</div>}
-                {printConfig.company.showAddress && (store?.address || store?.endereco) && (
-                  <div className="mt-1 text-[10px] leading-tight">
-                    {store.address || store.endereco}, {store.number || store.numero}
-                    {store.neighborhood || store.bairro ? `, ${store.neighborhood || store.bairro}` : ''}
-                    <br />
-                    {store.city || store.cidade} - {store.state || store.estado}
+                {showPrintLogo ? (
+                  <div className="receipt-header-row flex items-center gap-3 text-left">
+                    <img src={store.logoUrl} alt="Logo" className="receipt-logo w-[72px] h-[72px] object-contain shrink-0" style={{ width: '72px', height: '72px', maxWidth: '72px', maxHeight: '72px', objectFit: 'contain', display: 'block', margin: 0, flex: '0 0 auto' }} />
+                    <div className="receipt-header-info flex-1 min-w-0 text-left">{companyInfo}</div>
                   </div>
+                ) : (
+                  <div className="text-center">{companyInfo}</div>
                 )}
               </div>
 

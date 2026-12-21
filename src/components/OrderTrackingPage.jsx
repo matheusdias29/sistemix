@@ -88,18 +88,24 @@ export default function OrderTrackingPage({ orderId, isSale = false }) {
         
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start mb-8 border-b pb-6 border-dashed border-gray-200">
-          <div className="flex flex-col gap-2 mb-4 md:mb-0">
+          <div className="flex flex-col gap-2 mb-4 md:mb-0 flex-1 min-w-0">
             {store?.receiptConfig?.company?.showBanner !== false && store?.bannerUrl && (
-              <img src={store.bannerUrl} alt="Banner" className="w-full max-h-32 object-cover rounded mb-2" />
+              <img src={store.bannerUrl} alt="Banner" className="w-full max-h-32 object-cover rounded mb-2" style={{ width: '100%', maxHeight: '128px', objectFit: 'cover', display: 'block' }} />
             )}
-            {store?.receiptConfig?.company?.showLogo !== false && store?.logoUrl && (
-              <img src={store.logoUrl} alt={store.name} className="w-16 h-16 object-contain mb-2" />
-            )}
-            <h1 className="font-bold text-xl text-gray-800">{store?.name || store?.fantasyName || store?.razaoSocial || 'Sua Loja'}</h1>
-            <div className="text-xs text-gray-500 space-y-0.5">
-              {store?.cnpj && <p>CNPJ: {store.cnpj}</p>}
-              {storeAddress && <p>{storeAddress}</p>}
-              {storePhone && <p>Tel: {storePhone}</p>}
+            <div className="flex items-center gap-3">
+              {store?.receiptConfig?.company?.showLogo !== false && store?.logoUrl && (
+                <img src={store.logoUrl} alt={store.name} className="w-16 h-16 object-contain shrink-0" style={{ width: '64px', height: '64px', maxWidth: '64px', maxHeight: '64px', objectFit: 'contain', display: 'block', margin: 0, flex: '0 0 auto' }} />
+              )}
+              <div className="min-w-0 text-left">
+                {store?.receiptConfig?.company?.showName !== false && (
+                  <h1 className="font-bold text-xl text-gray-800">{store?.name || store?.fantasyName || store?.razaoSocial || 'Sua Loja'}</h1>
+                )}
+                <div className="text-xs text-gray-500 space-y-0.5">
+                  {store?.receiptConfig?.company?.showCnpj !== false && store?.cnpj && <p>CNPJ: {store.cnpj}</p>}
+                  {store?.receiptConfig?.company?.showAddress !== false && storeAddress && <p>{storeAddress}</p>}
+                  {store?.receiptConfig?.company?.showWhatsapp !== false && storePhone && <p>Tel: {storePhone}</p>}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -133,7 +139,6 @@ export default function OrderTrackingPage({ orderId, isSale = false }) {
              <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase">Produtos</h3>
              <div className="w-full text-sm text-left">
                 <div className="flex text-gray-500 border-b border-gray-100 pb-2 mb-2 font-semibold">
-{store?.receiptConfig?.items?.showCode !== false && <div className="w-16 shrink-0 pr-1">COD</div>}
                   <div className="w-12 shrink-0">Qtd</div>
                   <div className="flex-1">Produto</div>
                   <div className="w-24 text-right">Unit.</div>
@@ -141,9 +146,8 @@ export default function OrderTrackingPage({ orderId, isSale = false }) {
                 </div>
                 {order.products.map((p, i) => (
                   <div key={i} className="flex py-2 border-b border-gray-50 last:border-0">
-{store?.receiptConfig?.items?.showCode !== false && <div className="w-16 shrink-0 pr-1 text-gray-600" style={{ overflowWrap: 'anywhere' }}>{getItemCode(p, []) || '—'}</div>}
                     <div className="w-12 shrink-0 text-gray-600">{p.quantity}</div>
-                    <div className="flex-1 text-gray-800">{getCleanItemName(p, [], store)}</div>
+                    <div className="flex-1 text-gray-800">{store?.receiptConfig?.items?.showCode !== false && getItemCode(p, []) ? `${getItemCode(p, [])} - ` : ''}{getCleanItemName(p, [], store)}</div>
                     <div className="w-24 text-right text-gray-600">{formatCurrency(p.price)}</div>
                     <div className="w-24 text-right font-medium text-gray-800">{formatCurrency(p.total || (p.price * p.quantity))}</div>
                   </div>

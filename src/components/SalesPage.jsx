@@ -1053,7 +1053,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                               return (
                                 <div key={i} className="item-row flex items-start justify-between gap-3 py-1.5 border-b last:border-b-0 border-gray-100">
                                   <div className="item-left min-w-0 text-sm text-gray-900">
-                                    {store?.receiptConfig?.items?.showCode !== false && (<><span className="item-cod text-gray-500">COD {getItemCode(p, products) || '—'}</span>{' · '}</>)}
+                                    {store?.receiptConfig?.items?.showCode !== false && getItemCode(p, products) && (<span className="item-cod">{getItemCode(p, products)}{' - '}</span>)}
                                     <span className="item-qty font-extrabold">{qty}x</span>{' '}
                                     <span className="item-name break-words">{getCleanItemName(p, products, store) || '—'}</span>
                                   </div>
