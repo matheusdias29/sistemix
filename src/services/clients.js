@@ -95,6 +95,58 @@ export function buildOwnerClientKey(clientData) {
   return `cli:${parts.join('|')}`
 }
 
+// Campos do CADASTRO do cliente que sincronizam entre lojas do mesmo dono.
+// NÃO sincronizam (específicos de cada loja): code (código sequencial da loja),
+// creditLimit (limite de crédito concedido por aquela loja), createdAt/createdBy
+// do destino e qualquer outro campo fora desta lista.
+export const CLIENT_SYNC_FIELDS = [
+  'name', 'whatsapp', 'phone', 'cpf', 'cnpj', 'allowCredit', 'isCompany',
+  'cep', 'address', 'number', 'complement', 'neighborhood', 'city', 'state',
+  'email', 'notes', 'identity', 'stateRegistrationIndicator', 'motherName',
+  'birthDate', 'active',
+]
+
+// Monta só os campos sincronizáveis a partir do cliente de origem.
+// Campo ausente na origem NÃO entra (não apaga o que o destino já tem),
+// exceto booleanos, que sempre vão como true/false.
+export function buildClientSyncPayload(client) {
+  const c = client || {}
+  const out = {}
+  for (const f of CLIENT_SYNC_FIELDS) {
+    if (f === 'allowCredit' || f === 'isCompany') out[f] = !!c[f]
+    else if (f === 'active') out[f] = c.active === false ? false : true
+    else if (c[f] !== undefined && c[f] !== null) out[f] = c[f]
+  }
+  if (out.name === undefined || out.name === '') out.name = 'Novo Cliente'
+  return out
+}
+
+// Campos derivados de busca a partir dos dados finais do cliente.
+export function buildClientDerivedFields(data) {
+  const d = data || {}
+  return {
+    nameLower: normalize(d.name),
+    codeLower: normalize(d.code),
+    phoneDigits: digits(d.phone),
+    whatsappDigits: digits(d.whatsapp),
+    cpfDigits: digits(d.cpf),
+    cnpjDigits: digits(d.cnpj),
+    nameSearchable: normalizeNameSearchable(d.name),
+    namePrefixes: toPrefixes(d.name),
+  }
+}
+
+export async function getStoreOwnerId(storeId) {
+  if (!storeId) return ''
+  try {
+    const store = await getStoreById(storeId)
+    return store?.ownerId || ''
+  } catch (err) {
+    console.error('[clientes] falha ao resolver dono da loja:', err)
+    return ''
+  }
+}
+
 // Deduplicação em outra loja: existe cliente com MESMO ownerClientKey OU MESMO CPF/WhatsApp igual?
 async function findExistingClientInStore({ storeId, ownerId, ownerClientKey, cpf, cnpj, whatsapp, phone }) {
   if (!storeId) return null
@@ -767,14 +819,7 @@ export async function addClient(client, storeId, opts = {}){
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   }
-  data.nameLower = normalize(data.name)
-  data.codeLower = normalize(data.code)
-  data.phoneDigits = digits(data.phone)
-  data.whatsappDigits = digits(data.whatsapp)
-  data.cpfDigits = digits(data.cpf)
-  data.cnpjDigits = digits(data.cnpj)
-  data.nameSearchable = normalizeNameSearchable(data.name)
-  data.namePrefixes = toPrefixes(data.name)
+  Object.assign(data, buildClientDerivedFields(data))
   const res = await addDoc(colRef, data)
   const createdClient = { id: res.id, ...data, createdAt: new Date(), updatedAt: new Date() }
 
@@ -784,7 +829,7 @@ export async function addClient(client, storeId, opts = {}){
   // ----------------------------------------------------------
   if (ownerId && opts.autoSync !== false) {
     // Fire-and-forget: não bloqueia fluxo de criação do cliente
-    syncClientToOwnerStores(createdClient, storeId, ownerId, { isNew: true }).catch(() => {})
+    syncClientToOwnerStores(createdClient, storeId, ownerId, { isNew: true }).catch(err => console.error('[clientes] auto-sync ao criar falhou:', err))
   }
   return createdClient
 }
@@ -795,84 +840,124 @@ export async function addClient(client, storeId, opts = {}){
 // Retorna: { copied: 0, skipped: 0, targetStores: [...] }
 // ============================================================
 export async function syncClientToOwnerStores(client, currentStoreId, ownerId, opts = {}) {
-  if (!client || !ownerId) return { copied: 0, skipped: 0, targetStores: [] }
-  const ownerKey = client.ownerClientKey || buildOwnerClientKey(client)
-  const stores = await listStoresByOwner(ownerId).catch(() => [])
-  let otherStores = stores.filter(s => String(s.id) !== String(currentStoreId))
-  // Filtro opcional: sincronizar apenas para lojas específicas (ex: sincronização individual)
+  const empty = { copied: 0, updated: 0, skipped: 0, errors: 0, targetStores: [] }
+  if (!client || !ownerId) return empty
+  const ownerKey = buildOwnerClientKey(client) || client.ownerClientKey || ''
+  let otherStores
+  if (Array.isArray(opts.otherStores)) {
+    otherStores = opts.otherStores.filter(st => String(st.id) !== String(currentStoreId))
+  } else {
+    const stores = await listStoresByOwner(ownerId).catch(err => {
+      console.error('[clientes] falha ao listar lojas do dono:', err)
+      return []
+    })
+    otherStores = stores.filter(st => String(st.id) !== String(currentStoreId))
+  }
   if (Array.isArray(opts.targetStoreIds) && opts.targetStoreIds.length > 0) {
     const wanted = new Set(opts.targetStoreIds.map(String))
-    otherStores = otherStores.filter(s => wanted.has(String(s.id)))
+    otherStores = otherStores.filter(st => wanted.has(String(st.id)))
   }
-  if (otherStores.length === 0) return { copied: 0, skipped: 0, targetStores: [] }
+  if (otherStores.length === 0) return empty
 
-  let copied = 0
-  let skipped = 0
+  let copied = 0, updated = 0, errors = 0
+  const payload = buildClientSyncPayload(client)
 
   for (const other of otherStores) {
-    // Verifica se já existe cliente com mesmo ownerClientKey/CPF/WhatsApp na outra loja
-    // (não copia 2x — evita conflito e duplicação)
-    const existing = await findExistingClientInStore({
-      storeId: other.id,
-      ownerId,
-      ownerClientKey: ownerKey,
-      cpf: client.cpf,
-      cnpj: client.cnpj,
-      whatsapp: client.whatsapp,
-      phone: client.phone,
-    })
-    if (existing) { skipped++; continue }
-
     try {
-      // Cria novo documento com PRÓPRIO ID (addDoc gera aleatório novo) — NÃO conflita com o master.
-      // Os 2 documentos compartilham o MESMO ownerId + ownerClientKey.
-      const nextCode = opts.isNew ? (client.code || '') : client.code
-      const copyData = {
-        storeId: other.id,
-        ownerId,
-        ownerClientKey: ownerKey,
-        name: client.name ?? 'Novo Cliente',
-        whatsapp: client.whatsapp ?? '',
-        phone: client.phone ?? '',
-        cpf: client.cpf ?? '',
-        cnpj: client.cnpj ?? '',
-        allowCredit: !!client.allowCredit,
-        isCompany: !!client.isCompany,
-        cep: client.cep ?? '',
-        address: client.address ?? '',
-        number: client.number ?? '',
-        complement: client.complement ?? '',
-        neighborhood: client.neighborhood ?? '',
-        city: client.city ?? '',
-        state: client.state ?? '',
-        email: client.email ?? '',
-        notes: client.notes ?? '',
-        code: nextCode,
-        identity: client.identity ?? '',
-        stateRegistrationIndicator: client.stateRegistrationIndicator ?? '',
-        motherName: client.motherName ?? '',
-        birthDate: client.birthDate ?? '',
-        active: client.active === false ? false : true,
-        createdBy: client.createdBy || '',
-        lastEditedBy: client.lastEditedBy || '',
-        syncedFromStoreId: String(currentStoreId || ''),
-        syncedFromClientId: String(client.id || ''),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
+      // Procura o correspondente pelos dados NOVOS e, se a edição trocou
+      // CPF/WhatsApp/nome, também pelos dados ANTERIORES (senão duplicaria).
+      let existing = await findExistingClientInStore({
+        storeId: other.id, ownerId, ownerClientKey: ownerKey,
+        cpf: client.cpf, cnpj: client.cnpj, whatsapp: client.whatsapp, phone: client.phone,
+      })
+      if (!existing && opts.previousClient) {
+        const prev = opts.previousClient
+        existing = await findExistingClientInStore({
+          storeId: other.id, ownerId,
+          ownerClientKey: prev.ownerClientKey || buildOwnerClientKey(prev),
+          cpf: prev.cpf, cnpj: prev.cnpj, whatsapp: prev.whatsapp, phone: prev.phone,
+        })
       }
-      copyData.nameLower = normalize(copyData.name)
-      copyData.codeLower = normalize(copyData.code)
-      copyData.phoneDigits = digits(copyData.phone)
-      copyData.whatsappDigits = digits(copyData.whatsapp)
-      copyData.cpfDigits = digits(copyData.cpf)
-      copyData.cnpjDigits = digits(copyData.cnpj)
-      copyData.nameSearchable = normalizeNameSearchable(copyData.name)
-      copyData.namePrefixes = toPrefixes(copyData.name)
-      await addDoc(colRef, copyData)
-      copied++
-    } catch { skipped++ }
+
+      if (existing) {
+        // Já existe: ATUALIZA o cadastro (não duplica, não ignora).
+        // code/creditLimit/createdAt do destino ficam como estão.
+        const merged = { ...existing, ...payload }
+        await updateDoc(doc(db, 'clients', existing.id), {
+          ...payload,
+          ownerId,
+          ownerClientKey: ownerKey,
+          lastEditedBy: client.lastEditedBy || existing.lastEditedBy || '',
+          syncedFromStoreId: String(currentStoreId || ''),
+          syncedFromClientId: String(client.id || ''),
+          ...buildClientDerivedFields(merged),
+          updatedAt: serverTimestamp(),
+        })
+        updated++
+      } else {
+        const copyData = {
+          ...payload,
+          storeId: other.id,
+          ownerId,
+          ownerClientKey: ownerKey,
+          code: client.code || '',
+          createdBy: client.createdBy || '',
+          lastEditedBy: client.lastEditedBy || '',
+          syncedFromStoreId: String(currentStoreId || ''),
+          syncedFromClientId: String(client.id || ''),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        }
+        Object.assign(copyData, buildClientDerivedFields(copyData))
+        await addDoc(colRef, copyData)
+        copied++
+      }
+    } catch (err) {
+      errors++
+      console.error(`[clientes] sync para loja ${other.id} falhou:`, err)
+    }
   }
-  return { copied, skipped, targetStores: otherStores.map(s => s.id) }
+  // skipped mantido por compatibilidade com telas antigas (hoje nada é pulado:
+  // existente é atualizado). Loop não existe: aqui gravamos direto no Firestore,
+  // sem passar por addClient/updateClient, então o destino não re-dispara sync.
+  return { copied, updated, skipped: 0, errors, targetStores: otherStores.map(st => st.id) }
+}
+
+// Sincroniza uma lista de clientes recém-importados para as outras lojas do
+// dono, com concorrência limitada. Retorna contadores para mostrar ao usuário;
+// falha de um cliente não trava os demais.
+export async function syncImportedClients(clients, currentStoreId, ownerId, onProgress) {
+  const list = Array.isArray(clients) ? clients : []
+  const result = { total: list.length, copied: 0, updated: 0, errors: 0, otherStoresCount: 0 }
+  if (!ownerId || list.length === 0) return result
+  const stores = await listStoresByOwner(ownerId).catch(err => {
+    console.error('[clientes] falha ao listar lojas do dono (importação):', err)
+    return []
+  })
+  const otherStores = stores.filter(st => String(st.id) !== String(currentStoreId))
+  result.otherStoresCount = otherStores.length
+  if (otherStores.length === 0) return result
+
+  let done = 0
+  const CONCURRENCY = 5
+  for (let i = 0; i < list.length; i += CONCURRENCY) {
+    const slice = list.slice(i, i + CONCURRENCY)
+    const results = await Promise.all(slice.map(cli =>
+      syncClientToOwnerStores(cli, currentStoreId, ownerId, { otherStores })
+        .catch(err => {
+          console.error('[clientes] sync de importado falhou:', err)
+          return { copied: 0, updated: 0, errors: otherStores.length }
+        })
+    ))
+    for (const r of results) {
+      result.copied += r.copied || 0
+      result.updated += r.updated || 0
+      result.errors += r.errors || 0
+    }
+    done += slice.length
+    if (onProgress) onProgress({ done, total: list.length, ...result })
+  }
+  return result
 }
 
 // ============================================================
@@ -909,10 +994,12 @@ export async function syncClientToTargetStore(client, currentStoreId, targetStor
     targetStoreIds: [targetStoreId],
   })
   return {
-    ok: true,
+    ok: res.errors === 0,
     copied: res.copied,
+    updated: res.updated,
     skipped: res.skipped,
-    alreadyExists: res.copied === 0 && res.skipped > 0,
+    errors: res.errors,
+    alreadyExists: res.updated > 0,
     targetStore: targetStoreId,
   }
 }
@@ -924,144 +1011,83 @@ export async function syncClientToTargetStore(client, currentStoreId, targetStor
 // Retorna: { total, copied, skipped, errors }
 // ============================================================
 export async function bulkSyncAllClientsToOwnerStores(currentStoreId, onProgress) {
-  if (!currentStoreId) return { total: 0, copied: 0, skipped: 0, errors: 0 }
+  if (!currentStoreId) return { total: 0, copied: 0, updated: 0, skipped: 0, errors: 0 }
+  const ownerId = await getStoreOwnerId(currentStoreId)
+  if (!ownerId) return { total: 0, copied: 0, updated: 0, skipped: 0, errors: 0, noOwner: true }
+  const allStores = await listStoresByOwner(ownerId).catch(err => {
+    console.error('[clientes] falha ao listar lojas do dono (lote):', err)
+    return []
+  })
+  const otherStores = allStores.filter(st => String(st.id) !== String(currentStoreId))
+  if (otherStores.length === 0) return { total: 0, copied: 0, updated: 0, skipped: 0, errors: 0, noOtherStores: true }
 
-  // 1. Resolve ownerId
-  let ownerId = ''
-  try {
-    const store = await getStoreById(currentStoreId)
-    ownerId = store?.ownerId || ''
-  } catch {}
-  if (!ownerId) return { total: 0, copied: 0, skipped: 0, errors: 0, noOwner: true }
-
-  // 2. Outras lojas do mesmo dono
-  const allStores = await listStoresByOwner(ownerId).catch(() => [])
-  const otherStores = allStores.filter(s => String(s.id) !== String(currentStoreId))
-  if (otherStores.length === 0) return { total: 0, copied: 0, skipped: 0, errors: 0, noOtherStores: true }
-
-  // 3. Carrega TODOS clientes da loja atual
   const allCurrentClients = await getAllClients(currentStoreId).catch(() => [])
   const total = allCurrentClients.length
-  let copied = 0, skipped = 0, errors = 0
+  let copied = 0, updated = 0, errors = 0
 
-  // 4. Processa em lotes de 50 (writeBatch + pausas para não estourar limites Firestore)
-  const BATCH_SIZE = 50
-  for (let i = 0; i < total; i += BATCH_SIZE) {
-    const batch = allCurrentClients.slice(i, i + BATCH_SIZE)
-    for (let j = 0; j < batch.length; j++) {
-      const cli = batch[j]
-      const globalIdx = i + j + 1
-      onProgress && onProgress({
-        step: globalIdx,
-        total,
-        copied,
-        skipped,
-        errors,
-        currentClientName: cli.name || 'Cliente',
-      })
-      try {
-        // Para cada outra loja: verifica duplicata, cria cópia se faltar
-        for (const other of otherStores) {
-          const ownerKey = cli.ownerClientKey || buildOwnerClientKey(cli)
-          const existing = await findExistingClientInStore({
-            storeId: other.id,
-            ownerId,
-            ownerClientKey: ownerKey,
-            cpf: cli.cpf,
-            cnpj: cli.cnpj,
-            whatsapp: cli.whatsapp,
-            phone: cli.phone,
-          })
-          if (existing) { skipped++; continue }
-          try {
-            const copyData = {
-              storeId: other.id,
-              ownerId,
-              ownerClientKey: ownerKey,
-              name: cli.name ?? 'Novo Cliente',
-              whatsapp: cli.whatsapp ?? '',
-              phone: cli.phone ?? '',
-              cpf: cli.cpf ?? '',
-              cnpj: cli.cnpj ?? '',
-              allowCredit: !!cli.allowCredit,
-              isCompany: !!cli.isCompany,
-              cep: cli.cep ?? '',
-              address: cli.address ?? '',
-              number: cli.number ?? '',
-              complement: cli.complement ?? '',
-              neighborhood: cli.neighborhood ?? '',
-              city: cli.city ?? '',
-              state: cli.state ?? '',
-              email: cli.email ?? '',
-              notes: cli.notes ?? '',
-              code: cli.code || '',
-              identity: cli.identity ?? '',
-              stateRegistrationIndicator: cli.stateRegistrationIndicator ?? '',
-              motherName: cli.motherName ?? '',
-              birthDate: cli.birthDate ?? '',
-              active: cli.active === false ? false : true,
-              createdBy: cli.createdBy || '',
-              lastEditedBy: cli.lastEditedBy || '',
-              syncedFromStoreId: String(currentStoreId || ''),
-              syncedFromClientId: String(cli.id || ''),
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            }
-            copyData.nameLower = normalize(copyData.name)
-            copyData.codeLower = normalize(copyData.code)
-            copyData.phoneDigits = digits(copyData.phone)
-            copyData.whatsappDigits = digits(copyData.whatsapp)
-            copyData.cpfDigits = digits(copyData.cpf)
-            copyData.cnpjDigits = digits(copyData.cnpj)
-            copyData.nameSearchable = normalizeNameSearchable(copyData.name)
-            copyData.namePrefixes = toPrefixes(copyData.name)
-            await addDoc(colRef, copyData)
-            copied++
-          } catch { errors++ }
-        }
-      } catch { errors++ }
+  for (let i = 0; i < total; i++) {
+    const cli = allCurrentClients[i]
+    if (onProgress) onProgress({ step: i + 1, total, copied, updated, skipped: 0, errors, currentClientName: cli.name || 'Cliente' })
+    try {
+      const res = await syncClientToOwnerStores(cli, currentStoreId, ownerId, { otherStores })
+      copied += res.copied; updated += res.updated; errors += res.errors
+    } catch (err) {
+      errors++
+      console.error('[clientes] sync em lote falhou para cliente:', cli.id, err)
     }
-    // pausa 30ms entre lotes para não saturar
-    await new Promise(r => setTimeout(r, 30))
+    if (i % 50 === 49) await new Promise(r => setTimeout(r, 30))
   }
-  onProgress && onProgress({ step: total, total, copied, skipped, errors, done: true })
-  return { total, copied, skipped, errors, otherStoresCount: otherStores.length }
+  if (onProgress) onProgress({ step: total, total, copied, updated, skipped: 0, errors, done: true })
+  return { total, copied, updated, skipped: 0, errors, otherStoresCount: otherStores.length }
 }
 
-export async function updateClient(id, partial){
+export async function updateClient(id, partial, opts = {}){
   const ref = doc(db, 'clients', id)
+  let cur = {}
   let normalized = {}
+  let finalPartial = { ...partial }
+  if ('active' in finalPartial) finalPartial.active = finalPartial.active === false ? false : true
   try {
     const snap = await getDoc(ref)
-    const cur = snap.exists() ? snap.data() : {}
-    const merged = { ...cur, ...partial }
-    // CORREÇÃO: 'active' SEMPRE gravado como boolean (nunca undefined).
-    // Se o cliente antigo não tem o campo (undefined), default = true (considerado ativo).
-    const finalPartial = { ...partial }
-    if ('active' in finalPartial) {
-      finalPartial.active = finalPartial.active === false ? false : true
+    cur = snap.exists() ? snap.data() : {}
+    const merged = { ...cur, ...finalPartial }
+    // Dono/chave sempre em dia na origem (cliente antigo/importado pode não ter)
+    if (!merged.ownerId && merged.storeId) {
+      const ownerId = await getStoreOwnerId(merged.storeId)
+      if (ownerId) { finalPartial.ownerId = ownerId; merged.ownerId = ownerId }
     }
-    normalized = {
-      nameLower: normalize(merged.name),
-      codeLower: normalize(merged.code),
-      phoneDigits: digits(merged.phone),
-      whatsappDigits: digits(merged.whatsapp),
-      cpfDigits: digits(merged.cpf),
-      cnpjDigits: digits(merged.cnpj),
-      nameSearchable: normalizeNameSearchable(merged.name),
-      namePrefixes: toPrefixes(merged.name),
-    }
+    const newKey = buildOwnerClientKey(merged)
+    if (newKey && newKey !== cur.ownerClientKey) finalPartial.ownerClientKey = newKey
+    normalized = buildClientDerivedFields(merged)
     await updateDoc(ref, { ...finalPartial, ...normalized, updatedAt: serverTimestamp() })
-  } catch {
-    const finalPartial = { ...partial, updatedAt: serverTimestamp() }
-    if ('active' in finalPartial) finalPartial.active = finalPartial.active === false ? false : true
-    await updateDoc(ref, finalPartial)
+  } catch (err) {
+    console.error('[clientes] updateClient leitura/normalização falhou, gravando direto:', err)
+    await updateDoc(ref, { ...finalPartial, updatedAt: serverTimestamp() })
   }
-  const finalOut = { ...partial, ...normalized, updatedAt: new Date() }
-  if ('active' in finalOut) finalOut.active = finalOut.active === false ? false : true
+  const finalOut = { ...finalPartial, ...normalized, updatedAt: new Date() }
+
+  // EDIÇÃO SINCRONIZA para as outras lojas do mesmo dono (atualiza o
+  // correspondente; exclusão NÃO sincroniza — removeClient continua local).
+  // Falha de sync não desfaz a edição: registra no console.
+  if (opts.autoSync !== false && cur.storeId) {
+    try {
+      const mergedClient = { id, ...cur, ...finalPartial }
+      const ownerId = mergedClient.ownerId || await getStoreOwnerId(cur.storeId)
+      if (ownerId) {
+        const res = await syncClientToOwnerStores(mergedClient, cur.storeId, ownerId, {
+          previousClient: { id, ...cur },
+        })
+        finalOut.syncResult = res
+        if (res.errors > 0) console.error('[clientes] edição sincronizou com falhas:', res)
+      }
+    } catch (err) {
+      console.error('[clientes] sync da edição falhou:', err)
+    }
+  }
   return finalOut
 }
 
+// Exclusão é SÓ desta loja (decisão de MT): não sincroniza para as outras.
 export async function removeClient(id){
   const ref = doc(db, 'clients', id)
   await deleteDoc(ref)
