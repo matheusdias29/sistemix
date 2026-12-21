@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { getOrderById } from '../services/orders'
 import { getStoreById } from '../services/stores'
-import { getCleanItemName } from '../lib/productNameUtils'
+import { getCleanItemName, getItemCode } from '../lib/productNameUtils'
 
 const DEFAULT_WARRANTY = `Garantia de produtos e serviços. 
 90 dias para defeito de fabricação. 
@@ -89,8 +89,11 @@ export default function OrderTrackingPage({ orderId, isSale = false }) {
         {/* Header */}
         <div className="flex flex-col md:flex-row justify-between items-start mb-8 border-b pb-6 border-dashed border-gray-200">
           <div className="flex flex-col gap-2 mb-4 md:mb-0">
-            {store?.logoUrl && (
-              <img src={store.logoUrl} alt={store.name} className="h-12 object-contain w-fit mb-2" />
+            {store?.receiptConfig?.company?.showBanner !== false && store?.bannerUrl && (
+              <img src={store.bannerUrl} alt="Banner" className="w-full max-h-32 object-cover rounded mb-2" />
+            )}
+            {store?.receiptConfig?.company?.showLogo !== false && store?.logoUrl && (
+              <img src={store.logoUrl} alt={store.name} className="w-16 h-16 object-contain mb-2" />
             )}
             <h1 className="font-bold text-xl text-gray-800">{store?.name || store?.fantasyName || store?.razaoSocial || 'Sua Loja'}</h1>
             <div className="text-xs text-gray-500 space-y-0.5">
@@ -130,14 +133,16 @@ export default function OrderTrackingPage({ orderId, isSale = false }) {
              <h3 className="font-bold text-gray-800 mb-4 text-sm uppercase">Produtos</h3>
              <div className="w-full text-sm text-left">
                 <div className="flex text-gray-500 border-b border-gray-100 pb-2 mb-2 font-semibold">
-                  <div className="w-12">Qtd</div>
+{store?.receiptConfig?.items?.showCode !== false && <div className="w-16 shrink-0 pr-1">COD</div>}
+                  <div className="w-12 shrink-0">Qtd</div>
                   <div className="flex-1">Produto</div>
                   <div className="w-24 text-right">Unit.</div>
                   <div className="w-24 text-right">Total</div>
                 </div>
                 {order.products.map((p, i) => (
                   <div key={i} className="flex py-2 border-b border-gray-50 last:border-0">
-                    <div className="w-12 text-gray-600">{p.quantity}</div>
+{store?.receiptConfig?.items?.showCode !== false && <div className="w-16 shrink-0 pr-1 text-gray-600" style={{ overflowWrap: 'anywhere' }}>{getItemCode(p, []) || '—'}</div>}
+                    <div className="w-12 shrink-0 text-gray-600">{p.quantity}</div>
                     <div className="flex-1 text-gray-800">{getCleanItemName(p, [], store)}</div>
                     <div className="w-24 text-right text-gray-600">{formatCurrency(p.price)}</div>
                     <div className="w-24 text-right font-medium text-gray-800">{formatCurrency(p.total || (p.price * p.quantity))}</div>

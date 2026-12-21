@@ -10,7 +10,7 @@ import SelectColumnsModal from './SelectColumnsModal'
 import pixIcon from '../assets/pix.svg'
 import { updateStore } from '../services/stores'
 import SaveSpinner from './SaveSpinner'
-import { getCleanItemName } from '../lib/productNameUtils'
+import { getCleanItemName, getItemCode } from '../lib/productNameUtils'
 
 const tabs = [
   { key: 'todos', label: 'Todos' },
@@ -103,6 +103,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   const DEFAULT_RECEIPT_CONFIG = {
     company: {
       showLogo: true,
+      showBanner: true,
       showName: true,
       showCnpj: true,
       showEmail: true,
@@ -139,6 +140,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
     },
     items: {
       showSection: true,
+      showCode: true,
       showQty: true,
       showTotal: true,
       showUnitPrice: true,
@@ -1051,6 +1053,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                               return (
                                 <div key={i} className="item-row flex items-start justify-between gap-3 py-1.5 border-b last:border-b-0 border-gray-100">
                                   <div className="item-left min-w-0 text-sm text-gray-900">
+                                    {store?.receiptConfig?.items?.showCode !== false && (<><span className="item-cod text-gray-500">COD {getItemCode(p, products) || '—'}</span>{' · '}</>)}
                                     <span className="item-qty font-extrabold">{qty}x</span>{' '}
                                     <span className="item-name break-words">{getCleanItemName(p, products, store) || '—'}</span>
                                   </div>
@@ -1096,6 +1099,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                   <div className="text-sm font-semibold text-gray-800 dark:text-white">Empresa</div>
                   <div className="mt-3 space-y-3">
                     <Toggle label="Mostrar logo" checked={!!receiptConfig.company?.showLogo} onChange={(v) => setReceiptConfig(prev => ({ ...prev, company: { ...prev.company, showLogo: v } }))} />
+                    <Toggle label="Mostrar banner" checked={receiptConfig.company?.showBanner !== false} onChange={(v) => setReceiptConfig(prev => ({ ...prev, company: { ...prev.company, showBanner: v } }))} />
                     <Toggle label="Mostrar nome" checked={!!receiptConfig.company?.showName} onChange={(v) => setReceiptConfig(prev => ({ ...prev, company: { ...prev.company, showName: v } }))} />
                     <Toggle label="Mostrar CNPJ" checked={!!receiptConfig.company?.showCnpj} onChange={(v) => setReceiptConfig(prev => ({ ...prev, company: { ...prev.company, showCnpj: v } }))} />
                     <Toggle label="Mostrar e-mail" checked={!!receiptConfig.company?.showEmail} onChange={(v) => setReceiptConfig(prev => ({ ...prev, company: { ...prev.company, showEmail: v } }))} />
@@ -1144,6 +1148,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                   <div className="text-sm font-semibold text-gray-800 dark:text-white">Produtos</div>
                   <div className="mt-3 space-y-3">
                     <Toggle label="Mostrar seção de produtos" checked={!!receiptConfig.items?.showSection} onChange={(v) => setReceiptConfig(prev => ({ ...prev, items: { ...prev.items, showSection: v } }))} />
+                    <Toggle label="Mostrar código do produto (COD)" checked={receiptConfig.items?.showCode !== false} onChange={(v) => setReceiptConfig(prev => ({ ...prev, items: { ...prev.items, showCode: v } }))} />
                     <Toggle label="Mostrar quantidade" checked={!!receiptConfig.items?.showQty} onChange={(v) => setReceiptConfig(prev => ({ ...prev, items: { ...prev.items, showQty: v } }))} />
                     <Toggle label="Mostrar total por item" checked={!!receiptConfig.items?.showTotal} onChange={(v) => setReceiptConfig(prev => ({ ...prev, items: { ...prev.items, showTotal: v } }))} />
                     <Toggle label="Mostrar preço unitário" checked={!!receiptConfig.items?.showUnitPrice} onChange={(v) => setReceiptConfig(prev => ({ ...prev, items: { ...prev.items, showUnitPrice: v } }))} />

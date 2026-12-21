@@ -3,6 +3,7 @@ import React, { useState } from 'react'
 import { read, utils } from 'xlsx'
 import { collection, writeBatch, doc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../lib/firebase'
+import { buildOwnerClientKey, buildClientDerivedFields, getStoreOwnerId, syncImportedClients } from '../services/clients'
 
 export default function ImportClientsModal({ open, onClose, storeId, onSuccess }) {
   const [file, setFile] = useState(null)
@@ -10,6 +11,8 @@ export default function ImportClientsModal({ open, onClose, storeId, onSuccess }
   const [importing, setImporting] = useState(false)
   const [progress, setProgress] = useState({ current: 0, total: 0 })
   const [error, setError] = useState('')
+  const [result, setResult] = useState(null)
+  const [phase, setPhase] = useState('')
 
   if (!open) return null
 
@@ -80,6 +83,8 @@ export default function ImportClientsModal({ open, onClose, storeId, onSuccess }
         complement: str(row['COMPLEMENTO']),
         neighborhood: neighborhood,
         
+        email: str(row['EMAIL'] || row['E-MAIL']),
+
         // Docs
         cpf: str(row['CPF']),
         cnpj: str(row['CNPJ']), // In case it exists
@@ -91,53 +96,69 @@ export default function ImportClientsModal({ open, onClose, storeId, onSuccess }
 
   const handleImport = async () => {
     if (!file) return
-    
     setImporting(true)
     setProgress({ current: 0, total: 0 })
     setError('')
+    setResult(null)
+    setPhase('Importando clientes...')
 
     try {
         const data = await file.arrayBuffer()
         const workbook = read(data)
         const worksheet = workbook.Sheets[workbook.SheetNames[0]]
         const json = utils.sheet_to_json(worksheet)
-
         const total = json.length
         setProgress({ current: 0, total })
 
-        // Process in chunks of 400 (Firestore batch limit is 500)
+        // Dono da loja: importado nasce igual ao cadastro manual
+        // (ownerId + ownerClientKey + campos de busca) e sincroniza.
+        const ownerId = await getStoreOwnerId(storeId)
+
         const chunkSize = 400
-        const chunks = []
-        
-        for (let i = 0; i < total; i += chunkSize) {
-            chunks.push(json.slice(i, i + chunkSize))
-        }
-
+        const imported = []
         let processed = 0
-
-        for (const chunk of chunks) {
+        for (let i = 0; i < total; i += chunkSize) {
+            const chunk = json.slice(i, i + chunkSize)
             const batch = writeBatch(db)
-            
-            chunk.forEach(row => {
+            const chunkClients = chunk.map(row => {
                 const clientData = mapClient(row)
+                clientData.ownerId = ownerId || ''
+                clientData.ownerClientKey = buildOwnerClientKey(clientData)
+                Object.assign(clientData, buildClientDerivedFields(clientData))
                 const ref = doc(collection(db, 'clients'))
                 batch.set(ref, clientData)
+                return { id: ref.id, ...clientData }
             })
-
             await batch.commit()
+            imported.push(...chunkClients)
             processed += chunk.length
             setProgress({ current: processed, total })
         }
 
-        alert('Importação concluída com sucesso!')
-        if (onSuccess) onSuccess()
-        onClose()
+        // Sincroniza para as outras lojas do mesmo dono (cria ou atualiza,
+        // sem duplicar). Falha aqui não desfaz a importação.
+        let sync = { copied: 0, updated: 0, errors: 0, otherStoresCount: 0 }
+        if (ownerId && imported.length > 0) {
+            setPhase('Sincronizando com as outras lojas...')
+            setProgress({ current: 0, total: imported.length })
+            try {
+                sync = await syncImportedClients(imported, storeId, ownerId, ({ done, total: t }) => {
+                    setProgress({ current: done, total: t })
+                })
+            } catch (err) {
+                console.error('[importação] sincronização falhou:', err)
+                sync = { ...sync, errors: imported.length }
+            }
+        }
 
+        setResult({ imported: imported.length, ...sync, hasOwner: !!ownerId })
+        if (onSuccess) onSuccess()
     } catch (err) {
         console.error(err)
         setError('Erro ao importar clientes: ' + err.message)
     } finally {
         setImporting(false)
+        setPhase('')
     }
   }
 
@@ -150,7 +171,22 @@ export default function ImportClientsModal({ open, onClose, storeId, onSuccess }
         </div>
         
         <div className="p-6">
-            {!importing ? (
+            {result ? (
+                <div className="space-y-2 text-sm text-gray-700 dark:text-gray-200">
+                    <p className="font-semibold text-green-700 dark:text-green-400">Importação concluída!</p>
+                    <p>{result.imported.toLocaleString('pt-BR')} cliente(s) importado(s) nesta loja.</p>
+                    {result.otherStoresCount > 0 ? (
+                        <p>
+                            Sincronização com {result.otherStoresCount} outra(s) loja(s):{' '}
+                            {result.copied.toLocaleString('pt-BR')} novo(s),{' '}
+                            {result.updated.toLocaleString('pt-BR')} atualizado(s)
+                            {result.errors > 0 && <span className="text-red-600 dark:text-red-400">, {result.errors.toLocaleString('pt-BR')} falha(s)</span>}.
+                        </p>
+                    ) : (
+                        <p>{result.hasOwner ? 'Esta conta só tem esta loja, nada para sincronizar.' : 'Não foi possível identificar o dono da loja para sincronizar.'}</p>
+                    )}
+                </div>
+            ) : !importing ? (
                 <>
                     <div className="mb-6">
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -190,16 +226,19 @@ export default function ImportClientsModal({ open, onClose, storeId, onSuccess }
             ) : (
                 <div className="text-center py-8">
                     <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-green-600 mx-auto mb-4"></div>
-                    <p className="text-lg font-medium">Importando...</p>
+                    <p className="text-lg font-medium">{phase || 'Importando...'}</p>
                     <p className="text-gray-500">{progress.current} de {progress.total} clientes processados</p>
                 </div>
             )}
         </div>
 
         <div className="px-6 py-4 bg-gray-50 dark:bg-gray-700/50 flex justify-end gap-3">
-            {!importing && (
+            {!importing && result && (
+                <button onClick={onClose} className="px-4 py-2 rounded-md bg-green-600 hover:bg-green-700 text-white font-medium">Fechar</button>
+            )}
+            {!importing && !result && (
                 <>
-                    <button 
+                    <button
                         onClick={onClose}
                         className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700"
                     >

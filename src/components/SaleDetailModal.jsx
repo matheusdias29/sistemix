@@ -10,7 +10,7 @@ import { functions } from '../lib/firebase'
 import { printDanfePdf, downloadDanfePdf } from '../services/fiscal'
 import ShareSaleModal from './ShareSaleModal'
 import ServiceOrderPrintModal from './ServiceOrderPrintModal'
-import { getCleanItemName } from '../lib/productNameUtils'
+import { getCleanItemName, getItemCode } from '../lib/productNameUtils'
 
 export default function SaleDetailModal({ open, onClose, sale, onEdit, onView, storeId, store, products = [], user }) {
   const [shareModalOpen, setShareModalOpen] = useState(false)
@@ -705,6 +705,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   const DEFAULT_RECEIPT_CONFIG = {
     company: {
       showLogo: true,
+      showBanner: true,
       showName: true,
       showCnpj: true,
       showEmail: true,
@@ -741,6 +742,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
     },
     items: {
       showSection: true,
+      showCode: true,
       showQty: true,
       showTotal: true,
       showUnitPrice: true,
@@ -781,7 +783,8 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
   const receiptConfig = deepMerge(DEFAULT_RECEIPT_CONFIG, store?.receiptConfig || {})
 
   const showCompanyBlock = (
-    (receiptConfig.company?.showLogo && !!store?.bannerUrl) ||
+    (receiptConfig.company?.showLogo && !!store?.logoUrl) ||
+    (receiptConfig.company?.showBanner !== false && !!store?.bannerUrl) ||
     (receiptConfig.company?.showName && !!(store?.name || store?.razaoSocial)) ||
     (receiptConfig.company?.showCnpj && !!store?.cnpj) ||
     (receiptConfig.company?.showEmail && !!store?.emailEmpresarial) ||
@@ -941,9 +944,14 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
             <div ref={contentRef} className={`p-4 ${containerClass} text-black`}>
               {showCompanyBlock && (
                 <div className="text-center mb-4">
-                  {receiptConfig.company?.showLogo && store?.bannerUrl && (
+                  {receiptConfig.company?.showBanner !== false && store?.bannerUrl && (
                     <div className="mb-2 flex justify-center">
-                      <img src={store.bannerUrl} alt="Logo" className="max-h-20 object-contain" />
+                      <img src={store.bannerUrl} alt="Banner" className="w-full max-h-24 object-cover" />
+                    </div>
+                  )}
+                  {receiptConfig.company?.showLogo && store?.logoUrl && (
+                    <div className="mb-2 flex justify-center">
+                      <img src={store.logoUrl} alt="Logo" className="w-20 h-20 object-contain" />
                     </div>
                   )}
                   {receiptConfig.company?.showName && (
@@ -1017,12 +1025,14 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                   <div className="font-bold mb-1">PRODUTOS / SERVIÇOS</div>
                   <table className="print-items-table w-full table-fixed" style={{ width: '100%', tableLayout: 'fixed' }}>
                     <colgroup>
+                      {receiptConfig.items?.showCode !== false && <col className="print-items-col-cod" style={{ width: '7ch' }} />}
                       <col />
                       {receiptConfig.items?.showQty && <col className="print-items-col-qty" style={{ width: '4ch' }} />}
                       {receiptConfig.items?.showTotal && <col className="print-items-col-total" style={{ width: '11ch' }} />}
                     </colgroup>
                     <thead>
                       <tr className="border-b border-dashed border-gray-400">
+                        {receiptConfig.items?.showCode !== false && <th className="text-left pb-1 pr-1">COD</th>}
                         <th className="text-left pb-1">Item</th>
                         {receiptConfig.items?.showQty && <th className="text-right pb-1 print-items-head-qty">Qtd</th>}
                         {receiptConfig.items?.showTotal && <th className="text-right pb-1 print-items-head-total">Total</th>}
@@ -1031,7 +1041,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                     <tbody>
                       {items.map((p, i) => {
                         const colSpan =
-                          1 +
+                          1 + (receiptConfig.items?.showCode !== false ? 1 : 0) +
                           (receiptConfig.items?.showQty ? 1 : 0) +
                           (receiptConfig.items?.showTotal ? 1 : 0)
                         const lineTotal = p.total ?? (Number(p.price || 0) * Number(p.quantity || 0))
@@ -1045,6 +1055,7 @@ Para defetio de fabricação Garantia Não Cobre Produto riscado,trincado,descas
                               </td>
                             </tr>
                             <tr>
+                              {receiptConfig.items?.showCode !== false && <td className="pr-1 pb-1 align-top print-items-cell-cod" style={{ overflowWrap: 'anywhere' }}>{getItemCode(p, products) || '—'}</td>}
                               <td className="pr-1 pb-1 print-items-cell-item">{'\u00A0'}</td>
                               {receiptConfig.items?.showQty && (
                                 <td className="text-right pb-1 align-top print-items-cell-qty">

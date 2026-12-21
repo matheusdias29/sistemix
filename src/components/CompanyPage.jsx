@@ -13,6 +13,8 @@ export default function CompanyPage({ storeId, onBack }){
   // Banner
   const [bannerUrl, setBannerUrl] = useState('')
   const [bannerFile, setBannerFile] = useState(null)
+  const [logoUrl, setLogoUrl] = useState('')
+  const [logoFile, setLogoFile] = useState(null)
   const [uploading, setUploading] = useState(false)
 
   // Campos
@@ -61,6 +63,7 @@ export default function CompanyPage({ storeId, onBack }){
           setCnae(store.cnae || '')
           setRegimeTributario(store.regimeTributario || '')
           setBannerUrl(store.bannerUrl || '')
+          setLogoUrl(store.logoUrl || '')
         }
         setError('')
       } catch(e){
@@ -97,9 +100,28 @@ export default function CompanyPage({ storeId, onBack }){
         }
       }
 
+      let finalLogoUrl = logoUrl
+      if (logoFile) {
+        setUploading(true)
+        try {
+          const storageRef = ref(storage, `stores/${storeId}/logo_${Date.now()}_${logoFile.name}`)
+          const snapshot = await uploadBytes(storageRef, logoFile)
+          finalLogoUrl = await getDownloadURL(snapshot.ref)
+        } catch (err) {
+          console.error("Erro ao fazer upload da logo", err)
+          setError('Erro ao fazer upload da logo.')
+          setUploading(false)
+          setSaving(false)
+          return
+        } finally {
+          setUploading(false)
+        }
+      }
+
       const data = {
         name: nomeFantasia || razaoSocial || '',
         bannerUrl: finalBannerUrl,
+        logoUrl: finalLogoUrl,
         razaoSocial,
         fantasyName: nomeFantasia,
         cnpj,
@@ -190,6 +212,43 @@ export default function CompanyPage({ storeId, onBack }){
                 <span className="text-xs text-gray-500">Recomendado: 1200x400px (JPG, PNG)</span>
               </div>
               {uploading && <div className="text-xs text-blue-600">Enviando imagem...</div>}
+            </div>
+          </div>
+
+          {/* Logo da Empresa (quadrada) */}
+          <div>
+            <div className="font-semibold text-sm mb-2">Logo da Empresa</div>
+            <div className="flex flex-col gap-2">
+              {(logoUrl || logoFile) ? (
+                <div className="relative w-40 h-40 bg-gray-100 rounded-lg overflow-hidden border group">
+                  <img
+                    src={logoFile ? URL.createObjectURL(logoFile) : logoUrl}
+                    alt="Logo da empresa"
+                    className="w-full h-full object-contain"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => { setLogoFile(null); setLogoUrl('') }}
+                    className="absolute top-2 right-2 p-2 bg-red-600 text-white rounded-full hover:bg-red-700 opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                    title="Remover logo"
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                  </button>
+                </div>
+              ) : (
+                <div className="w-40 h-40 border-2 border-dashed border-gray-300 rounded-lg flex flex-col items-center justify-center text-gray-500 bg-gray-50">
+                   <span className="text-sm text-center px-2">Nenhuma logo selecionada</span>
+                </div>
+              )}
+              <div className="flex items-center gap-2 mt-2">
+                <label className={`cursor-pointer px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 ${uploading ? 'opacity-50 pointer-events-none' : ''}`}>
+                  <span>{logoUrl || logoFile ? 'Alterar logo' : 'Escolher logo'}</span>
+                  <input type="file" className="hidden" accept="image/*"
+                    onChange={e => { if (e.target.files?.[0]) setLogoFile(e.target.files[0]) }}
+                    disabled={uploading} />
+                </label>
+                <span className="text-xs text-gray-500">Quadrada, ex.: 512x512px (JPG, PNG). Aparece no recibo se ligada em Vendas &gt; Opções &gt; Recibo.</span>
+              </div>
             </div>
           </div>
 

@@ -225,7 +225,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   const [optionsOpen, setOptionsOpen] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [syncOpen, setSyncOpen] = useState(false)
-  const [syncState, setSyncState] = useState({ running:false, step:0, total:0, copied:0, skipped:0, errors:0, done:false, currentClientName:'', error:'' })
+  const [syncState, setSyncState] = useState({ running:false, step:0, total:0, copied:0, updated:0, skipped:0, errors:0, done:false, currentClientName:'', error:'' })
 
   // Sincronização individual de cliente (menu de 3 pontinhos)
   const [otherStores, setOtherStores] = useState([])
@@ -535,7 +535,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
       if (res?.error === 'owner') {
         alert('Não foi possível identificar o dono da loja.')
       } else if (res?.alreadyExists) {
-        alert(`Este cliente já existe em "${storeName}". Nada foi duplicado.`)
+        alert(`Cliente atualizado em "${storeName}". Nada foi duplicado.`)
       } else if (res?.copied > 0) {
         alert(`Cliente sincronizado para "${storeName}" com sucesso.`)
       } else {
@@ -556,7 +556,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
   // (Botão Opções > Sincronizar clientes entre lojas)
   // ============================================================
   const handleRunSyncAll = async () => {
-    setSyncState({ running:true, step:0, total:0, copied:0, skipped:0, errors:0, done:false, currentClientName:'Iniciando...', error:'' })
+    setSyncState({ running:true, step:0, total:0, copied:0, updated:0, skipped:0, errors:0, done:false, currentClientName:'Iniciando...', error:'' })
     try {
       const result = await bulkSyncAllClientsToOwnerStores(storeId, (progress) => {
         setSyncState(s => ({ ...s, ...progress }))
@@ -577,7 +577,7 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
     }
   }
   const openSyncModal = () => {
-    setSyncState({ running:false, step:0, total:0, copied:0, skipped:0, errors:0, done:false, currentClientName:'', error:'' })
+    setSyncState({ running:false, step:0, total:0, copied:0, updated:0, skipped:0, errors:0, done:false, currentClientName:'', error:'' })
     setOptionsOpen(false)
     setSyncOpen(true)
   }
@@ -1817,12 +1817,12 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                     </div>
                     <div className="text-sm text-blue-900 dark:text-blue-200 leading-relaxed">
                       <div className="font-semibold mb-1">Como funciona?</div>
-                      Cada cliente recebe um <b>ID ÚNICO separado</b> em cada loja — não há conflito de IDs. Se uma pessoa física já existir na outra loja (mesmo CPF, CNPJ ou WhatsApp), ela é preservada e NÃO é duplicada.
+                      Cada cliente recebe um <b>ID ÚNICO separado</b> em cada loja — não há conflito de IDs. Se uma pessoa já existir na outra loja (mesmo CPF, CNPJ ou WhatsApp), o cadastro dela é atualizado e NÃO é duplicado.
                     </div>
                   </div>
                   <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-2">
                     <li className="flex gap-2"><span className="text-green-600 dark:text-green-400">✓</span> Clientes novos aparecem em todas as lojas do dono automaticamente.</li>
-                    <li className="flex gap-2"><span className="text-green-600 dark:text-green-400">✓</span> Nenhum cliente já existente é sobrescrito.</li>
+                    <li className="flex gap-2"><span className="text-green-600 dark:text-green-400">✓</span> Cliente já existente é atualizado, nunca duplicado. Excluir continua sendo só nesta loja.</li>
                     <li className="flex gap-2"><span className="text-green-600 dark:text-green-400">✓</span> Pode levar alguns minutos dependendo da quantidade.</li>
                   </ul>
                 </>
@@ -1858,8 +1858,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                       <div className="text-green-700/80 dark:text-green-400/80">Copiados</div>
                     </div>
                     <div className="p-2.5 rounded-md bg-gray-50 dark:bg-gray-700/60 border border-gray-200 dark:border-gray-700">
-                      <div className="text-gray-700 dark:text-gray-200 font-semibold">{syncState.skipped.toLocaleString('pt-BR')}</div>
-                      <div className="text-gray-700/80 dark:text-gray-300/80">Já existiam</div>
+                      <div className="text-gray-700 dark:text-gray-200 font-semibold">{(syncState.updated || 0).toLocaleString('pt-BR')}</div>
+                      <div className="text-gray-700/80 dark:text-gray-300/80">Atualizados</div>
                     </div>
                   </div>
                 </div>
@@ -1895,8 +1895,8 @@ export default function ClientsPage({ storeId, addNewSignal, user }){
                       <div className="text-green-700/80 dark:text-green-400/80 mt-0.5">Novos</div>
                     </div>
                     <div className="p-3 rounded-md bg-gray-50 dark:bg-gray-700/60 border border-gray-200 dark:border-gray-700 text-center">
-                      <div className="text-gray-700 dark:text-gray-200 font-bold text-lg">{syncState.skipped.toLocaleString('pt-BR')}</div>
-                      <div className="text-gray-700/80 dark:text-gray-300/80 mt-0.5">Pulados</div>
+                      <div className="text-gray-700 dark:text-gray-200 font-bold text-lg">{(syncState.updated || 0).toLocaleString('pt-BR')}</div>
+                      <div className="text-gray-700/80 dark:text-gray-300/80 mt-0.5">Atualizados</div>
                     </div>
                     <div className="p-3 rounded-md bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/50 text-center">
                       <div className="text-red-700 dark:text-red-400 font-bold text-lg">{syncState.errors.toLocaleString('pt-BR')}</div>
