@@ -2,9 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { listenSubUsers, addSubUser, updateSubUser, removeSubUser } from '../services/users'
 import UserModal from './UserModal'
+import BackButton from './BackButton'
 import { listStoresByOwner } from '../services/stores'
 
-export default function UsersPage({ owner }){
+export default function UsersPage({ owner, onBack }){
   const MAX_ACTIVE_USERS = 15
   const [members, setMembers] = useState([])
   const [ownerStores, setOwnerStores] = useState([]) // lojas do DONO (para checkboxes permissão)
@@ -101,6 +102,7 @@ export default function UsersPage({ owner }){
       {/* Toolbar superior com filtros e botão Novo */}
       <div className="grid grid-cols-[1fr_auto] items-center mb-3">
         <div className="flex items-center gap-2">
+          <BackButton onClick={onBack} />
           <button
             className={`px-2 py-1 rounded text-xs border ${showActive ? 'bg-green-100 text-green-700 border-green-300' : 'text-gray-700 border-gray-300'}`}
             onClick={() => setShowActive(v => !v)}
